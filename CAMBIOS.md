@@ -22,11 +22,10 @@ _Nadie._
 - Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
+- Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días.
 
 ## Por decidir
 
-- ¿Se puede morir también en la liga? Hoy no: solo en el Coliseo.
-- ¿Está bien que se pueda morir en el Coliseo? Hoy es entre 1% y 25%, según fama y votos.
 - Hora de las peleas: hoy 21:00 de Buenos Aires.
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
