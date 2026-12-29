@@ -418,7 +418,7 @@ const CAUSAS = {
   finta: ['se comió una finta', 'Entrenar inteligencia para no caer en engaños.'],
   esquive: ['atacó y el rival ya no estaba', 'Entrenar agilidad para recuperarse antes.'],
   aire: ['tiró un golpe al aire', 'Probar una táctica más paciente.'],
-  red: ['quedó atrapado en la red', 'Entrenar agilidad, o llevar a un secutor o un scissor.'],
+  red: ['cayó en la red', 'Entrenar agilidad, o llevar a un secutor o un scissor.'],
   gancho: ['le engancharon la defensa', 'Contra ganchos conviene esquivar: entrenar agilidad.'],
   derribo: ['lo tiraron al piso', 'Entrenar resistencia, o mandar a alguien más rápido.'],
   lanza: ['se clavó entrando contra la lanza', 'Contra lanza conviene la táctica de esperar.'],
@@ -429,7 +429,7 @@ export const causaTexto = c => (CAUSAS[c] ?? CAUSAS.postura)[0];
 // Por qué perdió el que perdió: las heridas en orden y un consejo sobre la causa más repetida.
 export function explicar(s) {
   const w = s.fin.ganador, L = s.g[1 - w], suyas = s.historia.filter(h => h.de === w), rel = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
-  const lineas = suyas.map(h => `${rel(h.t)} — ${causaTexto(h.causa)[0].toUpperCase() + causaTexto(h.causa).slice(1)} y recibió ${h.golpe}${h.zona === 'cabeza' ? '' : ` en ${ZONAS[h.zona]}`}${h.grave ? ' (grave)' : ''}.`);
+  const lineas = suyas.map(h => `${rel(h.t)}. ${causaTexto(h.causa)[0].toUpperCase() + causaTexto(h.causa).slice(1)} y recibió ${h.golpe}${h.zona === 'cabeza' ? '' : ` en ${ZONAS[h.zona]}`}${h.grave ? ' (grave)' : ''}.`);
   if (s.fin.motivo === 'tiempo') lineas.push('Se acabó el tiempo: ganó quien terminó mejor.');
   const n = {}; for (const h of suyas) n[h.causa] = (n[h.causa] ?? 0) + 1;
   const peor = Object.keys(n).sort((a, b) => n[b] - n[a])[0];

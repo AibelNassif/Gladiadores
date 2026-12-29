@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { crearJuego } from '../servidor/juego.js';
+import { crearServidor } from '../servidor/web.js';
+import { entrenarUnDia } from '../servidor/reglas.js';
+import { simular } from '../comun/combate.js';
+
+const LUN = Date.parse('2027-01-04T12:00:00Z'), DIA = 864e5; // lunes 9:00 en Buenos Aires
+const mundo = (o = {}) => { const m = { t: LUN }; m.j = crearJuego({ ahora: () => m.t, ...o }); m.j.iniciar(); return m; };
+const pasar = (m, dias) => { for (let i = 0; i < dias; i++) { m.t += DIA; m.j.latido(); } };
+
+test('una semana completa: liga, Coliseo y semana nueva', () => {
+  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'retiarius'), b = m.j.registrar('Los Osos', 'x', 'murmillo');
+  assert.equal(m.j.estado(a).liga.length, 15); assert.equal(m.j.estado(a).gladiadores.length, 3);
+  assert.ok(new Set(m.j.estado(a).liga.map(p => p.inicio)).size === 15, 'las peleas de la división no se pisan');
+  assert.equal(new Date(m.j.estado(a).liga[0].inicio).toISOString(), '2027-01-05T00:00:00.000Z');
+  pasar(m, 4); // viernes
+  const inv = m.j.estado(a).coliseo.filter(p => p.a === a || p.b === a); assert.equal(m.j.estado(a).coliseo.length, 6); assert.ok(inv.length); m.j.acciones.invitacion(a, { id: inv[0].id, acepta: true });
+  pasar(m, 3);
+  assert.equal(m.j.hoy(), '2027-01-11'); assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE estado = 'terminada'").n, 15 * 2 + 6);
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE semana = '2027-01-11'").n, 30);
+  for (const d of [1, 2]) assert.equal(m.j.uno('SELECT COUNT(*) n FROM ludus WHERE division = ?', d).n, 6);
+  assert.ok(m.j.estado(b).novedades.length > 5); m.j.cerrar();
+});
+
+test('si el servidor estuvo apagado, se pone al día', () => {
+  const m = mundo(); m.t += 20 * DIA; m.j.latido(); assert.equal(m.j.hoy(), '2027-01-24');
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE estado <> 'terminada' AND fecha < '2027-01-24'").n, 0); m.j.cerrar();
+});
+
+test('entran más jugadores que lugares', () => {
+  const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'thraex');
+  assert.equal(m.j.uno('SELECT MAX(division) d FROM ludus').d, 3); pasar(m, 8); m.j.cerrar();
+});
+
+test('entrenar sube la stat elegida, y con entrenador sube más', () => {
+  const g = () => ({ clase: 'thraex', fuerza: 40, agilidad: 40, inteligencia: 40, resistencia: 40, maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
+  for (let i = 0; i < 7; i++) { entrenarUnDia(a, [], true); entrenarUnDia(b, [{ area: 'agilidad', nivel: 3 }], true); }
+  assert.ok(a.agilidad > 43 && b.agilidad > a.agilidad + 2); assert.equal(a.fuerza, 40);
+});
+
+test('contratar cobra, y nadie toca gladiadores ajenos', () => {
+  const m = mundo(), a = m.j.registrar('Uno', 'x', 'thraex'), b = m.j.registrar('Dos', 'x', 'thraex'), c = m.j.estado(a).mercado.gladiadores.sort((x, y) => x.prima - y.prima)[0];
+  m.j.acciones.contratar(a, { id: c.id }); assert.equal(m.j.estado(a).ludus.dinero, 1200 - c.prima);
+  assert.throws(() => m.j.acciones.contratar(b, { id: c.id }), /otro ludus/); assert.throws(() => m.j.acciones.gladiador(b, { id: c.id, entrena: 'fuerza' }), /no es de tu ludus/);
+  assert.throws(() => m.j.acciones.gladiador(a, { id: c.id, clase: 'constructor' }), /no existe/); m.j.cerrar();
+});
+
+test('por HTTP: registro, pelea en vivo, acción del público y repetición idéntica', { timeout: 30000 }, async () => {
+  const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 15 }), srv = crearServidor(m.j); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`;
+  const post = (r, o, c) => fetch(U + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie: c ?? '' }, body: JSON.stringify(o) });
+  assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', clase: 'thraex' })).status, 400);
+  const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', clase: 'dimachaerus' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
+  assert.equal((await post('entrar', { nombre: 'Ludus Real', clave: 'otra-clave' })).status, 401); assert.equal((await post('entrar', { nombre: 'ludus real', clave: 'clave-larga' })).status, 200);
+  assert.equal((await fetch(U + '/web/..%2fpackage.json')).status, 404); assert.equal((await fetch(U + '/')).status, 200);
+  const e = await (await fetch(U + '/api/estado', { headers: { cookie: ck } })).json(), p = e.liga.find(x => x.a === e.ludus.id || x.b === e.ludus.id), lado = p.a === e.ludus.id ? 0 : 1;
+  m.t = p.inicio + 100; m.j.latido(); assert.ok(m.j.vivas.has(p.id));
+  assert.equal((await fetch(U + '/api/repeticion/' + p.id, { headers: { cookie: ck } })).status, 400, 'no se puede espiar el final');
+  const s = await fetch(U + '/api/envivo/' + p.id, { headers: { cookie: ck } }); let buf = '', ult, fin, tocó = false, vio = false;
+  for await (const t of s.body.pipeThrough(new TextDecoderStream())) { buf += t; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const d = JSON.parse(buf.slice(6, i)); buf = buf.slice(i + 2); assert.ok(!JSON.stringify(d).includes('semilla'));
+    if (d.k === 'foto') { ult = d.f; if (d.f.ev.some(x => x.t === 'publico')) vio = true; if (!tocó && d.f.t > 1) { tocó = true; assert.equal((await post('publico', { id: p.id, tipo: 'alentar', bando: 1 - lado }, ck)).status, 400); assert.equal((await post('publico', { id: p.id, tipo: 'alentar', bando: lado }, ck)).status, 200); } } if (d.k === 'fin') fin = d.r; } }
+  assert.ok(vio && fin); assert.equal(fin.ganador, ult.fin.ganador);
+  const re = await (await fetch(U + '/api/repeticion/' + p.id, { headers: { cookie: ck } })).json(), x = simular(re.a, re.b, re.semilla, re.acciones);
+  assert.equal(x.fin.ganador, fin.ganador); assert.equal(Math.round(x.real * 100), Math.round(ult.real * 100)); assert.equal(re.acciones.length, 1);
+  srv.closeAllConnections(); srv.close(); m.j.cerrar();
+});
+
+test('la tabla suma bien', () => {
+  const m = mundo(); pasar(m, 5); for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d); assert.equal(t.reduce((n, x) => n + x.g, 0), 15); assert.equal(t.reduce((n, x) => n + x.dif, 0), 0); assert.ok(t.some(x => x.dif > 0)); assert.ok(t.every(x => x.pj === 5)); } m.j.cerrar();
+});
