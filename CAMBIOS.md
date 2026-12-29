@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Dirección de arte nueva**, desde cero: lugar, gladiadores y animación. Se elige entre tres estilos dibujados (pared de Pompeya, títeres sicilianos, historieta en tinta). No tocar mientras tanto `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`. Las mecánicas esperan.
+- **Dirección de arte nueva**, desde cero. Los tres estilos en 2D se descartaron. A prueba: 3D a 45°, arena circular y cada clase como una bestia. Suma esquivar a mano hacia un costado. No tocar mientras tanto `comun/`, `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`.
 
 ## Decidido
 
@@ -23,6 +23,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
 - Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días.
+- La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
 
 ## Por decidir
 
