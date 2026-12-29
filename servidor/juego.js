@@ -118,17 +118,18 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     for (const [i, id] of [p.a, p.b].entries()) { const [d, f] = i === w ? pr.gana : pr.pierde; hacer('UPDATE ludus SET fama = MAX(0, fama + ?) WHERE id = ?', f, id); pagar(id, d, `${i === w ? 'Ganaste' : 'Perdiste'} contra ${n([p.b, p.a][i])} ${p.tipo === 'liga' ? 'en la liga' : 'en el Coliseo'}.`, p.fecha); }
   }
   // voto: promedio de pulgares, de -1 a 1. Solo en el Coliseo se puede morir.
+  const sobre3 = g => Math.round(3 * g.puntos / g.aguante); // daño de 0 a 3, para comparar a los que aguantan distinto
   function cerrarPelea(p, s, acciones, voto) {
     const w = s.fin.ganador, ex = explicar(s), fs = [p.ficha_a, p.ficha_b].map(JSON.parse); let vive = true;
     if (p.tipo === 'coliseo' && s.fin.motivo !== 'tiempo') vive = randomInt(1000) / 1000 < lim(0.88 + uno('SELECT fama FROM ludus WHERE id = ?', w ? p.a : p.b).fama * 0.001 + voto * 0.07, 0.75, 0.99);
     for (const i of [0, 1]) {
-      const g = glad(uno('SELECT * FROM gladiadores WHERE id = ?', fs[i].id)); if (!g) continue; const x = s.g[i], gana = i === w;
+      const g = glad(uno('SELECT * FROM gladiadores WHERE id = ?', fs[i].id)); if (!g) continue; const gana = i === w, dano = sobre3(s.g[i]);
       g.energia = Math.max(0, g.energia - REGLAS.energiaPelea); g.moral = lim(g.moral + (gana ? 8 : -8), 0, 100); gana ? g.victorias++ : g.derrotas++;
       g.maestrias[g.clase] = Math.min(100, (g.maestrias[g.clase] ?? 5) + 0.5); g.inteligencia = Math.min(100, g.inteligencia + 0.2);
-      if (x.puntos > 1) g.baja_hasta = sumarDias(p.fecha, x.puntos - 1); if (!gana && !vive) g.muerto = 1; guardar(g);
+      if (dano > 1) g.baja_hasta = sumarDias(p.fecha, dano - 1); if (!gana && !vive) g.muerto = 1; guardar(g);
       if (g.muerto) pagar(i ? p.b : p.a, REGLAS.coliseo.muerte, `${g.nombre} murió en el Coliseo. El organizador compensa.`, p.fecha);
     }
-    hacer("UPDATE peleas SET estado = 'terminada', ganador = ?, heridas_a = ?, heridas_b = ?, acciones = ?, resumen = ? WHERE id = ?", w, s.g[0].puntos, s.g[1].puntos, JSON.stringify(acciones), JSON.stringify({ ...ex, motivo: s.fin.motivo, vive }), p.id);
+    hacer("UPDATE peleas SET estado = 'terminada', ganador = ?, heridas_a = ?, heridas_b = ?, acciones = ?, resumen = ? WHERE id = ?", w, sobre3(s.g[0]), sobre3(s.g[1]), JSON.stringify(acciones), JSON.stringify({ ...ex, motivo: s.fin.motivo, vive }), p.id);
     premios(p, w); return { ganador: w, vive, ...ex };
   }
   const resolver = p => tx(() => { p = alistar(p); if (p) cerrarPelea(p, simular(JSON.parse(p.ficha_a), JSON.parse(p.ficha_b), p.semilla), [], 0); });

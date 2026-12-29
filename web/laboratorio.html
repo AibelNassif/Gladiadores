@@ -8,7 +8,7 @@
 <div class="duo" id="duo"></div></main>
 <script src="/three.js"></script>
 <script type="module">
-import { CLASES, TACTICAS, STATS, habilidadesDe } from '/comun/clases.js';
+import { CLASES, TACTICAS, STATS, ESTILOS, estiloDe, aguanteDe, habilidadesDe } from '/comun/clases.js';
 import { CONFIG, crearCombate, avanzar, accionPublico, explicar, foto } from '/comun/combate.js';
 import { Vista, botonesTribuna } from '/web/vista.js';
 const $ = i => document.getElementById(i), v = new Vista($('vista')), S = { ...STATS, maestria: { nombre: 'Maestría' } };
@@ -16,10 +16,10 @@ const op = (o, x) => Object.entries(o).map(([k, c]) => `<option value="${k}" ${k
 $('duo').innerHTML = [['retiarius', 'mover', 'Calamo'], ['murmillo', 'contra', 'Drusio']].map(([c, t, n], i) => `<fieldset data-n="${n}"><legend>${n}</legend><label>Clase<select name="clase">${op(CLASES, c)}</select></label><label>Táctica<select name="tactica">${op(TACTICAS, t)}</select></label><p class="info"></p>${Object.entries(S).map(([k, s]) => `<label class="r">${s.nombre}<input type="range" name="${k}" min="10" max="95" value="50"><output class="num">50</output></label>`).join('')}<p class="habs"></p></fieldset>`).join('');
 const lados = [...$('duo').children];
 const leer = f => ({ nombre: f.dataset.n, ...Object.fromEntries([...f.querySelectorAll('select')].map(e => [e.name, e.value])), ...Object.fromEntries([...f.querySelectorAll('input')].map(e => [e.name, +e.value])) });
-const info = f => { const g = leer(f), c = CLASES[g.clase]; f.querySelector('.info').textContent = `${c.arma}. ${c.ventaja} ${c.contra}`; const h = habilidadesDe(g.clase, g.maestria); f.querySelector('.habs').textContent = h.length ? 'Habilidades: ' + h.map(x => x.nombre).join(', ') : 'Todavía sin habilidades.'; for (const e of f.querySelectorAll('input')) e.nextElementSibling.value = e.value; };
+const info = f => { const g = leer(f), c = CLASES[g.clase]; f.querySelector('.info').textContent = `${c.arma}. ${c.ventaja} ${c.contra}`; const h = habilidadesDe(g.clase, g.maestria); const e = ESTILOS[estiloDe(g)]; f.querySelector('.habs').textContent = `${e ? `${e.nombre}: ${e.d}` : 'Parejo: subí mucho una stat para darle un estilo.'} Aguanta ${aguanteDe(g)} heridas. ` + (h.length ? 'Habilidades: ' + h.map(x => x.nombre).join(', ') : 'Todavía sin habilidades.'); for (const e of f.querySelectorAll('input')) e.nextElementSibling.value = e.value; };
 let s = null, vel = 1, espera = 0, acum = 0; const botones = botonesTribuna($('tribuna'), k => { if (s && !s.fin && espera <= 0) { accionPublico(s, 0, k); botones(s, 0); } });
 function muestra() { s = null; v.arena.muestra = true; v.preparar(foto(crearCombate(...lados.map(leer), 1))); v.cartel(''); lados.forEach(info); }
-$('duo').oninput = e => { info(e.target.closest('fieldset')); if (!s && e.target.name === 'clase') muestra(); };
+$('duo').oninput = e => { info(e.target.closest('fieldset')); if (!s && ['clase', 'resistencia'].includes(e.target.name)) muestra(); };
 $('ir').onclick = () => { s = crearCombate(...lados.map(leer), Math.random() * 2 ** 31); $('fin').hidden = true; v.arena.muestra = false; v.preparar(foto(s)); espera = 1.5; acum = 0; scrollTo({ top: 0, behavior: 'smooth' }); };
 $('vel').onclick = () => { vel = vel === 1 ? 2 : vel === 2 ? 0.5 : 1; $('vel').textContent = 'Velocidad x' + vel; };
 $('azar').onclick = () => { const f = lados[1], r = o => Object.keys(o)[Math.random() * Object.keys(o).length | 0]; f.querySelector('[name=clase]').value = r(CLASES); f.querySelector('[name=tactica]').value = r(TACTICAS); if (!s) muestra(); info(f); };

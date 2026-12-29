@@ -19,7 +19,7 @@ _Nadie._
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
 - Los gladiadores pelean solos. El público inclina poco: hay un test que lo controla.
-- Pocos golpes decisivos, sin barra de vida.
+- Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, inteligencia, aguante o técnica.
 
 ## Por decidir
 
@@ -29,6 +29,16 @@ _Nadie._
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Peleas más cortas y únicas
+- Pedido: que no sean siempre tres heridas, tres parries y cuatro esquives, y que haya varias formas de pelear.
+- Duración típica: de unos 43 a unos 25 segundos. Máximo: de 100 a 70. Casi la mitad de ataques.
+- El aguante ya no es fijo: de dos a seis heridas, según clase y resistencia. Los golpes valen una, dos o tres.
+- Cinco estilos según la mejor stat, cada uno con una jugada propia. Se tocan en `ESTILOS`, en `comun/clases.js`.
+- Agilidad y maestría deciden de verdad cuánto se esquiva y cuánto se desvía.
+- Los gladiadores nuevos nacen con una stat fuerte y una floja.
+- En la base, las heridas de cada pelea se guardan de 0 a 3 en proporción al aguante, para que la tabla sea justa.
+- `npm run balance` ahora compara también los estilos. `VERSION` pasó a 3.
 
 ### Identidad visual y consejo
 - Rediseño completo: afiche de pelea, rincón rojo contra rincón azul. Reglas en `DESIGN.md`.

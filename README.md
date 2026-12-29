@@ -42,9 +42,21 @@ El aspecto visual está explicado en [DESIGN.md](DESIGN.md).
 
 ## Cómo funciona una pelea
 
-No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o recibir roces y se recupera al separarse. Un golpe solo lastima si agarra al rival **vendido**: guardia rota, parry, finta, esquive, red, gancho o derribo. Con tres heridas (una grave vale dos) o un nocaut se termina.
+No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o recibir roces y se recupera al separarse. Un golpe solo lastima si agarra al rival **vendido**: guardia rota, parry, finta, esquive, red, gancho o derribo.
 
-La pelea alterna estudio, cruce y pausa, y dura 100 segundos como máximo. Con la presentación y la votación, siempre menos de 2 minutos.
+Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la resistencia. Un golpe leve quita una, uno grave dos y uno brutal tres; depende del arma y de la fuerza. También se gana por nocaut. Sin agilidad casi no hay esquives, y sin maestría casi no hay parry.
+
+La mejor stat define el **estilo**, si le saca al menos 7 puntos al promedio de las otras:
+
+| Estilo | Stat | Jugada propia |
+|---|---|---|
+| Demoledor | Fuerza | Atraviesa el escudo, sacude y puede definir de una |
+| Veloz | Agilidad | Entra con dash por el costado y pega antes de que se cubran |
+| Calculador | Inteligencia | Si le repetís un golpe, lo espera y te deja vendido |
+| Roca | Resistencia | No retrocede con un roce: contesta en el mismo cruce |
+| Técnico | Maestría | Su parry puede desarmar |
+
+La pelea alterna estudio, cruce y pausa, y dura unos 25 segundos y 70 como máximo. Con la presentación y la votación, siempre menos de 2 minutos.
 
 ## Semana
 

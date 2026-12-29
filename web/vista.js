@@ -1,6 +1,6 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
-import { CLASES } from '/comun/clases.js';
+import { CLASES, ESTILOS } from '/comun/clases.js';
 import { CONFIG, ZONAS, causaTexto } from '/comun/combate.js';
 import { Arena } from './arena3d.js';
 
@@ -11,7 +11,7 @@ export class Vista {
   constructor(caja) {
     caja.innerHTML = `<section aria-label="Arena"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div></div>`).join('')}</div>
       <div class="pista"><canvas role="img" aria-label="Dos gladiadores peleando en la arena"></canvas><div class="flot" aria-hidden="true"></div><div class="cartel" aria-live="polite"></div></div></section>
-      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cruces: heridas. A la tercera pierde, y una grave vale dos. Barra gruesa: guardia, si se vacía queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
+      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cada casillero es una herida que aguanta: si se llenan, pierde. Los golpes graves tachan dos y los brutales tres. Barra gruesa: guardia, si se vacía queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
     const q = x => caja.querySelector(x);
     this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')];
     this.arena = new Arena(q('canvas'), { calmo }); this.s = null; this.antes = 0; this.vivo = true;
@@ -33,8 +33,8 @@ export class Vista {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
       const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
-      L.querySelector('b').textContent = g.nombre; L.querySelector('small').textContent = CLASES[g.clase].nombre + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : '');
-      if (h.dataset.n !== String(g.puntos)) { h.dataset.n = g.puntos; h.setAttribute('aria-label', `${g.puntos} de ${CONFIG.heridasMax} heridas`); h.innerHTML = Array.from({ length: CONFIG.heridasMax }, (_, k) => `<svg viewBox="0 0 24 24" class="${k < g.puntos ? 'si' : ''}">${k < g.puntos ? '<path d="M4 3l16 18M21 4L3 20"/>' : ''}</svg>`).join(''); }
+      L.querySelector('b').textContent = g.nombre; L.querySelector('small').textContent = CLASES[g.clase].nombre + (g.estilo ? ` ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : '');
+      if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<svg viewBox="0 0 24 24" class="${k < g.puntos ? 'si' : ''}">${k < g.puntos ? '<path d="M4 3l16 18M21 4L3 20"/>' : ''}</svg>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
     });
   }
@@ -53,7 +53,10 @@ export class Vista {
       case 'prepara': if (e.pesado && !e.finta) this.flota(e.de, 'golpe pesado', 'r'); break;
       case 'finta': this.flota(e.de, 'finta', 'o'); this.decir(`${B} se come la finta de ${A}.`); break;
       case 'finta-leida': this.flota(e.de, 'no le creyó'); break;
-      case 'aprende': this.decir(`${A} ya le conoce el truco a ${B}: ${G}.`); break;
+      case 'anticipa': this.cartel('¡Se la leyó!'); this.metal(1100, 0.5, 0.12); this.ola(0.9); this.decir(`${A} ya conocía ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo estaba esperando.`); break;
+      case 'desarma': this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); this.decir(`${A} le saca el arma de lugar a ${B}.`); break;
+      case 'cambio': this.flota(e.de, 'ni se movió', 'g'); this.decir(`${A} aguanta el golpe y contesta con ${G}.`); break;
+      case 'sacude': this.flota(o, 'lo sacude', 'r'); this.ruido(260, 0.25, 0.6); break;
       case 'dash': this.ruido(700, 0.12, 0.12); break;
       case 'roce': this.ruido(500, 0.1, 0.25); break;
       case 'bloqueo': this.metal(e.pesado ? 420 : 760, 0.22, 0.08); if (e.pesado) this.flota(o, 'aguanta'); break;
@@ -61,7 +64,7 @@ export class Vista {
       case 'esquive': this.flota(o, 'esquiva'); this.decir(`${B} esquiva ${G}.`); break;
       case 'abre': this.flota(o, 'vendido', 'r'); this.ola(0.6); this.decir(`${B} quedó vendido: ${causaTexto(e.causa)}.`); break;
       case 'armadura': this.cartel('El pectoral lo salva'); this.metal(300, 0.6, 0.2); this.decir(`El pectoral de ${B} para ${G}.`); break;
-      case 'herida': this.cartel(`${e.grave ? 'Herida grave' : 'Herida'} en ${ZONAS[e.zona]}`, 1700, true); this.ruido(240, 0.3, 0.8); this.ola(1); this.decir(`${A} acierta ${G} en ${ZONAS[e.zona]} de ${B}.`); break;
+      case 'herida': this.cartel(`${e.brutal ? '¡Golpe brutal' : e.grave ? 'Herida grave' : 'Herida'} en ${ZONAS[e.zona]}${e.brutal ? '!' : ''}`, 1700, true); this.ruido(240, 0.3, 0.8); this.ola(1); this.decir(`${A} acierta ${G} en ${ZONAS[e.zona]} de ${B}.`); break;
       case 'nocaut': this.cartel('¡Nocaut!', 2200, true); this.ruido(160, 0.4, 0.9); this.ola(1); this.decir(`${A} lo duerme con ${G}.`); break;
       case 'derriba': this.cartel('¡Al piso!'); this.ruido(180, 0.3, 0.7); this.decir(`${A} voltea a ${B}.`); break;
       case 'frena': this.flota(o, 'frenado', 'o'); this.decir(`${B} se topa con la punta de la lanza.`); break;

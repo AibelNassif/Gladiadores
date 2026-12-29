@@ -17,7 +17,8 @@ const APODOS = ['de Capua', 'de Pompeya', 'de Tarento', 'el Zurdo', 'de Rávena'
 export const LUDUS = ['Ludus Magnus', 'Ludus Dacicus', 'Ludus Gallicus', 'Ludus Matutinus', 'Casa de Batiato', 'Escuela de Capua', 'Ludus Iulianus', 'Ludus Neronianus', 'Casa del Lobo', 'Escuela de Preneste', 'Los de Pérgamo', 'Ludus Hispanus', 'Casa Cornelia', 'Los del Puerto', 'Escuela de Alejandría', 'Ludus Africanus'];
 
 export function nuevoGladiador(nivel = 40, clase = al(Object.keys(CLASES))) {
-  const s = () => Math.round(lim(nivel + entre(-9, 9), 15, 90)), g = { nombre: `${al(NOMBRES)} ${al(APODOS)}`, clase, fuerza: s(), agilidad: s(), inteligencia: s(), resistencia: s(), maestrias: { [clase]: Math.round(entre(10, 34)) } };
+  // Cada uno nace con una vocación y un punto flojo: así nadie pelea igual.
+  const fuerte = al(AREAS), flojo = al(Object.keys(STATS).filter(k => k !== fuerte)), s = k => Math.round(lim(nivel - 2 + entre(-5, 5) + (k === fuerte ? 16 : k === flojo ? -10 : 0), 15, 90)), g = { nombre: `${al(NOMBRES)} ${al(APODOS)}`, clase, fuerza: s('fuerza'), agilidad: s('agilidad'), inteligencia: s('inteligencia'), resistencia: s('resistencia'), maestrias: { [clase]: Math.round(fuerte === 'maestria' ? entre(42, 49) : entre(10, 34)) } };
   const prom = (g.fuerza + g.agilidad + g.inteligencia + g.resistencia + g.maestrias[clase]) / 5;
   return { ...g, prima: Math.round((80 + Math.max(0, prom - 25) ** 1.6 * 4) / 10) * 10, sueldo: Math.round(8 + Math.max(0, prom - 25) * 0.9) };
 }

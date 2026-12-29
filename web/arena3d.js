@@ -216,10 +216,12 @@ export class Arena {
       if (q.t === 'roce') { this.g[1 - q.de].sacude = 0.6; this.soltar(b.x, 1.3, b.y, 5, '#ffe9bd', 2.6, 0.7); }
       if (q.t === 'bloqueo') { this.soltar(mx, 1.25, mz, q.pesado ? 16 : 9, '#ffe08a', 4.2, 0.8); if (q.pesado) this.golpeCam = 0.6; }
       if (q.t === 'parry') { this.soltar(mx, 1.5, mz, 22, '#fffbe0', 6.5, 0.8); this.aro(mx, 1.5, mz, '#ffffff', 1.5); this.golpeCam = 0.7; this.festejo = Math.max(this.festejo, 0.9); }
+      if (q.t === 'anticipa' || q.t === 'desarma') { this.soltar(mx, 1.5, mz, 24, '#fffbe0', 7, 0.9); this.golpeCam = 0.8; this.festejo = 1.3; }
+      if (q.t === 'sacude') { this.g[1 - q.de].sacude = 1; this.golpeCam = 0.9; }
       if (q.t === 'abre') this.aro(b.x, 1.2, b.y, '#ffc94d', 1.7);
       if (q.t === 'armadura') { this.soltar(b.x, 1.4, b.y, 20, '#ffd76b', 5, 1); this.golpeCam = 1; }
       if (q.t === 'herida' || q.t === 'nocaut') {
-        this.g[1 - q.de].sacude = 1; this.golpeCam = q.grave || q.t === 'nocaut' ? 1.6 : 1.1; this.festejo = 1.6; this.aro(b.x, 1.2, b.y, '#ff4a2e', 2.1);
+        this.g[1 - q.de].sacude = 1; this.golpeCam = q.brutal ? 2.4 : q.grave || q.t === 'nocaut' ? 1.6 : 1.1; this.festejo = 1.6; this.aro(b.x, 1.2, b.y, '#ff4a2e', 2.1);
         if (this.sangre && q.t === 'herida') { this.soltar(b.x, 1.25, b.y, q.grave ? 34 : 20, '#b3141c', 4.2, 1.3); for (let i = 0; i < 3; i++) { const m = this.mz[this.mi++ % this.mz.length]; m.visible = true; m.position.set(b.x + (Math.random() - 0.5), 0.012 + this.mi % 26 * 0.0006, b.y + (Math.random() - 0.5)); m.scale.set(0.16 + Math.random() * 0.2, 0.1 + Math.random() * 0.14, 1); } }
         else this.soltar(b.x, 1.3, b.y, 20, '#fff3c9', 4, 1.2);
       }

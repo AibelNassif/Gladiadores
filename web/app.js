@@ -1,5 +1,5 @@
 // Pantallas del ludus. Habla con la API; las reglas están en el servidor.
-import { CLASES, TACTICAS, STATS } from '/comun/clases.js';
+import { CLASES, TACTICAS, STATS, ESTILOS, estiloDe, aguanteDe } from '/comun/clases.js';
 import { CONFIG, crearCombate, avanzar, accionPublico, foto } from '/comun/combate.js';
 import { Vista, botonesTribuna } from './vista.js';
 
@@ -61,12 +61,14 @@ function proxima() {
 // ---------- Pestañas ----------
 const maes = g => g.maestrias[g.clase] ?? 5;
 const stats = g => `<dl class="st">${[...Object.keys(STATS), 'maestria'].map(k => `<div class="${g.entrena === k && g.ludus_id ? 'on' : ''}"><dt>${k === 'maestria' ? 'Maestría' : STATS[k].nombre}</dt><dd>${Math.floor(k === 'maestria' ? maes(g) : g[k])}</dd></div>`).join('')}</dl>`;
+// Cómo pelea: su estilo y cuántas heridas aguanta.
+const modo = g => { const f = { ...g, maestria: maes(g) }, e = ESTILOS[estiloDe(f)]; return `<p style="margin-top:10px">${e ? `<strong>${e.nombre}.</strong> ${e.d}` : '<strong>Parejo.</strong> Todavía no tiene un estilo propio: despunta cuando una stat se separa del resto.'} Aguanta ${aguanteDe(f)} heridas.</p>`; };
 const habs = (c, m) => `<ul class="habs">${CLASES[c].habilidades.map(h => `<li class="${m >= h.nivel ? 'si' : ''}"><strong>${h.nombre}</strong>${m >= h.nivel ? '' : `, con maestría ${h.nivel}`}. ${h.d}</li>`).join('')}</ul>`;
 function vLudus() {
   const sueldos = [...E.gladiadores, ...E.entrenadores].reduce((n, x) => n + x.sueldo, 0);
   return `<section><h2>El plantel</h2><p>Entrenan cada noche después de las peleas. En rojo, lo que está entrenando cada uno. Sale el titular; si está herido, el mejor que haya.</p>${E.gladiadores.map(g => { const sale = g.id === E.elegido; return `<article class="g ${sale ? 'sale' : ''}">${fig(g.clase, sale ? 'rojo' : 'suave')}
       <div><div class="nom"><h3>${esc(g.nombre)}</h3><span>${CLASES[g.clase].nombre}, ganó ${g.victorias} y perdió ${g.derrotas}</span></div>
-        <p>${g.sano ? (sale ? '<strong>Sale en la próxima pelea.</strong> ' : '') : `<span class="menos">Herido hasta el ${dia(g.baja_hasta)}.</span> `}Energía ${Math.round(g.energia)}, moral ${Math.round(g.moral)}.</p>${stats(g)}${habs(g.clase, maes(g))}</div>
+        <p>${g.sano ? (sale ? '<strong>Sale en la próxima pelea.</strong> ' : '') : `<span class="menos">Herido hasta el ${dia(g.baja_hasta)}.</span> `}Energía ${Math.round(g.energia)}, moral ${Math.round(g.moral)}.</p>${stats(g)}${modo(g)}${habs(g.clase, maes(g))}</div>
       <div class="campos"><label>Entrena<select id="e${g.id}" data-c="entrena" data-id="${g.id}" data-f="e${g.id}">${op(AREAS, g.entrena)}</select></label><label>Táctica<select id="t${g.id}" data-c="tactica" data-id="${g.id}" data-f="t${g.id}">${op(TACTICAS, g.tactica)}</select></label><label>Clase<select id="c${g.id}" data-c="clase" data-id="${g.id}" data-f="c${g.id}">${op(CLASES, g.clase)}</select></label></div>
       <div class="fila bot">${g.id === E.ludus.titular ? '<strong>Es el titular</strong>' : `<button data-a="titular" data-id="${g.id}">Poner de titular</button>`}<button class="suelto" data-a="despedir" data-id="${g.id}" data-n="${esc(g.nombre)}">Despedir</button></div></article>`; }).join('')}</section>
     <section class="sec"><h2>Entrenadores</h2>${E.entrenadores.length ? `<ul class="lista">${E.entrenadores.map(e => `<li><span><strong>${esc(e.nombre)}</strong>, ${AREAS[e.area].nombre.toLowerCase()} nivel ${e.nivel}</span><span class="fila"><span>${e.sueldo} por día</span><button class="suelto" data-a="despedirEntrenador" data-id="${e.id}" data-n="${esc(e.nombre)}">Despedir</button></span></li>`).join('')}</ul>` : '<p>No tenés ninguno. Un entrenador acelera a todos los que practican su especialidad. <a href="#mercado">Buscar en el mercado</a></p>'}</section>
@@ -74,7 +76,7 @@ function vLudus() {
 }
 function vMercado() {
   const boton = (x, a) => { const f = x.prima - E.ludus.dinero; return f > 0 ? `<button disabled>Cuesta ${$$(x.prima)}, te faltan ${$$(f)}</button>` : `<button class="fuerte" data-a="${a}" data-id="${x.id}">Contratar por ${$$(x.prima)}</button>`; };
-  return `<section><h2>Voluntarios</h2><p>Todos los ludus ven el mismo mercado y cambia cada día. El primero que firma se lo lleva.</p>${E.mercado.gladiadores.map(g => `<article class="g">${fig(g.clase, 'azul')}<div><div class="nom"><h3>${esc(g.nombre)}</h3><span>${CLASES[g.clase].nombre}</span></div><p>${CLASES[g.clase].arma}. ${CLASES[g.clase].ventaja}</p>${stats(g)}</div><div class="campos">${boton(g, 'contratar')}<p>Sueldo: ${g.sueldo} por día</p></div></article>`).join('')}</section>
+  return `<section><h2>Voluntarios</h2><p>Todos los ludus ven el mismo mercado y cambia cada día. El primero que firma se lo lleva.</p>${E.mercado.gladiadores.map(g => `<article class="g">${fig(g.clase, 'azul')}<div><div class="nom"><h3>${esc(g.nombre)}</h3><span>${CLASES[g.clase].nombre}</span></div><p>${CLASES[g.clase].arma}. ${CLASES[g.clase].ventaja}</p>${stats(g)}${modo(g)}</div><div class="campos">${boton(g, 'contratar')}<p>Sueldo: ${g.sueldo} por día</p></div></article>`).join('')}</section>
     <section class="sec"><h2>Entrenadores</h2><ul class="lista">${E.mercado.entrenadores.map(e => `<li><span><strong>${esc(e.nombre)}</strong>, ${AREAS[e.area].nombre.toLowerCase()} nivel ${e.nivel}<br><span class="suave">Acelera ese entrenamiento un ${e.nivel * 30}%. Sueldo: ${e.sueldo} por día</span></span>${boton(e, 'contratarEntrenador')}</li>`).join('')}</ul></section>`;
 }
 const pelea = p => { const r = p.estado === 'terminada', x = i => `<span class="${i ? '' : 'l'} ${r && p.ganador !== i ? 'perdio' : i ? 'azul' : 'rojo'}"><b>${esc(p.ludus[i])}</b>${p.glad[i] ? `<small>${esc(p.glad[i].nombre)}, ${CLASES[p.glad[i].clase].nombre.toLowerCase()}${p.resumen?.vive === false && p.ganador !== i ? '. Murió' : ''}</small>` : ''}</span>`; return `<li class="pj">${x(0)}<span class="h num">${horaDe(p.inicio)}</span>${x(1)}<span class="x">${p.estado === 'envivo' ? `<a class="boton fuerte" href="#vivo/${p.id}">En vivo</a>` : p.repetible ? `<a class="boton" href="#ver/${p.id}">Repetición</a>` : ''}</span></li>`; };
