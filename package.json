@@ -1,0 +1,14 @@
+{
+  "name": "gladiadores",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node servidor/index.js",
+    "dev": "node --watch servidor/index.js",
+    "test": "node --test test/*.test.js",
+    "balance": "node herramientas/balance.js"
+  },
+  "dependencies": { "three": "0.149.0" }
+}
