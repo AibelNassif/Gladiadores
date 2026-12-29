@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
 import { entrenarUnDia } from '../servidor/reglas.js';
-import { simular } from '../comun/combate.js';
+import { simular, avanzar } from '../comun/combate.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const LUN = Date.parse('2027-01-04T12:00:00Z'), DIA = 864e5; // lunes 9:00 en Buenos Aires
 const mundo = (o = {}) => { const m = { t: LUN }; m.j = crearJuego({ ahora: () => m.t, ...o }); m.j.iniciar(); return m; };
@@ -46,8 +48,8 @@ test('contratar cobra, y nadie toca gladiadores ajenos', () => {
   assert.throws(() => m.j.acciones.gladiador(a, { id: c.id, clase: 'constructor' }), /no existe/); m.j.cerrar();
 });
 
-test('por HTTP: registro, pelea en vivo, acción del público y repetición idéntica', { timeout: 30000 }, async () => {
-  const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 15 }), srv = crearServidor(m.j); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`;
+test('por HTTP: registro, pelea en vivo, acción del público y repetición idéntica', { timeout: 30000 }, async cx => {
+  const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 15 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`;
   const post = (r, o, c) => fetch(U + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie: c ?? '' }, body: JSON.stringify(o) });
   assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', clase: 'thraex' })).status, 400);
   const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', clase: 'dimachaerus' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
@@ -62,9 +64,16 @@ test('por HTTP: registro, pelea en vivo, acción del público y repetición idé
   assert.ok(vio && fin); assert.equal(fin.ganador, ult.fin.ganador);
   const re = await (await fetch(U + '/api/repeticion/' + p.id, { headers: { cookie: ck } })).json(), x = simular(re.a, re.b, re.semilla, re.acciones);
   assert.equal(x.fin.ganador, fin.ganador); assert.equal(Math.round(x.real * 100), Math.round(ult.real * 100)); assert.equal(re.acciones.length, 1);
-  srv.closeAllConnections(); srv.close(); m.j.cerrar();
 });
 
 test('la tabla suma bien', () => {
   const m = mundo(); pasar(m, 5); for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d); assert.equal(t.reduce((n, x) => n + x.g, 0), 15); assert.equal(t.reduce((n, x) => n + x.dif, 0), 0); assert.ok(t.some(x => x.dif > 0)); assert.ok(t.every(x => x.pj === 5)); } m.j.cerrar();
+});
+
+test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
+  const dir = mkdtempSync(tmpdir() + '/glad-'), o = { ruta: dir + '/j.db', previa: 1000 }, m = mundo(o), a = m.j.registrar('Los Firmes', 'x', 'thraex'), p = m.j.estado(a).liga.find(x => x.a === a || x.b === a), lado = p.a === a ? 0 : 1;
+  m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 50; i++) avanzar(v.s);
+  m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }); m.j.cerrar();
+  const t = m.t, j = crearJuego({ ahora: () => t, ...o }); j.iniciar(); const r = j.repeticion(p.id); assert.deepEqual(r.acciones, [{ tick: 50, bando: lado, tipo: 'silla' }]);
+  assert.equal(simular(r.a, r.b, r.semilla, r.acciones).fin.ganador, r.pelea.ganador); j.cerrar(); rmSync(dir, { recursive: true });
 });

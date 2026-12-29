@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Laboratorio de peleas</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;800&display=swap"><link rel="stylesheet" href="/web/estilo.css">
-<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}.duo fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}.duo legend{font:24px Forum,serif;padding:0 0 6px}.duo label.r{display:grid;grid-template-columns:7.2em 1fr 2em;gap:8px;align-items:center}.duo input[type=range]{padding:0;min-height:30px;accent-color:var(--oro);border:0;background:none}@media(max-width:560px){.duo label.r{grid-template-columns:1fr 2em}.duo label.r input{grid-column:1/-1;grid-row:2}}</style></head>
-<body><main><div id="vista"></div><div class="p"><div id="tribuna"></div></div>
-<div class="p" id="fin" hidden><h2></h2><ul></ul><p></p></div>
-<div class="p"><div class="fila"><button class="oro" id="ir">Pelear</button><button class="lin" id="vel">Velocidad x1</button><button class="lin" id="azar">Rival al azar</button></div></div>
-<div class="p duo" id="duo"></div></main>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400..700&family=Truculenta:opsz,wdth,wght@12..72,75..125,900&display=swap"><link rel="stylesheet" href="/web/estilo.css">
+<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:0}.duo fieldset{border:0;margin:0;display:grid;gap:10px;align-content:start;padding:22px max(16px,3vw) 40px}.duo legend{font:900 36px/1 var(--tit);padding:22px 0 0;float:left}.duo fieldset{background:var(--rojo);color:#fff}.duo fieldset+fieldset{background:var(--azul)}.duo select{color:var(--tinta)}.duo label.r{display:grid;grid-template-columns:7em 1fr 2em;gap:8px;align-items:center}.duo input{padding:0;min-height:30px;border:0;background:none;accent-color:var(--amarillo)}.duo output{font:900 25px/1 var(--tit)}.duo .info{min-height:5.8em}@media(max-width:620px){.duo label.r{grid-template-columns:1fr 2em}.duo label.r input{grid-column:1/-1;grid-row:2}.duo .info{min-height:9em}}</style></head>
+<body><main class="pelea" style="padding:0"><div id="vista"></div><div class="tope" id="lab-trib" style="margin-top:14px"><div id="tribuna"></div></div>
+<div class="tope" id="fin" hidden style="margin-top:22px"><h2></h2><ul></ul><p></p></div>
+<div class="tope" style="margin-block:24px"><div class="fila"><button class="fuerte" id="ir">Pelear</button><button id="vel">Velocidad x1</button><button id="azar">Rival al azar</button></div></div>
+<div class="duo" id="duo"></div></main>
 <script src="/three.js"></script>
 <script type="module">
 import { CLASES, TACTICAS, STATS, habilidadesDe } from '/comun/clases.js';
@@ -13,7 +13,7 @@ import { CONFIG, crearCombate, avanzar, accionPublico, explicar, foto } from '/c
 import { Vista, botonesTribuna } from '/web/vista.js';
 const $ = i => document.getElementById(i), v = new Vista($('vista')), S = { ...STATS, maestria: { nombre: 'Maestría' } };
 const op = (o, x) => Object.entries(o).map(([k, c]) => `<option value="${k}" ${k === x ? 'selected' : ''}>${c.nombre}</option>`).join('');
-$('duo').innerHTML = [['retiarius', 'mover', 'Calamo'], ['murmillo', 'contra', 'Drusio']].map(([c, t, n], i) => `<fieldset data-n="${n}"><legend>${n}</legend><label>Clase<select name="clase">${op(CLASES, c)}</select></label><label>Táctica<select name="tactica">${op(TACTICAS, t)}</select></label><p class="info"></p>${Object.entries(S).map(([k, s]) => `<label class="r">${s.nombre}<input type="range" name="${k}" min="10" max="95" value="50"><output class="num">50</output></label>`).join('')}<p class="habs suave"></p></fieldset>`).join('');
+$('duo').innerHTML = [['retiarius', 'mover', 'Calamo'], ['murmillo', 'contra', 'Drusio']].map(([c, t, n], i) => `<fieldset data-n="${n}"><legend>${n}</legend><label>Clase<select name="clase">${op(CLASES, c)}</select></label><label>Táctica<select name="tactica">${op(TACTICAS, t)}</select></label><p class="info"></p>${Object.entries(S).map(([k, s]) => `<label class="r">${s.nombre}<input type="range" name="${k}" min="10" max="95" value="50"><output class="num">50</output></label>`).join('')}<p class="habs"></p></fieldset>`).join('');
 const lados = [...$('duo').children];
 const leer = f => ({ nombre: f.dataset.n, ...Object.fromEntries([...f.querySelectorAll('select')].map(e => [e.name, e.value])), ...Object.fromEntries([...f.querySelectorAll('input')].map(e => [e.name, +e.value])) });
 const info = f => { const g = leer(f), c = CLASES[g.clase]; f.querySelector('.info').textContent = `${c.arma}. ${c.ventaja} ${c.contra}`; const h = habilidadesDe(g.clase, g.maestria); f.querySelector('.habs').textContent = h.length ? 'Habilidades: ' + h.map(x => x.nombre).join(', ') : 'Todavía sin habilidades.'; for (const e of f.querySelectorAll('input')) e.nextElementSibling.value = e.value; };

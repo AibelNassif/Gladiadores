@@ -8,7 +8,7 @@
 // perfecto, finta comida, red, derribo, golpe al aire). Con 3 puntos de herida se termina.
 import { CLASES, TACTICAS, habilidadesDe } from './clases.js';
 
-export const VERSION = 1; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 2; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,

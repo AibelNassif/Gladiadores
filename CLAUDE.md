@@ -5,4 +5,5 @@
 - `comun/combate.js` es determinista: sin `Math.random`, `Date`, `Math.sin/cos/atan2/hypot`. Cambio en `comun/` → subir `VERSION`, correr `npm test` y `npm run balance`.
 - El servidor manda. Nunca enviar al navegador la semilla ni el final de una pelea en vivo.
 - Textos del juego en español rioplatense. Código y nombres en español.
+- Interfaz: seguir `DESIGN.md`.
 - Mapa de archivos y reglas del juego: `README.md`.

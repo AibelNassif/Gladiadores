@@ -1,43 +1,56 @@
-:root{color-scheme:dark;--bg:#3a0d1c;--panel:#54152a;--panel2:#6a2036;--ink:#fff3df;--suave:#e9c3b4;--oro:#ffc94d;--mar:#4fc3c9;--rojo:#ff7a63}
+/* Afiche de pelea: papel amarillo, tinta negra, rincón rojo contra rincón azul.
+   Truculenta (títulos) y Asap (texto) son de Omnibus-Type, Buenos Aires. Ver DESIGN.md. */
+:root{color-scheme:light;--papel:#fff;--amarillo:#ffcf1a;--tinta:#161311;--gris:#5d5852;--regla:#161311;--fina:#d5d1ca;--rojo:#c91d15;--azul:#17409c;--tit:Truculenta,"Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Forum,Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:34px}h2{font-size:28px}h3{font-size:22px}
-p{margin:0}
+::selection{background:var(--tinta);color:var(--amarillo)}
+body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.45 Asap,"Trebuchet MS",sans-serif;overflow-x:clip;accent-color:var(--rojo);caret-color:var(--rojo)}
+h1,h2,h3{font-family:var(--tit);font-weight:900;font-stretch:85%;line-height:.95;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:clamp(34px,5vw,46px)}h3{font-size:27px}
+p{margin:0;max-width:68ch;text-wrap:pretty}
 button,select,input{font:inherit;color:inherit}
-a{color:var(--oro)}.boton{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
-button,.boton{border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation;background:var(--panel2)}
-button:disabled{opacity:.5;cursor:default}
-.oro{background:var(--oro);color:#2a0713;font-weight:800}
-.lin{background:none;box-shadow:inset 0 0 0 1px var(--suave)}
-button[aria-pressed=true]{background:var(--mar);color:#08282a}
-:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
-select,input{background:#2a0713;border:1px solid #a4596c;border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
-label{display:block;font-size:15px;color:var(--suave)}
-main{max-width:980px;margin:auto;padding:0 0 40px}
-.p{padding:18px 16px 0}
-.suave{color:var(--suave)}.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+button,.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--tinta);border-radius:0;min-height:44px;padding:6px 16px;cursor:pointer;touch-action:manipulation;background:var(--papel);font-weight:700;text-decoration:none;transition:background .12s,color .12s}
+button:hover:not(:disabled),.boton:hover{background:var(--tinta);color:#fff}
+button:active:not(:disabled),.boton:active{transform:translateY(1px)}
+button:disabled{border-color:var(--fina);color:var(--gris);cursor:default}
+.fuerte{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.suelto{border-color:transparent;background:none;padding-inline:8px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+button[aria-pressed=true]{background:var(--tinta);color:#fff}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+select,input{background:var(--papel);border:2px solid var(--tinta);border-radius:0;min-height:44px;padding:6px 10px;width:100%;font-size:16px}
+label{display:block;font-size:15px;font-weight:600}
+.tope{max-width:1180px;margin-inline:auto;padding-inline:max(16px,3vw)}
+.suave{color:var(--gris)}.num{font-variant-numeric:tabular-nums}
 .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-/* Arena */
-.escena{position:relative;background:#c98a4a;overflow:hidden}
-.escena canvas{display:block;width:100%;height:min(58vh,560px)}
-.marcador{position:absolute;inset:0 0 auto;padding:10px 12px 30px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;background:linear-gradient(#1d060edd,#1d060e00);color:#fff;pointer-events:none}
-.marcador b{display:block;font-size:18px;line-height:1.1}.marcador small{display:block;font-size:14px;line-height:1.2}
-.marcador>div:last-child{text-align:right}
-.heridas{display:flex;gap:5px;margin:5px 0 4px}.marcador>div:last-child .heridas{justify-content:flex-end}
-.heridas i{width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(135deg);border:2px solid #fff;background:#0006}.heridas i.si{background:#e0202b}
-.barra{height:7px;border-radius:4px;background:#1d060ecc;overflow:hidden;max-width:230px}.barra i{display:block;height:100%;background:var(--mar);transition:width .15s}
-.barra.baja i{background:var(--oro)}.barra.aire{height:4px;margin-top:3px}.barra.aire i{background:#f4ead5}
-.marcador>div:last-child .barra{margin-left:auto}.marcador>div:last-child .barra i{margin-left:auto}
-.marcador .partes{min-height:17px;margin-top:3px;font-weight:800;text-shadow:0 0 4px #2a0713,0 1px 3px #2a0713}
-.reloj{font:24px Forum,serif;background:#1d060ecc;border-radius:8px;padding:4px 10px;height:max-content}
-.cartel{position:absolute;inset:auto 0 16px;text-align:center;font:clamp(26px,7vw,44px)/1.05 Forum,serif;color:#fff;text-shadow:0 2px 8px #000c,0 0 3px #000;padding:0 16px;pointer-events:none}
-.flot span{position:absolute;left:0;top:0;font-weight:800;font-size:22px;text-shadow:0 0 4px #2a0713,0 0 4px #2a0713,0 1px 5px #2a0713;pointer-events:none;white-space:nowrap}
-.relato{list-style:none;margin:12px 0 0;padding:0;min-height:112px}.relato li{padding:2px 0}.relato li+li{color:var(--suave)}
-.acciones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.acciones button{position:relative;overflow:hidden;background:var(--panel);text-align:left;font-weight:800;line-height:1.15;padding:9px 12px}
-.acciones small{display:block;font-weight:500;font-size:14px;color:var(--suave)}
-.acciones i{position:absolute;inset:auto auto 0 0;height:4px;background:var(--oro)}
-@media(max-width:640px){.acciones{grid-template-columns:1fr 1fr}}
+.rojo{color:var(--rojo)}.azul{color:var(--azul)}
+/* Pelea: pantalla negra, para mirar de noche */
+.pelea{background:var(--tinta);color:#fff;min-height:100vh;padding-bottom:40px;display:flex;flex-direction:column}.pelea>*{width:100%}
+/* Las acciones van pegadas a la arena; el relato, abajo */
+#v,#vista{display:contents}.leyenda{order:3}#v~*,#vista~*{order:4}#trib,#lab-trib{order:1!important}#res,#fin{order:2!important}
+.pelea button,.pelea .boton{background:none;border-color:#fff}.pelea button:hover:not(:disabled),.pelea .boton:hover{background:#fff;color:var(--tinta)}
+.pelea button[aria-pressed=true]{background:#fff;color:var(--tinta)}.pelea button:disabled{border-color:#6b6660;color:#a8a29a}
+.pelea .fuerte{background:var(--amarillo);border-color:var(--amarillo);color:var(--tinta)}
+.pelea .suave{color:#c4beb5}.pelea :focus-visible{outline-color:var(--amarillo)}
+.pelea ul{padding-left:20px}
+.marcador{display:grid;grid-template-columns:1fr auto 1fr}
+.rincon{background:var(--rojo);padding:10px 14px 12px;display:grid;gap:5px;align-content:start}.rincon+.reloj+.rincon{background:var(--azul);justify-items:end;text-align:right}
+.rincon b{font:900 clamp(21px,3.6vw,36px)/.95 var(--tit);font-stretch:85%;text-wrap:balance}
+.rincon small{font-size:15px;line-height:1.2}
+.reloj{background:var(--tinta);font:900 clamp(28px,5vw,46px)/1 var(--tit);padding:12px 14px 0;font-variant-numeric:tabular-nums;min-width:3.1em;text-align:center}
+.cruces{display:flex;gap:6px}.cruces svg{width:26px;height:26px;border:2px solid #fff;padding:2px;stroke:#fff;stroke-width:5;fill:none}.cruces .si{background:var(--tinta)}
+.barra{width:min(100%,260px);height:12px;border:2px solid #fff}.barra i{display:block;height:100%;background:#fff;transition:width .15s}.barra.baja i{background:var(--amarillo)}
+.barra.aire{height:5px;border:0;background:#0005}.rincon+.reloj+.rincon .barra i{margin-left:auto}
+.pista{position:relative;background:#e2ad63;overflow:hidden}.pista canvas{display:block;width:100%;height:min(56vh,600px)}
+.cartel{position:absolute;inset:auto 0 0;display:flex;justify-content:center;pointer-events:none}
+.cartel span{background:var(--amarillo);color:var(--tinta);font:900 clamp(30px,6.5vw,64px)/.95 var(--tit);font-stretch:85%;padding:8px 22px 12px;text-align:center;text-wrap:balance}
+.cartel.sangre span{background:var(--rojo);color:#fff}
+.flot span{position:absolute;left:0;top:0;font:900 24px/1 var(--tit);background:#fff;color:var(--tinta);padding:3px 9px 5px;pointer-events:none;white-space:nowrap}
+.flot .g{background:var(--amarillo);font-size:36px}.flot .o{background:var(--tinta);color:#fff}.flot .r{background:var(--rojo);color:#fff}
+.relato{list-style:none;margin:16px 0 0;padding:0!important;min-height:136px}.relato li{padding:2px 0;color:#c4beb5}.relato li:first-child{color:#fff;font-weight:700;font-size:19px}
+.acciones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.acciones button{position:relative;display:block;text-align:left;line-height:1.2;padding:10px 12px 13px;font:900 23px/1 var(--tit)}
+.acciones small{display:block;font:500 15px/1.25 Asap,sans-serif;margin-top:4px}
+.acciones i{position:absolute;inset:auto auto 0 0;height:5px;background:var(--amarillo)}
+@media(max-width:700px){.acciones{grid-template-columns:1fr 1fr}.rincon{padding-inline:10px}.reloj{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

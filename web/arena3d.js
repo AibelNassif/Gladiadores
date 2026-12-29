@@ -50,9 +50,9 @@ function red(r) {
   const m = new T.Mesh(new T.SphereGeometry(r, 9, 6, 0, 2 * PI, 0, 1.7), new T.MeshBasicMaterial({ color: '#f1e3c2', wireframe: true })); return m;
 }
 
-class Gladiador {
+export class Gladiador {
   constructor(g, i) {
-    const piel = mat(['#d39a6d', '#a86f49'][i]), tela = mat(['#1f9aa8', '#cf2f3f'][i]), e = g.clase;
+    const piel = mat(['#d39a6d', '#a86f49'][i]), tela = mat(['#d3221a', '#1d4fc4'][i]), e = g.clase;
     this.e = e; this.raiz = new T.Group(); this.cuerpo = new T.Group(); this.raiz.add(this.cuerpo);
     const c = this.cadera = new T.Group(); c.position.y = 0.92; this.cuerpo.add(c);
     c.add(malla(new T.CylinderGeometry(0.2, 0.33, 0.34, 9), tela, 0, -0.08, 0)); c.add(malla(new T.CylinderGeometry(0.215, 0.215, 0.1, 10), ORO, 0, 0.09, 0));
@@ -168,21 +168,20 @@ export class Arena {
     const anillo = (r1, r2, y, m) => { const o = ovalo(new T.RingGeometry(r1, r2, 56, 1, -0.42, AL), m); o.rotation.x = -PI / 2; o.position.y = y; return o; };
     const muro = (r, h, y, m) => { const o = ovalo(new T.CylinderGeometry(r, r, h, 56, 1, true, A0, AL), m); o.position.y = y + h / 2; return o; };
     const L = (c) => new T.MeshLambertMaterial({ color: c, side: 2 });
-    muro(6.4, 1.7, 0, L('#7c2433')); muro(6.38, 0.14, 1.62, L('#e2b44b')); muro(6.38, 0.3, 0, L('#5a1826')); anillo(6.4, 6.9, 1.78, L('#ead2a6'));
-    const N = 8; for (let i = 0; i < N; i++) { muro(6.9 + i * 0.85, 0.55, 1.4 + i * 0.55, L(i % 2 ? '#c9a06c' : '#d4ae7a')); anillo(6.9 + i * 0.85, 7.75 + i * 0.85, 1.95 + i * 0.55, L(i % 2 ? '#e6c793' : '#dcbb86')); }
-    const R = 6.9 + N * 0.85, Y = 1.4 + N * 0.55; muro(R, 3.4, Y, L('#c08a58')); muro(R - 0.05, 0.25, Y + 3.3, L('#f0d6a4'));
+    this.pared = muro(6.4, 1.7, 0, new T.MeshLambertMaterial({ side: 2 })); muro(6.38, 0.1, 1.62, L('#161311')); muro(6.38, 0.28, 0, L('#161311')); anillo(6.4, 6.9, 1.78, L('#f4f1e6'));
+    const N = 8; for (let i = 0; i < N; i++) { muro(6.9 + i * 0.85, 0.55, 1.4 + i * 0.55, L(i % 2 ? '#b9b2a4' : '#c6bfb0')); anillo(6.9 + i * 0.85, 7.75 + i * 0.85, 1.95 + i * 0.55, L(i % 2 ? '#e2dccd' : '#d8d1c1')); }
+    const R = 6.9 + N * 0.85, Y = 1.4 + N * 0.55; muro(R, 3.4, Y, L('#c9c1af')); muro(R - 0.05, 0.25, Y + 3.3, L('#ffcf1a'));
     const punto = (a, r) => [-Math.cos(a) * r * ex, Math.sin(a) * -r]; // a: 0 = izquierda, PI/2 = fondo
     for (let i = 0; i <= 20; i++) { // arcos y estandartes
       const a = -0.36 + (PI + 0.72) * i / 20, [x, z] = punto(a, R - 0.12), o = new T.Mesh(new T.PlaneGeometry(1.15, 1.7), new T.MeshLambertMaterial({ color: '#5e2b2c' })), c = new T.Mesh(new T.CircleGeometry(0.575, 14, 0, PI), o.material); c.position.y = 0.85; o.add(c); o.position.set(x, Y + 1.1, z); o.lookAt(0, Y + 1.1, 0); e.add(o);
-      if (i % 2) { const [bx, bz] = punto(a, 6.3), b = malla(new T.PlaneGeometry(0.7, 1.1), new T.MeshLambertMaterial({ color: ['#1f9aa8', '#e2b44b', '#cf2f3f'][i % 3], side: 2 }), bx, 1.02, bz); b.lookAt(0, 1.02, 0); e.add(b); }
     }
     for (const a of [0.02, PI - 0.02]) { const [x, z] = punto(a, 6.32), p = malla(new T.PlaneGeometry(1.7, 1.5), new T.MeshLambertMaterial({ color: '#2b1016' }), x, 0.75, z); p.lookAt(0, 0.75, 0); e.add(p); for (let i = -3; i <= 3; i++) p.add(malla(new T.BoxGeometry(0.06, 1.5, 0.06), CUERO, i * 0.25, 0, 0.05)); }
     // Palco del organizador
     const pal = new T.Group(); pal.position.set(0, 0, -7); e.add(pal); const marmol = mat('#f5e8cf');
     pal.add(malla(new T.BoxGeometry(4.2, 0.3, 2.2), marmol, 0, 2.05, -0.1)); pal.add(malla(new T.BoxGeometry(4.2, 0.55, 0.14), marmol, 0, 2.4, 0.95)); pal.add(malla(new T.BoxGeometry(4.3, 0.08, 0.2), ORO, 0, 2.7, 0.95));
     for (const x of [-1.95, 1.95]) for (const z of [0.8, -1.1]) pal.add(malla(new T.CylinderGeometry(0.12, 0.14, 2.1, 10), marmol, x, 3.2, z));
-    pal.add(malla(new T.BoxGeometry(4.5, 0.16, 2.5), mat('#a81f36'), 0, 4.3, -0.1)); for (let i = 0; i < 9; i++) pal.add(malla(new T.ConeGeometry(0.25, 0.4, 3), i % 2 ? ORO : mat('#a81f36'), -2 + i * 0.5, 4.08, 1.15)).children.at(-1).rotation.x = PI;
-    const org = this.org = new T.Group(); org.position.set(0, 2.2, 0.25); pal.add(org); org.add(malla(new T.CylinderGeometry(0.17, 0.34, 1, 9), mat('#fbf4e6'), 0, 0.55, 0)); const ban = malla(new T.BoxGeometry(0.1, 0.8, 0.5), mat('#7d2a86'), 0.05, 0.62, 0); ban.rotation.z = 0.5; org.add(ban); org.add(malla(new T.SphereGeometry(0.17, 9, 7), mat('#d39a6d'), 0, 1.22, 0)); const la = malla(new T.TorusGeometry(0.17, 0.03, 5, 12), ORO, 0, 1.28, 0); la.rotation.x = PI / 2; org.add(la);
+    pal.add(malla(new T.BoxGeometry(4.5, 0.16, 2.5), mat('#d3221a'), 0, 4.3, -0.1)); for (let i = 0; i < 9; i++) pal.add(malla(new T.ConeGeometry(0.25, 0.4, 3), i % 2 ? ORO : mat('#d3221a'), -2 + i * 0.5, 4.08, 1.15)).children.at(-1).rotation.x = PI;
+    const org = this.org = new T.Group(); org.position.set(0, 2.2, 0.25); pal.add(org); org.add(malla(new T.CylinderGeometry(0.17, 0.34, 1, 9), mat('#fbf4e6'), 0, 0.55, 0)); const ban = malla(new T.BoxGeometry(0.1, 0.8, 0.5), mat('#1d4fc4'), 0.05, 0.62, 0); ban.rotation.z = 0.5; org.add(ban); org.add(malla(new T.SphereGeometry(0.17, 9, 7), mat('#d39a6d'), 0, 1.22, 0)); const la = malla(new T.TorusGeometry(0.17, 0.03, 5, 12), ORO, 0, 1.28, 0); la.rotation.x = PI / 2; org.add(la);
     this.brazo = tramo(org, 0.07, 0.6, mat('#d39a6d'), -0.24, 0.95); this.pulgar = malla(new T.CylinderGeometry(0.035, 0.035, 0.2, 6), mat('#d39a6d'), 0, -0.62, 0.1); this.brazo.add(this.pulgar); this.brazo.rotation.x = -0.3;
     for (const x of [-1.2, 1.2]) { pal.add(malla(new T.CylinderGeometry(0.15, 0.28, 0.9, 8), mat(x < 0 ? '#2f7f8a' : '#d8803c'), x, 2.65, 0)); pal.add(malla(new T.SphereGeometry(0.15, 8, 6), mat('#a86f49'), x, 3.24, 0)); }
     // Público: pocas piezas repetidas, en 5 grupos que saltan a destiempo
@@ -190,7 +189,7 @@ export class Arena {
     for (let f = 0; f < N; f++) { const r = 7.3 + f * 0.85, n = Math.round(r * ex * 4.4); for (let i = 0; i < n; i++) { const a = -0.36 + (PI + 0.72) * (i + Math.random() * 0.6) / n, [x, z] = punto(a, r); if (Math.random() < 0.13 || (Math.abs(x) < 2.9 && z < -5 && z > -9.3)) continue; pts[Math.random() * 5 | 0].push([x, 2.25 + f * 0.55, z]); } }
     const ro = ['#f4ead5', '#cf4646', '#2f93a3', '#e6b23c', '#7a4a86', '#dd7d42', '#f4ead5', '#5c8a4a'], pi = ['#e3b189', '#c48a60', '#8a5638'];
     for (const p of pts) { const g = new T.Group(), a = new T.InstancedMesh(cu, mat('#fff'), p.length), b = new T.InstancedMesh(ca, mat('#fff'), p.length), c = new T.InstancedMesh(br, mat('#fff'), p.length); p.forEach(([x, y, z], i) => { const co = pi[Math.random() * 3 | 0]; a.setMatrixAt(i, M.makeTranslation(x, y, z)); a.setColorAt(i, C.set(ro[Math.random() * 8 | 0])); b.setMatrixAt(i, M.makeTranslation(x, y + 0.45, z)); b.setColorAt(i, C.set(co)); c.setMatrixAt(i, M.makeTranslation(x + (i % 2 ? 0.2 : -0.2), y + 0.35, z)); c.setColorAt(i, C.set(co)); }); for (const m of [a, b, c]) m.frustumCulled = false; g.add(a, b, c); g.brazos = c; this.e.add(g); this.gente.push(g); }
-    for (let i = 0; i < 9; i++) { const a = PI * (i + 0.5) / 9, [x, z] = punto(a, R - 0.1), v = new T.Mesh(new T.PlaneGeometry(4.4, 5.5), L(i % 2 ? '#f7ead0' : '#b8283d')); v.position.set(x * 0.87, Y + 4.4, z * 0.87); v.lookAt(0, Y + 13, 0); e.add(v); }
+    for (let i = 0; i < 9; i++) { const a = PI * (i + 0.5) / 9, [x, z] = punto(a, R - 0.1), v = new T.Mesh(new T.PlaneGeometry(4.4, 5.5), L(i % 2 ? '#ffcf1a' : '#d3221a')); v.position.set(x * 0.87, Y + 4.4, z * 0.87); v.lookAt(0, Y + 13, 0); e.add(v); }
   }
   particulas() {
     this.pz = []; const g = new T.IcosahedronGeometry(0.06, 0); for (let i = 0; i < 90; i++) { const m = new T.Mesh(g, new T.MeshBasicMaterial({ transparent: true })); m.visible = false; m.v = V(0, 0, 0); this.e.add(m); this.pz.push(m); } this.pi = 0;
@@ -201,7 +200,13 @@ export class Arena {
   }
   aro(x, y, z, color, tam) { const m = this.aros[this.ai++ % this.aros.length]; m.visible = true; m.position.set(x, y, z); m.material.color.set(color); m.material.opacity = 1; m.k = 0; m.tam = tam; }
   soltar(x, y, z, n, color, f, tam = 1, sube = 1) { for (let i = 0; i < n; i++) { const p = this.pz[this.pi++ % this.pz.length]; p.visible = true; p.position.set(x, y, z); p.v.set((Math.random() - 0.5) * f, Math.random() * f * 0.6 * sube, (Math.random() - 0.5) * f); p.vida = p.tot = 0.35 + Math.random() * 0.35; p.tam = tam * (0.6 + Math.random()); p.cae = sube < 0.6 ? 1 : 9; p.material.color.set(color); } }
-  preparar(s) { for (const g of this.g) this.e.remove(g.raiz); for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; for (const m of this.mz) m.visible = false; this.g = s.g.map((g, i) => new Gladiador(g, i)); this.golpeCam = 0; this.palco = false; this.pulgarAbajo = false; for (const g of this.g) this.e.add(g.raiz); this.fin = null; this.brazoObj = -0.3; }
+  // El anuncio de la pelea va pintado en el muro, como hacían en Pompeya.
+  pintarMuro(s) {
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 200; const x = c.getContext('2d');
+    const pinta = () => { x.fillStyle = '#ffcf1a'; x.fillRect(0, 0, 2048, 200); x.textBaseline = 'middle'; x.font = '900 128px Truculenta, "Arial Narrow", sans-serif'; const P = [[s.g[0].nombre, '#b81410'], ['contra', '#161311'], [s.g[1].nombre, '#17409c']], an = P.map(([t]) => x.measureText(t).width), k = Math.min(1, 1900 / (an.reduce((a, b) => a + b) + 120)); x.save(); x.scale(k, 1); let q = (2048 / k - an.reduce((a, b) => a + b) - 120) / 2; P.forEach(([t, co], i) => { x.fillStyle = co; x.fillText(t, q, 92); q += an[i] + 60; }); x.restore(); tx.needsUpdate = true; };
+    const tx = new T.CanvasTexture(c); tx.wrapS = T.RepeatWrapping; tx.repeat.x = -3; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; this.pared.material.map?.dispose(); this.pared.material.map = tx; this.pared.material.needsUpdate = true; pinta(); document.fonts?.load('900 128px Truculenta').then(pinta).catch(() => {});
+  }
+  preparar(s) { this.pintarMuro(s); for (const g of this.g) this.e.remove(g.raiz); for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; for (const m of this.mz) m.visible = false; this.g = s.g.map((g, i) => new Gladiador(g, i)); this.golpeCam = 0; this.palco = false; this.pulgarAbajo = false; for (const g of this.g) this.e.add(g.raiz); this.fin = null; this.brazoObj = -0.3; }
   eventos(s, ev) {
     for (const q of ev) {
       const a = s.g[q.de], b = s.g[1 - q.de]; if (!a) continue; const mx = (a.x + b.x * 2) / 3, mz = (a.y + b.y * 2) / 3;
@@ -225,7 +230,7 @@ export class Arena {
   animar(s, dt) {
     this.t += dt; const t = this.t, [a, b] = s.g;
     this.g.forEach((g, i) => g.mover(s.g[i], dt, t, s.fin && s.fin.motivo !== 'tiempo' ? (s.fin.ganador === i ? 'gana' : this.fin === 'muere' ? 'muere' : s.fin.motivo === 'nocaut' ? 'duerme' : 'rinde') : s.fin && s.fin.ganador === i ? 'gana' : null, ...(s.fin && s.fin.ganador === i ? [(s.g[i].x < s.g[1 - i].x ? -1 : 1) * Math.max(0.5, 1.9 - Math.abs(s.g[i].x - s.g[1 - i].x)), 0] : [])));
-    s.g.forEach((g, i) => { this.g[i].sangre = this.sangre; if (g.est !== 'dash') { this.g[i].rastro = 0; return; } if ((this.g[i].rastro -= dt) > 0) return; this.g[i].rastro = 0.045; const m = this.sombras[this.si++ % this.sombras.length], o = this.g[i].raiz.position; m.visible = true; m.position.set(o.x, 0.95, o.z); m.material.color.set(['#5fe0ec', '#ff7a7a'][i]); m.material.opacity = 0.42; });
+    s.g.forEach((g, i) => { this.g[i].sangre = this.sangre; if (g.est !== 'dash') { this.g[i].rastro = 0; return; } if ((this.g[i].rastro -= dt) > 0) return; this.g[i].rastro = 0.045; const m = this.sombras[this.si++ % this.sombras.length], o = this.g[i].raiz.position; m.visible = true; m.position.set(o.x, 0.95, o.z); m.material.color.set(['#ff6a55', '#6f9bff'][i]); m.material.opacity = 0.42; });
     for (const m of this.sombras) if (m.visible && (m.material.opacity -= dt * 1.3) <= 0) m.visible = false;
     for (const m of this.aros) if (m.visible) { m.k += dt * 4.5; m.scale.setScalar(0.2 + m.tam * Math.sqrt(Math.min(1, m.k))); m.material.opacity = (1 - m.k) * 0.9; m.quaternion.copy(this.cam.quaternion); if (m.k >= 1) m.visible = false; }
     // Las fotos llegan como datos nuevos cada vez: los proyectiles se reconocen por id.

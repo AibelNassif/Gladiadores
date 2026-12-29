@@ -9,11 +9,11 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
   constructor(caja) {
-    caja.innerHTML = `<section class="escena" aria-label="Arena"><canvas role="img" aria-label="Dos gladiadores peleando en la arena"></canvas><div class="flot" aria-hidden="true"></div>
-      <div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj num">0:00</span>' : ''}<div><b></b><small class="cl"></small><div class="heridas" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div><small class="partes"></small></div>`).join('')}</div>
-      <div class="cartel" aria-live="polite"></div></section><div class="p"><div class="fila"><button class="lin" data-k="son" aria-pressed="false">Sonido</button><button class="lin" data-k="san" aria-pressed="true">Sangre</button><span class="suave">Barra: guardia. Gotas: heridas, a la tercera pierde (una grave vale dos).</span></div><ul class="relato"></ul></div>`;
+    caja.innerHTML = `<section aria-label="Arena"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div></div>`).join('')}</div>
+      <div class="pista"><canvas role="img" aria-label="Dos gladiadores peleando en la arena"></canvas><div class="flot" aria-hidden="true"></div><div class="cartel" aria-live="polite"></div></div></section>
+      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cruces: heridas. A la tercera pierde, y una grave vale dos. Barra gruesa: guardia, si se vacía queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
     const q = x => caja.querySelector(x);
-    this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.marcador>div')];
+    this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')];
     this.arena = new Arena(q('canvas'), { calmo }); this.s = null; this.antes = 0; this.vivo = true;
     const son = q('[data-k=son]'), san = q('[data-k=san]');
     son.onclick = () => son.setAttribute('aria-pressed', this.sonido());
@@ -32,17 +32,16 @@ export class Vista {
   marcar() {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
-      const L = this.lados[i], h = L.querySelector('.heridas'), [ba, ai] = L.querySelectorAll('.barra');
-      L.querySelector('b').textContent = g.nombre; L.querySelector('.cl').textContent = CLASES[g.clase].nombre;
-      h.setAttribute('aria-label', `${g.puntos} de ${CONFIG.heridasMax} heridas`); h.innerHTML = Array.from({ length: CONFIG.heridasMax }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join('');
+      const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
+      L.querySelector('b').textContent = g.nombre; L.querySelector('small').textContent = CLASES[g.clase].nombre + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : '');
+      if (h.dataset.n !== String(g.puntos)) { h.dataset.n = g.puntos; h.setAttribute('aria-label', `${g.puntos} de ${CONFIG.heridasMax} heridas`); h.innerHTML = Array.from({ length: CONFIG.heridasMax }, (_, k) => `<svg viewBox="0 0 24 24" class="${k < g.puntos ? 'si' : ''}">${k < g.puntos ? '<path d="M4 3l16 18M21 4L3 20"/>' : ''}</svg>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
-      L.querySelector('.partes').textContent = [...new Set(g.heridas.map(x => x.zona))].join(', ');
     });
   }
-  cartel(t, ms = 1200) { this.cart.textContent = t; clearTimeout(this.ct); this.ct = setTimeout(() => this.cart.textContent = '', ms); }
+  cartel(t, ms = 1200, sangre = false) { this.cart.innerHTML = t && '<span></span>'; if (t) this.cart.firstChild.textContent = t; this.cart.classList.toggle('sangre', sangre); clearTimeout(this.ct); this.ct = setTimeout(() => this.cart.textContent = '', ms); }
   decir(t) { const li = document.createElement('li'); li.textContent = t; this.rel.prepend(li); while (this.rel.children.length > 5) this.rel.lastChild.remove(); }
-  flota(i, t, c, tam = 22) {
-    const g = this.s.g[i], [x, y] = this.arena.aPantalla(g.x, 2.6, g.y), e = document.createElement('span'); e.textContent = t; e.style.color = c; e.style.fontSize = tam + 'px'; this.flot.append(e);
+  flota(i, t, clase = '') {
+    const g = this.s.g[i], [x, y] = this.arena.aPantalla(g.x, 2.7, g.y), e = document.createElement('span'); e.textContent = t; e.className = clase; this.flot.append(e);
     const p = `translate(${x}px,${y}px) translate(-50%,-50%)`; e.animate([{ transform: p + ' scale(.7)', opacity: 1 }, { transform: p + ' scale(1.1)', opacity: 1, offset: 0.15 }, { transform: p + ' translateY(-40px)', opacity: 0 }], { duration: 1050, easing: 'ease-out' }).onfinish = () => e.remove();
   }
   contar(s, e) {
@@ -51,24 +50,24 @@ export class Vista {
     const o = 1 - e.de, A = s.g[e.de].nombre, B = s.g[o].nombre, G = e.golpe && golpeDe(s.g[e.de].clase, e.golpe);
     switch (e.t) {
       case 'cruce': this.decir(`${A} va a buscarlo.`); break;
-      case 'prepara': if (e.pesado && !e.finta) this.flota(e.de, '!', '#ff5a3c', 34); break;
-      case 'finta': this.flota(e.de, 'finta', '#e7c7ff'); this.decir(`${B} se come la finta de ${A}.`); break;
-      case 'finta-leida': this.flota(e.de, 'no le creyó', '#e7c7ff', 19); break;
+      case 'prepara': if (e.pesado && !e.finta) this.flota(e.de, 'golpe pesado', 'r'); break;
+      case 'finta': this.flota(e.de, 'finta', 'o'); this.decir(`${B} se come la finta de ${A}.`); break;
+      case 'finta-leida': this.flota(e.de, 'no le creyó'); break;
       case 'aprende': this.decir(`${A} ya le conoce el truco a ${B}: ${G}.`); break;
       case 'dash': this.ruido(700, 0.12, 0.12); break;
       case 'roce': this.ruido(500, 0.1, 0.25); break;
-      case 'bloqueo': this.metal(e.pesado ? 420 : 760, 0.22, 0.08); if (e.pesado) this.flota(o, 'aguanta', '#ffe08a'); break;
-      case 'parry': this.flota(o, 'PARRY', '#fff', 30); this.metal(1500, 0.6, 0.14); this.ola(0.7); this.decir(`¡Parry! ${B} le desvía ${G} a ${A}.`); break;
-      case 'esquive': this.flota(o, 'esquiva', '#8ff0f4'); this.decir(`${B} esquiva ${G}.`); break;
-      case 'abre': this.flota(o, 'vendido', '#ffc94d', 26); this.ola(0.6); this.decir(`${B} quedó vendido: ${causaTexto(e.causa)}.`); break;
+      case 'bloqueo': this.metal(e.pesado ? 420 : 760, 0.22, 0.08); if (e.pesado) this.flota(o, 'aguanta'); break;
+      case 'parry': this.flota(o, '¡Parry!', 'g'); this.metal(1500, 0.6, 0.14); this.ola(0.7); this.decir(`¡Parry! ${B} le desvía ${G} a ${A}.`); break;
+      case 'esquive': this.flota(o, 'esquiva'); this.decir(`${B} esquiva ${G}.`); break;
+      case 'abre': this.flota(o, 'vendido', 'r'); this.ola(0.6); this.decir(`${B} quedó vendido: ${causaTexto(e.causa)}.`); break;
       case 'armadura': this.cartel('El pectoral lo salva'); this.metal(300, 0.6, 0.2); this.decir(`El pectoral de ${B} para ${G}.`); break;
-      case 'herida': this.cartel(`${e.grave ? 'Herida grave' : 'Herida'} en ${ZONAS[e.zona]}`, 1700); this.ruido(240, 0.3, 0.8); this.ola(1); this.decir(`${A} acierta ${G} en ${ZONAS[e.zona]} de ${B}.`); break;
-      case 'nocaut': this.cartel('¡Nocaut!', 2200); this.ruido(160, 0.4, 0.9); this.ola(1); this.decir(`${A} lo duerme con ${G}.`); break;
+      case 'herida': this.cartel(`${e.grave ? 'Herida grave' : 'Herida'} en ${ZONAS[e.zona]}`, 1700, true); this.ruido(240, 0.3, 0.8); this.ola(1); this.decir(`${A} acierta ${G} en ${ZONAS[e.zona]} de ${B}.`); break;
+      case 'nocaut': this.cartel('¡Nocaut!', 2200, true); this.ruido(160, 0.4, 0.9); this.ola(1); this.decir(`${A} lo duerme con ${G}.`); break;
       case 'derriba': this.cartel('¡Al piso!'); this.ruido(180, 0.3, 0.7); this.decir(`${A} voltea a ${B}.`); break;
-      case 'frena': this.flota(o, 'frenado', '#ffc94d'); this.decir(`${B} se topa con la punta de la lanza.`); break;
+      case 'frena': this.flota(o, 'frenado', 'o'); this.decir(`${B} se topa con la punta de la lanza.`); break;
       case 'red': this.decir(`${A} tira la red.`); break;
       case 'enreda': this.cartel('¡Atrapado!'); break;
-      case 'red-falla': this.flota(o, e.zafa ? 'zafa' : 'falla', '#8ff0f4'); break;
+      case 'red-falla': this.flota(o, e.zafa ? 'zafa' : 'falla'); break;
       case 'silla': this.ruido(300, 0.25, 0.6); this.decir(e.acierto ? `Una silla le pega a ${B}.` : `Una silla le pasa cerca a ${B}.`); break;
     }
   }
@@ -86,7 +85,8 @@ export class Vista {
 
 // Botones de la tribuna. alTocar(tipo) se encarga de mandar la acción.
 export function botonesTribuna(caja, alTocar) {
-  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}">${a.nombre}<small>${a.d}</small><i></i></button>`).join('');
+  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}">${a.nombre}<small>${a.d}. Cuesta ${a.costo}</small><i></i></button>`).join('');
+  const queda = document.createElement('p'); queda.style.marginBottom = '10px'; caja.before(queda);
   caja.onclick = e => { const b = e.target.closest('button'); if (b) alTocar(b.dataset.k); };
-  return (s, bando) => { for (const b of caja.children) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t); b.disabled = !!s.fin || falta > 0 || g.publico < c.costo; b.lastElementChild.style.width = c.espera > 100 ? 0 : 100 * falta / c.espera + '%'; } };
+  return (s, bando) => { queda.textContent = `A tu tribuna le quedan ${s.g[bando].publico} de ${CONFIG.presupuestoPublico} puntos de influencia.`; for (const b of caja.children) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t); b.disabled = !!s.fin || falta > 0 || g.publico < c.costo; b.lastElementChild.style.width = c.espera > 100 ? 0 : 100 * falta / c.espera + '%'; } };
 }

@@ -8,7 +8,7 @@ import { CLASES } from '../comun/clases.js';
 import { ErrorJuego } from './juego.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), derivar = promisify(scrypt), DIAS = 30;
-const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html' }, sha = t => createHash('sha256').update(t).digest('hex');
+const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp' }, sha = t => createHash('sha256').update(t).digest('hex');
 const mal = (t, c = 400) => Object.assign(new ErrorJuego(t), { codigo: c });
 
 async function cifrar(clave) { const sal = randomBytes(16); return `${sal.toString('hex')}:${(await derivar(clave, sal, 32)).toString('hex')}`; }
@@ -56,8 +56,8 @@ export function crearServidor(juego, { https = false } = {}) {
     res.setHeader('x-content-type-options', 'nosniff');
     try {
       const ruta = new URL(req.url, 'http://x').pathname; if (ruta.startsWith('/api/')) return await api(req, res, ruta.slice(5));
-      const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
-      const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); res.writeHead(200, { 'content-type': TIPOS[f.split('.').pop()] + '; charset=utf-8', 'cache-control': f.startsWith('node_modules') ? 'max-age=86400' : 'no-cache' }); res.end(d);
+      const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
+      const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); const ext = f.split('.').pop(); res.writeHead(200, { 'content-type': TIPOS[ext] + (ext === 'webp' ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || ext === 'webp' ? 'max-age=86400' : 'no-cache' }); res.end(d);
     } catch (e) { if (!(e instanceof ErrorJuego)) console.error(e); if (res.headersSent) return res.end(); json(res, { error: e instanceof ErrorJuego ? e.message : 'Algo falló en el servidor.' }, e.codigo ?? (e instanceof ErrorJuego ? 400 : 500)); }
   });
 }

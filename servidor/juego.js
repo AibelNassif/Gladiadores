@@ -97,8 +97,8 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     tx(() => {
       if (!meta('dia')) { nuevaDivision(); nuevaDivision(); const f = hoy(); mercado(); armarSemana(lunesDe(f)); if ([5, 6, 0].includes(diaSemana(f))) invitarColiseo(sumarDias(lunesDe(f), 4)); meta('dia', f); }
     });
-    // Si el servidor se cayó en medio de una pelea, se resuelve con la misma semilla.
-    for (const p of todos("SELECT * FROM peleas WHERE estado = 'envivo'")) tx(() => cerrarPelea(p, simular(JSON.parse(p.ficha_a), JSON.parse(p.ficha_b), p.semilla), [], 0));
+    // Si el servidor se cayó en medio de una pelea, se resuelve con la misma semilla y lo que hizo el público.
+    for (const p of todos("SELECT * FROM peleas WHERE estado = 'envivo'")) tx(() => { const ac = JSON.parse(p.acciones ?? '[]'); cerrarPelea(p, simular(JSON.parse(p.ficha_a), JSON.parse(p.ficha_b), p.semilla, ac), ac, 0); });
   }
 
   // ---------- Peleas ----------
@@ -205,7 +205,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       if (bando !== 0 && bando !== 1) falla('Elegí a quién apoyás.'); const propio = v.p.a === yo ? 0 : v.p.b === yo ? 1 : bando; if (propio !== bando) falla('No podés jugar contra tu gladiador.');
       if ((v.ultima.get(yo) ?? 0) > Date.now() - 4000) falla('Esperá unos segundos.');
       const tick = v.s.tick, r = accionPublico(v.s, bando, tipo); if (!r.ok) falla({ 'sin-influencia': 'La tribuna ya usó toda su influencia.', espera: 'Alguien lo acaba de hacer.', fin: 'La pelea terminó.' }[r.motivo]);
-      v.ultima.set(yo, Date.now()); v.acciones.push({ tick, bando, tipo }); v.publico.push({ t: 'publico', de: bando, tipo, quien: uno('SELECT nombre FROM ludus WHERE id = ?', yo).nombre });
+      v.ultima.set(yo, Date.now()); v.acciones.push({ tick, bando, tipo }); hacer('UPDATE peleas SET acciones = ? WHERE id = ?', JSON.stringify(v.acciones), id); /* por si se cae el servidor */ v.publico.push({ t: 'publico', de: bando, tipo, quien: uno('SELECT nombre FROM ludus WHERE id = ?', yo).nombre });
     },
     voto(yo, { id, vive }) { const v = vivas.get(id); if (v?.etapa !== 'voto') falla('No es momento de votar.'); v.votos.set(yo, vive ? 1 : -1); },
   };

@@ -53,7 +53,7 @@ export const CLASES = {
     red: { espera: 21, enreda: 1.35 },
     golpes: {
       estocada: { nombre: 'una estocada de tridente', tipo: 'estocada', alcance: 2.45, cerca: 1.35, avance: 0.4, prep: 0.52, rec: 0.55, postura: 19, filo: 0.25, peso: 5 },
-      barrido: { nombre: 'un barrido a las piernas', tipo: 'tajo', alcance: 2.2, cerca: 1.2, avance: 0.3, prep: 0.55, rec: 0.55, postura: 24, filo: 0.15, peso: 2, rodea: 0.35, tira: 0.35 },
+      barrido: { nombre: 'un barrido a las piernas', tipo: 'tajo', alcance: 2.2, cerca: 1.2, avance: 0.3, prep: 0.55, rec: 0.55, postura: 24, filo: 0.15, peso: 2, rodea: 0.35, tira: 0.35, zona: 'pierna' },
     },
     habilidades: [
       { id: 'gancho', nivel: 25, nombre: 'Gancho', d: 'Engancha el escudo con el tridente y tira: abre la guardia.', golpe: { nombre: 'un gancho de tridente', tipo: 'gancho', alcance: 2.5, cerca: 1.35, avance: 0.4, prep: 0.55, rec: 0.6, postura: 20, filo: 0.1, peso: 2, engancha: 0.38 } },

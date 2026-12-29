@@ -36,6 +36,9 @@ npm start          # http://localhost:3000
 | `web/arena3d.js` | Escena 3D: poses, efectos, cámara |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna |
 | `web/app.js` | Pantallas del ludus |
+| `web/fig-*.webp` | Figuras de los afiches. Se regeneran con `herramientas/figuras.cjs` si cambian los modelos |
+
+El aspecto visual está explicado en [DESIGN.md](DESIGN.md).
 
 ## Cómo funciona una pelea
 
