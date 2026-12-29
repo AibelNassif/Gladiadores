@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Diseño v2** (`docs/diseno-v2.md`): novatos, stats del 1 al 10, ludus de un elemento, obras y 48 habilidades. Toca `comun/`, `servidor/`, casi todo `web/`, los tests, `herramientas/` y los documentos. Mejor no tocar nada de eso hasta que esta línea desaparezca.
 
 ## Decidido
 
