@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Estados y cuadritos de ayuda:** toca `comun/`, `web/` y los tests. Mejor no tocarlos hasta que esta línea desaparezca.
+Nada por ahora.
 
 ## Decidido
 
@@ -35,6 +35,13 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Estados y cuadritos de ayuda
+- Siete estados y 14 de las 24 habilidades nuevas que los dejan: [docs/estados.md](docs/estados.md). `VERSION` pasa a 8: las repeticiones viejas dejan de valer, pero no hace falta reiniciar la base.
+- La interfaz está en `web/pista.js`. Una habilidad nueva necesita `d` (qué hace, hasta 60 caracteres) y `c` (cómo se contrarresta, hasta 32). Si deja un estado, `deja: 'sangrando'`.
+- Los textos largos de habilidades salieron de las fichas, de Bestias y de la pelea: ahora van en el cuadrito.
+- El evento `desarma` ya no existe: es `estado`, con `estado: 'desarmado'`.
+- **Balance:** cada bestia gana entre 47,9% y 51,8% por categoría, y el elemento favorable entre 58,1% y 61,0%. Entre las dos opciones de un nivel, cuatro quedan apenas fuera de 45–55: Muralla, Mudanza y Pinza de hierro ganan 43–45%; Camuflaje, 56%.
 
 ### Diseño v2 en el juego
 - Novatos que se gradúan en maestría 4, stats del 1 al 10, ludus de un elemento, Puerta de reclutas, un espacio de entrenamiento por stat, mejoras que dejan plata, 48 habilidades (una de dos por nivel, con requisitos y rangos) y eventos en arenas propias. Todo está en [docs/diseno-v2.md](docs/diseno-v2.md); la sección 9 dice qué cambió al implementarlo.

@@ -63,7 +63,7 @@ El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los nivele
 - **Voluntarios.** Cada lunes llega una tanda a la puerta de cada ludus. Los entrenadores sí son de un mercado compartido.
 - Del próximo rival se ven todos sus gladiadores, no a cuál manda ni con qué táctica.
 
-El diseño completo está en [docs/diseno-v2.md](docs/diseno-v2.md).
+El diseño completo está en [docs/diseno-v2.md](docs/diseno-v2.md) y los estados (sangrando, desarmado…), en [docs/estados.md](docs/estados.md).
 
 ## Cómo funciona una pelea
 

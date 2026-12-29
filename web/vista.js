@@ -1,8 +1,9 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
-import { CLASES, AMBIENTES, ESTILOS } from '/comun/clases.js';
+import { CLASES, AMBIENTES, ESTILOS, ESTADOS, rangoDe } from '/comun/clases.js';
 import { CONFIG, ZONAS, causaTexto } from '/comun/combate.js';
 import { Coliseo } from './coliseo.js';
+import { iconoEstado, pistaHab, pistaEstado, unaVez, esc } from './pista.js';
 
 const golpeDe = (c, id) => (CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h => h.id === id)?.golpe)?.nombre ?? 'un golpe';
 // Un dibujo por ambiente: gota, montaña y pluma.
@@ -13,11 +14,11 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
   constructor(caja) {
-    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div></div>`).join('')}</div>
-      <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div><div class="cartel" aria-live="polite"></div></div></section>
-      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cada rombo es una herida que aguanta: si se apagan todos, pierde. Los golpes graves apagan dos y los brutales tres. Barra gruesa: guardia; si se vacía, queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
+    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img" data-pista="Heridas|Cada rombo es una herida que aguanta. Si se apagan todos, pierde.|Una herida grave apaga dos y una brutal, tres."></div><div class="barra" data-pista="Guardia|Baja al cubrirse o con cada roce. Si se vacía, queda vendido.|Se recupera al separarse."><i></i></div><div class="barra aire" data-pista="Aire|Se gasta al atacar, esquivar y usar habilidades.|Sin aire pega menos y casi no se defiende."><i></i></div></div>`).join('')}</div>
+      <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div>${[0, 1].map(() => '<div class="pies"></div><button type="button" class="viene" data-movil="1" hidden></button>').join('')}<div class="cartel" aria-live="polite"></div></div></section>
+      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
     const q = x => caja.querySelector(x);
-    this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')];
+    this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')]; this.pies = [...caja.querySelectorAll('.pies')]; this.viene = [...caja.querySelectorAll('.viene')];
     this.arena = new Coliseo(q('canvas'), { calmo }); this.s = null; this.antes = 0; this.vivo = true;
     const son = q('[data-k=son]'), san = q('[data-k=san]');
     son.onclick = () => son.setAttribute('aria-pressed', this.sonido());
@@ -28,7 +29,7 @@ export class Vista {
   cuadro(t) {
     if (!this.vivo) return; requestAnimationFrame(x => this.cuadro(x));
     const dt = Math.min(0.1, (t - this.antes) / 1000 || 0); this.antes = t;
-    this.alCuadro?.(dt); if (this.s) this.arena.animar(this.s, dt * this.s.vel);
+    this.alCuadro?.(dt); if (this.s) { this.arena.animar(this.s, dt * this.s.vel); this.encima(this.s); }
   }
   preparar(s) { this.s = s; this.arena.preparar(s); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(`${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
   // Muestra una foto. Los eventos se cuentan una sola vez.
@@ -41,6 +42,19 @@ export class Vista {
       if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
     });
+  }
+  // Estados al pie de cada uno, con cuenta regresiva, y arriba de la cabeza el aviso de una habilidad fuerte.
+  encima(s) {
+    s.g.forEach((g, i) => {
+      const P = this.pies[i], V = this.viene[i], b = this.arena.g[i]?.raiz.position ?? { x: g.x, z: g.y }, ids = s.fin ? [] : Object.keys(g.estados), k = ids.map(id => id + g.estados[id][1]).join();
+      if (P.dataset.k !== k) { P.dataset.k = k; for (const x of [...P.children]) if (!ids.includes(x.dataset.e)) x.remove(); for (const id of ids) { let x = P.querySelector(`[data-e=${id}]`); if (!x) { x = document.createElement('button'); x.type = 'button'; x.dataset.e = id; x.dataset.movil = 1; x.innerHTML = iconoEstado(id) + '<b></b><i></i>'; P.append(x); } x.dataset.pista = pistaEstado(id, g, g.estados[id][1]); x.setAttribute('aria-label', x.dataset.pista.split('|')[0]); } }
+      for (const x of P.children) { const [t, total] = g.estados[x.dataset.e], n = String(Math.ceil(t)); if (x.children[1].textContent !== n) x.children[1].textContent = n; x.lastChild.style.width = 100 * t / total + '%'; }
+      if (ids.length) { const [x, y] = this.arena.aPantalla(b.x, 0, b.z); P.style.transform = `translate(${x}px,${y}px) translate(-50%,${this.s.g[1 - i].y > g.y + 0.6 ? '-8px' : '20px'})`; for (const x of P.children) unaVez('estado-' + x.dataset.e, x); }
+      const id = s.fin ? null : g.est === 'brama' ? 'bramido' : g.est === 'prepara' && habDe(g.clase, g.golpe)?.golpe ? g.golpe : null; V.hidden = !id; if (!id) return void (V.dataset.h = '');
+      if (V.dataset.h !== id) { const h = habDe(g.clase, id), r = s.g[1 - i]; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
+      const [x, y] = this.arena.aPantalla(b.x, 3.1, b.z); V.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; unaVez('viene', V, 3500);
+    });
+    const [L, M] = this.lados; for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.aire < 25), '.aire']]) if (si >= 0) unaVez(c, (si ? M : L).querySelector(q));
   }
   cartel(t, ms = 1200, sangre = false) { this.cart.innerHTML = t && '<span></span>'; if (t) this.cart.firstChild.textContent = t; this.cart.classList.toggle('sangre', sangre); clearTimeout(this.ct); this.ct = setTimeout(() => this.cart.textContent = '', ms); }
   decir(t) { const li = document.createElement('li'); li.textContent = t; this.rel.prepend(li); while (this.rel.children.length > 5) this.rel.lastChild.remove(); }
@@ -58,7 +72,8 @@ export class Vista {
       case 'finta': this.flota(e.de, 'finta', 'o'); this.decir(`${B} se come la finta de ${A}.`); break;
       case 'finta-leida': this.flota(e.de, 'no le creyó'); break;
       case 'anticipa': this.cartel('¡Se la leyó!'); this.metal(1100, 0.5, 0.12); this.ola(0.9); this.decir(`${A} ya conocía ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo estaba esperando.`); break;
-      case 'desarma': this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); this.decir(`${A} le saca el arma de lugar a ${B}.`); break;
+      case 'estado': { const n = ESTADOS[e.estado].nombre; if (e.estado === 'desarmado') { this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); } else this.flota(o, n.toLowerCase(), 'r'); this.decir(`${A} deja ${n.toLowerCase()} a ${B}.`); break; }
+      case 'firme': this.flota(e.de, 'se mantiene firme', 'g'); break;
       case 'habilidad': { const h = habDe(s.g[e.de].clase, e.hab); this.flota(e.de, h.nombre, 'g'); if (h.activa.tipo === 'golpe' || h.activa.tipo === 'estado') this.decir(`${A} usa ${h.nombre}.`); if (e.hab === 'camuflaje' || e.hab === 'furia') this.ola(0.6); break; }
       case 'brama': this.cartel('¡Bramido!'); this.ruido(120, 0.6, 0.9); this.ola(1); this.decir(`${B} se queda sin aire con el bramido de ${A}.`); break;
       case 'tiembla': this.cartel('¡Tiembla la arena!'); this.ruido(110, 0.5, 1); this.ola(0.8); this.decir(`${B} trastabilla con el golpe de ${A}.`); break;
@@ -103,21 +118,21 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
   let hecho = '', lado = null; caja.className = 'mando';
   caja.innerHTML = `<div class="quien" role="group" aria-label="Quién decide"><button data-m="0">Pelea solo</button><button data-m="1">Lo manejo yo</button><p></p></div><div class="toques"><div class="saltos">${[1, -1].map(l => `<button data-l="${l}">${FLECHA}<b>Esquivar</b><i></i></button>`).join('')}</div><div class="habilidades"></div></div>`;
   const quien = caja.firstChild, saltos = caja.querySelector('.saltos'), habs = caja.querySelector('.habilidades');
-  caja.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) alMando(b.dataset.m === '1'); else if (b.dataset.l) alSaltar(+b.dataset.l); else alUsar(b.dataset.h); };
+  caja.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) alMando(b.dataset.m === '1'); else if (b.dataset.l) alSaltar(+b.dataset.l); else if (b.getAttribute('aria-disabled') !== 'true') alUsar(b.dataset.h); };
   const tecla = e => {
     if (!caja.isConnected) return removeEventListener('keydown', tecla); if (caja.closest('[hidden]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const f = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (f && lado && !saltos.hidden) { e.preventDefault(); const p = lado(1); if (!saltos.firstChild.disabled) alSaltar(p[0] * f[0] + p[1] * f[1] >= 0 ? 1 : -1); return; }
-    const b = habs.children[e.key - 1]; if (b && !b.disabled) { e.preventDefault(); alUsar(b.dataset.h); }
+    const b = habs.children[e.key - 1]; if (b?.dataset.h && b.getAttribute('aria-disabled') !== 'true') { e.preventDefault(); alUsar(b.dataset.h); }
   }; addEventListener('keydown', tecla);
   return (s, bando) => {
-    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids; if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"><b>${h.nombre}</b><kbd>${i + 1}</kbd><small>${h.d}</small><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? 'Los novatos no tienen habilidades: la primera se elige al graduarse, con maestría 4.' : 'No tiene ninguna habilidad de las que se tocan.'}</p>`; }
+    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids + r.nombre + r.clase + JSON.stringify([g.n, r.n]); if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}" data-pista="${esc(pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: [r] }))}"><b>${h.deja ? iconoEstado(h.deja) : ''}${h.nombre}</b><kbd>${i + 1}</kbd><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? 'Los novatos no tienen habilidades: la primera se elige al graduarse, con maestría 4.' : 'No tiene ninguna habilidad de las que se tocan.'}</p>`; }
     for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
     const t = !g.sabe ? 'Todavía no sabe esquivar: aprende con maestría 3.' : g.manual ? 'Camina y pega solo. Vos elegís cuándo saltar y cuándo usar las habilidades.' : 'Esquiva y usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
     // Las flechas apuntan a donde va a caer en la pantalla.
-    const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const quieto = !!s.fin || !g.sabe || g.paso > 0 || g.aire < CONFIG.dash.costo;
+    const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const trabado = g.estados.atontado || g.estados.desarmado, quieto = !!s.fin || !g.sabe || g.paso > 0 || g.aire < CONFIG.dash.costo;
     for (const b of saltos.children) { const [x, y] = lado(+b.dataset.l); b.firstChild.style.transform = `rotate(${Math.atan2(y, x)}rad)`; if (b.disabled !== quieto) b.disabled = quieto; b.lastChild.style.width = Math.min(100, 100 * g.paso / CONFIG.paso.espera) + '%'; b.setAttribute('aria-label', `Esquivar hacia ${Math.abs(x) > Math.abs(y) ? x > 0 ? 'la derecha' : 'la izquierda' : y > 0 ? 'abajo' : 'arriba'}`); }
     const viene = r.est === 'prepara' && (CLASES[r.clase].golpes[r.golpe] ?? habDe(r.clase, r.golpe)?.golpe)?.pesado, vendido = ['abierto', 'enredado', 'caido'].includes(r.est);
-    for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0; if (b.disabled !== no) b.disabled = no; b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
+    for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0 || !!trabado; if (b.getAttribute('aria-disabled') !== String(no)) b.setAttribute('aria-disabled', no); b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
   };
 }
 

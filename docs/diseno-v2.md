@@ -246,20 +246,20 @@ Habilidad nueva contra la de siempre (misma clase, stats 9, maestría 10; cuánt
 
 ## 9. Cómo quedó en el juego
 
-Medido con el motor real: `node herramientas/simulacion/simular.mjs 40000 4000` (40.000 peleas por categoría).
+Medido con el motor real: `node herramientas/simulacion/simular.mjs 40000 4000` (40.000 peleas por categoría), ya con los [estados](estados.md).
 
 | Gana (%) | Novato | Intermedio | Avanzado | Experto |
 | --- | --- | --- | --- | --- |
-| tatú | | 51,2 | 50,6 | 50,4 |
-| toro | | 48,6 | 52,2 | 49,7 |
-| halcón | | 51,6 | 49,5 | 51,6 |
-| avispa | | 52,5 | 49,0 | 47,4 |
-| pulpo | | 49,1 | 50,5 | 50,5 |
-| cangrejo | | 47,0 | 48,2 | 50,4 |
-| Elemento favorable | 61,0 | 59,6 | 58,5 | 61,3 |
+| tatú | | 51,0 | 51,0 | 50,0 |
+| toro | | 48,1 | 51,2 | 48,4 |
+| halcón | | 50,9 | 48,5 | 51,8 |
+| avispa | | 51,8 | 48,0 | 47,9 |
+| pulpo | | 48,3 | 49,8 | 50,4 |
+| cangrejo | | 49,8 | 51,5 | 51,5 |
+| Elemento favorable | 61,0 | 59,1 | 58,1 | 61,0 |
 
 - Novatos: los tres elementos ganan entre 49,8 y 50,2. Maestría 2 le gana a 1 el 64%, y 3 a 2 el 60%.
-- Habilidad nueva contra la de siempre: 22 de 24 quedan entre 45 y 55. Afuera, por poco: Muralla 44,3 y Mudanza 44,5; Furia 54,7 y Camuflaje 54,2 son las más fuertes.
+- Habilidad nueva contra la de siempre: 20 de 24 quedan entre 45 y 55. Afuera, por poco: Pinza de hierro 43,2, Muralla 43,3, Mudanza 44,5 y Camuflaje 56,1.
 
 Diferencias con lo pedido más arriba:
 

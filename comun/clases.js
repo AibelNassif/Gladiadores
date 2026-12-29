@@ -19,6 +19,8 @@
 //     efecto: empuja (abre a escudazos), testarudo (se come una herida leve y contesta seguro), paso (cruza de costado;
 //     pierde contra lo que barre), espalda (queda atrás del rival), retira (el rival pasa de largo), pica (contesta en el acto).
 //   golpe: tira su golpe especial. estado: algo que dura (ver ESTADOS en combate.js). red: solo el pulpo.
+//   d: qué hace. c: cómo se contrarresta. Van en el cuadrito de ayuda, así que tienen que entrar en una línea.
+//   deja: el estado que le queda al rival (ver ESTADOS). Cuándo lo aplica cada una está en docs/estados.md.
 //   r2 y r3: lo que cambia en los rangos 2 y 3. Si no está, vale la regla general de `conRango`.
 
 // Tres ambientes, dos bestias en cada uno. Agua le gana a tierra, tierra a aire y aire a agua.
@@ -42,14 +44,14 @@ export const CLASES = {
       empujon: { nombre: 'un empujón con el escudo', tipo: 'escudo', alcance: 1.3, avance: 1.5, prep: 0.5, rec: 0.6, postura: 36, filo: 0, peso: 2.4, tira: 0.6, pesado: true },
     },
     habilidades: [
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Hacerse bolita', d: 'Se cierra en el caparazón, frena cualquier golpe y contesta.', activa: { tipo: 'contra', ventana: 0.9, espera: 12 } },
-      { id: 'coraza', nv: 5, op: 'a', nombre: 'Coraza dura', d: 'Bloquea gastando mucha menos guardia.', mod: { bloqueo: 0.35 } },
-      { id: 'rodada', nv: 7, op: 'a', nombre: 'Rodada', d: 'Se tira rodando y se lleva puesto al rival.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una rodada', tipo: 'escudo', alcance: 1.4, avance: 2.8, prep: 0.65, rec: 0.75, postura: 52, filo: 0, peso: 1.5, tira: 1, pesado: true } },
-      { id: 'cascara', nv: 9, op: 'a', nombre: 'Caparazón', d: 'La primera herida leve no le entra.', mod: { armadura: 1 }, r2: { mod: { armadura: 1, temple: 0.1 } }, r3: { mod: { armadura: 1, temple: 0.25 } } },
-      { id: 'escudazo', nv: 4, op: 'b', nombre: 'Escudazo', d: 'En vez de frenar, empuja con el escudo y le abre la guardia. Una finta lo deja pagando.', activa: { tipo: 'contra', ventana: 0.7, espera: 10, efecto: 'empuja' }, mod: { castigo: 0.25 } },
-      { id: 'espadaCorta', nv: 5, op: 'b', nombre: 'Espada corta', d: 'Después de bloquear, su estocada sale más rápido.', mod: { apuraBloqueo: 0.3, contra: 0.15 } },
-      { id: 'muralla', nv: 7, op: 'b', nombre: 'Muralla', d: 'Avanza dos segundos detrás del escudo y de frente no le entra nada. Pierde contra quien lo rodea.', activa: { tipo: 'estado', dura: 2, espera: 12 }, mod: { bloqueo: 0.1 }, r2: { activa: { espera: 10 }, mod: { bloqueo: 0.15 } }, r3: { activa: { espera: 10, dura: 2.6 }, mod: { bloqueo: 0.2 } } },
-      { id: 'terremoto', nv: 9, op: 'b', nombre: 'Terremoto', d: 'Golpea el suelo con el escudo y el que esté cerca trastabilla. Se ve venir.', activa: { tipo: 'golpe', espera: 8 }, golpe: { nombre: 'un golpe de escudo al suelo', tipo: 'escudo', alcance: 2.1, avance: 0.5, prep: 0.46, rec: 0.6, postura: 60, filo: 0, peso: 1.2, tira: 0.9, pesado: true, tiembla: 1 } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Hacerse bolita', d: 'Se cierra, frena cualquier golpe y contesta.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.9, espera: 12 } },
+      { id: 'coraza', nv: 5, op: 'a', nombre: 'Coraza dura', d: 'Bloquea gastando mucha menos guardia.', c: 'rodearlo', mod: { bloqueo: 0.35 } },
+      { id: 'rodada', nv: 7, op: 'a', nombre: 'Rodada', d: 'Se tira rodando y voltea al que agarra mal parado.', c: 'esquivar al costado', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una rodada', tipo: 'escudo', alcance: 1.4, avance: 2.8, prep: 0.65, rec: 0.75, postura: 52, filo: 0, peso: 1.5, tira: 1, pesado: true } },
+      { id: 'cascara', nv: 9, op: 'a', nombre: 'Caparazón', d: 'La primera herida leve no le entra.', c: 'un golpe grave', mod: { armadura: 1 }, r2: { mod: { armadura: 1, temple: 0.1 } }, r3: { mod: { armadura: 1, temple: 0.25 } } },
+      { id: 'escudazo', nv: 4, op: 'b', nombre: 'Escudazo', d: 'Empuja con el escudo y le abre la guardia.', c: 'una finta', deja: 'debilitado', activa: { tipo: 'contra', ventana: 0.65, espera: 11, efecto: 'empuja' }, mod: { castigo: 0.2 } },
+      { id: 'espadaCorta', nv: 5, op: 'b', nombre: 'Espada corta', d: 'Después de bloquear, su espada sale antes.', c: 'no pegarle al escudo', deja: 'sangrando', mod: { apuraBloqueo: 0.3, contra: 0.15 } },
+      { id: 'muralla', nv: 7, op: 'b', nombre: 'Muralla', d: 'Avanza cubierto: de frente no le entra nada.', c: 'rodearlo', activa: { tipo: 'estado', dura: 2, espera: 12 }, mod: { bloqueo: 0.15 }, r2: { activa: { espera: 10 }, mod: { bloqueo: 0.22 } }, r3: { activa: { espera: 9, dura: 2.6 }, mod: { bloqueo: 0.3 } } },
+      { id: 'terremoto', nv: 9, op: 'b', nombre: 'Terremoto', d: 'Golpea el suelo y el que está cerca trastabilla.', c: 'alejarse', deja: 'atontado', activa: { tipo: 'golpe', espera: 8 }, golpe: { nombre: 'un golpe de escudo al suelo', tipo: 'escudo', alcance: 2.1, avance: 0.5, prep: 0.46, rec: 0.6, postura: 60, filo: 0, peso: 1.2, tira: 0.9, pesado: true, tiembla: 1 } },
     ],
   },
   toro: {
@@ -65,14 +67,14 @@ export const CLASES = {
       cornada: { nombre: 'una cornada', tipo: 'escudo', alcance: 1.3, avance: 1.8, prep: 0.46, rec: 0.6, postura: 32, filo: 0, peso: 1.6, tira: 0.5 },
     },
     habilidades: [
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Aguantar y partir', d: 'Recibe el golpe en la hoja y contesta con todo.', activa: { tipo: 'contra', ventana: 0.85, espera: 12 } },
-      { id: 'bravura', nv: 5, op: 'a', nombre: 'Bravura', d: 'Sus golpes sacan todavía más guardia.', mod: { rompe: 0.22 } },
-      { id: 'embestida', nv: 7, op: 'a', nombre: 'Embestida', d: 'Cruza media arena con los cuernos por delante.', activa: { tipo: 'golpe', espera: 16 }, golpe: { nombre: 'una embestida', tipo: 'escudo', alcance: 1.4, avance: 3.2, prep: 0.62, rec: 0.8, postura: 50, filo: 0, peso: 1.5, tira: 0.9, pesado: true } },
-      { id: 'partir', nv: 9, op: 'a', nombre: 'Partir al medio', d: 'El golpe más fuerte del juego. Se ve venir de lejos.', activa: { tipo: 'golpe', espera: 22 }, golpe: { nombre: 'un golpe para partir al medio', tipo: 'salto', alcance: 2.0, avance: 1.8, prep: 0.8, rec: 0.95, postura: 62, filo: 0.8, peso: 1.4, pesado: true } },
-      { id: 'testarudo', nv: 4, op: 'b', nombre: 'Testarudo', d: 'Se come el golpe con una herida leve y contesta con uno que no se puede desviar.', activa: { tipo: 'contra', ventana: 0.6, espera: 12, efecto: 'testarudo' }, mod: { temple: 0.2 } },
-      { id: 'cuero', nv: 5, op: 'b', nombre: 'Cuero duro', d: 'La primera herida leve no le entra.', mod: { armadura: 1 }, r2: { mod: { armadura: 1, temple: 0.1 } }, r3: { mod: { armadura: 1, temple: 0.25 } } },
-      { id: 'bramido', nv: 7, op: 'b', nombre: 'Bramido', d: 'Se planta y brama: el rival pierde aire y él lo recupera. Si le pegan mientras tanto, se corta.', activa: { tipo: 'estado', dura: 0.9, espera: 14 }, fuerza: 22, r2: { activa: { espera: 12 }, fuerza: 26 }, r3: { activa: { espera: 12, dura: 0.7 }, fuerza: 30 } },
-      { id: 'furia', nv: 9, op: 'b', nombre: 'Furia', d: 'Durante cuatro segundos nada interrumpe sus golpes. Al terminar queda sin aire.', activa: { tipo: 'estado', dura: 4, espera: 26 }, r2: { activa: { dura: 4.5 } }, r3: { activa: { dura: 5 } } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Aguantar y partir', d: 'Recibe el golpe en la hoja y contesta con todo.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.85, espera: 12 } },
+      { id: 'bravura', nv: 5, op: 'a', nombre: 'Bravura', d: 'Sus golpes sacan más guardia.', c: 'esquivar en vez de cubrirse', mod: { rompe: 0.22 } },
+      { id: 'embestida', nv: 7, op: 'a', nombre: 'Embestida', d: 'Cruza media arena con los cuernos por delante.', c: 'esquivar al costado', activa: { tipo: 'golpe', espera: 16 }, golpe: { nombre: 'una embestida', tipo: 'escudo', alcance: 1.4, avance: 3.2, prep: 0.62, rec: 0.8, postura: 50, filo: 0, peso: 1.5, tira: 0.9, pesado: true } },
+      { id: 'partir', nv: 9, op: 'a', nombre: 'Partir al medio', d: 'El golpe más fuerte del juego. Se ve venir.', c: 'esquivar o alejarse', activa: { tipo: 'golpe', espera: 22 }, golpe: { nombre: 'un golpe para partir al medio', tipo: 'salto', alcance: 2.0, avance: 1.8, prep: 0.8, rec: 0.95, postura: 62, filo: 0.8, peso: 1.4, pesado: true } },
+      { id: 'testarudo', nv: 4, op: 'b', nombre: 'Testarudo', d: 'Se come una herida leve y contesta seguro.', c: 'una finta', deja: 'atontado', activa: { tipo: 'contra', ventana: 0.6, espera: 12, efecto: 'testarudo' }, mod: { temple: 0.2 } },
+      { id: 'cuero', nv: 5, op: 'b', nombre: 'Cuero duro', d: 'La primera herida leve no le entra.', c: 'un golpe grave', mod: { armadura: 1 }, r2: { mod: { armadura: 1, temple: 0.1 } }, r3: { mod: { armadura: 1, temple: 0.25 } } },
+      { id: 'bramido', nv: 7, op: 'b', nombre: 'Bramido', d: 'Le saca aire al rival y lo recupera él.', c: 'pegarle mientras brama', deja: 'debilitado', activa: { tipo: 'estado', dura: 0.9, espera: 14 }, fuerza: 18, r2: { activa: { espera: 13 }, fuerza: 20 }, r3: { activa: { espera: 13, dura: 0.8 }, fuerza: 22 } },
+      { id: 'furia', nv: 9, op: 'b', nombre: 'Furia', d: 'Nada interrumpe sus golpes. Después queda sin aire.', c: 'alejarse hasta que pase', activa: { tipo: 'estado', dura: 4, espera: 26 }, r2: { activa: { dura: 4.5 } }, r3: { activa: { dura: 5 } } },
     ],
   },
   halcon: {
@@ -88,14 +90,14 @@ export const CLASES = {
       giro: { nombre: 'un giro con las dos espadas', tipo: 'giro', alcance: 1.65, avance: 0.7, prep: 0.48, rec: 0.65, postura: 28, filo: 0.26, peso: 1.2, rodea: 0.25 },
     },
     habilidades: [
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Cruce de garras', d: 'Atrapa el golpe entre las dos hojas y contesta.', activa: { tipo: 'contra', ventana: 0.55, espera: 12 } },
-      { id: 'tormenta', nv: 5, op: 'a', nombre: 'Tormenta', d: 'Encadena golpes más seguido.', mod: { cadena: 0.08 } },
-      { id: 'picada', nv: 7, op: 'a', nombre: 'Picada', d: 'Salta y cae encima con las dos espadas.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una picada', tipo: 'salto', alcance: 1.55, avance: 2.8, prep: 0.56, rec: 0.6, postura: 40, filo: 0.5, peso: 1.6, rodea: 0.4, pesado: true } },
-      { id: 'vista', nv: 9, op: 'a', nombre: 'Vista de halcón', d: 'Lee mejor los ataques del rival.', mod: { leer: 0.15 } },
-      { id: 'garra', nv: 4, op: 'b', nombre: 'Garra al paso', d: 'Se corre hacia un costado y corta al pasar. Pierde contra golpes que barren.', activa: { tipo: 'contra', ventana: 0.7, espera: 12, efecto: 'paso' }, mod: { esquive: 0.1 } },
-      { id: 'dobleFilo', nv: 5, op: 'b', nombre: 'Doble filo', d: 'El segundo golpe de cada cadena saca más guardia.', mod: { filoCadena: 0.35 } },
-      { id: 'remolino', nv: 7, op: 'b', nombre: 'Remolino', d: 'Gira y pega para todos lados, aunque lo rodeen. Queda mareado un instante.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un remolino', tipo: 'giro', alcance: 1.8, avance: 0.5, prep: 0.5, rec: 0.6, postura: 34, filo: 0.3, peso: 1.4, rodea: 0.5, marea: 0.3 } },
-      { id: 'desplumar', nv: 9, op: 'b', nombre: 'Desplumar', d: 'Tres cortes rápidos. Si entran los tres, desarma.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'tres cortes seguidos', tipo: 'tajo', alcance: 1.5, avance: 0.8, prep: 0.3, rec: 0.35, postura: 30, filo: 0.36, peso: 2, serie: 3, floja: 1, desarma: 1.4 } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Cruce de garras', d: 'Atrapa el golpe entre las dos hojas y contesta.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.55, espera: 12 } },
+      { id: 'tormenta', nv: 5, op: 'a', nombre: 'Tormenta', d: 'Encadena golpes más seguido.', c: 'desviarle el primero', mod: { cadena: 0.08 } },
+      { id: 'picada', nv: 7, op: 'a', nombre: 'Picada', d: 'Salta y cae encima con las dos espadas.', c: 'esquivar', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una picada', tipo: 'salto', alcance: 1.55, avance: 2.8, prep: 0.56, rec: 0.6, postura: 40, filo: 0.5, peso: 1.6, rodea: 0.4, pesado: true } },
+      { id: 'vista', nv: 9, op: 'a', nombre: 'Vista de halcón', d: 'Lee mejor los ataques del rival.', c: 'variar los golpes', mod: { leer: 0.15 } },
+      { id: 'garra', nv: 4, op: 'b', nombre: 'Garra al paso', d: 'Se corre a un costado y corta al pasar.', c: 'un golpe que barra', deja: 'sangrando', activa: { tipo: 'contra', ventana: 0.7, espera: 12, efecto: 'paso' }, mod: { esquive: 0.1 } },
+      { id: 'dobleFilo', nv: 5, op: 'b', nombre: 'Doble filo', d: 'El segundo golpe de cada cadena saca más guardia.', c: 'desviarle el primero', mod: { filoCadena: 0.35 } },
+      { id: 'remolino', nv: 7, op: 'b', nombre: 'Remolino', d: 'Pega para todos lados. Queda mareado un instante.', c: 'castigarlo mareado', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un remolino', tipo: 'giro', alcance: 1.8, avance: 0.5, prep: 0.5, rec: 0.6, postura: 34, filo: 0.3, peso: 1.4, rodea: 0.5, marea: 0.3 } },
+      { id: 'desplumar', nv: 9, op: 'b', nombre: 'Desplumar', d: 'Tres cortes rápidos. Si entran los tres, desarma.', c: 'frenar uno solo', deja: 'desarmado', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'tres cortes seguidos', tipo: 'tajo', alcance: 1.5, avance: 0.8, prep: 0.3, rec: 0.35, postura: 30, filo: 0.36, peso: 2, serie: 3, floja: 1 } },
     ],
   },
   avispa: {
@@ -111,14 +113,14 @@ export const CLASES = {
       latigazo: { nombre: 'un golpe con el asta', tipo: 'tajo', alcance: 1.6, avance: 0.3, prep: 0.34, rec: 0.42, postura: 18, filo: 0.08, peso: 1.6 },
     },
     habilidades: [
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Quiebre', d: 'Se corre en el último instante y pica.', activa: { tipo: 'contra', ventana: 0.6, espera: 12 } },
-      { id: 'zumbido', nv: 5, op: 'a', nombre: 'Zumbido', d: 'Hace más fintas y son más creíbles.', mod: { finta: 0.05, creible: 0.1 } },
-      { id: 'enjambre', nv: 7, op: 'a', nombre: 'Enjambre', d: 'Dos picaduras seguidas, sin pausa.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una picadura doble', tipo: 'estocada', alcance: 2.4, cerca: 1.2, avance: 0.8, prep: 0.42, rec: 0.3, postura: 30, filo: 0.42, peso: 2, serie: 2, floja: 0.7 }, r2: { activa: { espera: 10 }, golpe: { floja: 1 } }, r3: { activa: { espera: 10 }, golpe: { floja: 1, serie: 3 } } },
-      { id: 'vuelo', nv: 9, op: 'a', nombre: 'Vuelo', d: 'Esquiva más y gasta menos aire al moverse.', mod: { esquive: 0.4, dash: -0.2 } },
-      { id: 'escudito', nv: 4, op: 'b', nombre: 'Escudito', d: 'Frena con el escudo chico y pica en la misma acción. Hay que clavarla.', activa: { tipo: 'contra', ventana: 0.6, espera: 10, efecto: 'pica' } },
-      { id: 'veneno', nv: 5, op: 'b', nombre: 'Veneno', d: 'Cada picadura que entra le saca aire al rival.', mod: { veneno: 7 } },
-      { id: 'aguijon', nv: 7, op: 'b', nombre: 'Aguijón clavado', d: 'Una estocada larga. Si entra, el rival queda más lento tres segundos.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un aguijón clavado', tipo: 'estocada', alcance: 2.6, cerca: 1.2, avance: 1, prep: 0.55, rec: 0.5, postura: 44, filo: 0.55, peso: 1.5, zona: 'pierna', frena: 3 } },
-      { id: 'incansable', nv: 9, op: 'b', nombre: 'Incansable', d: 'No gasta aire al esquivar mientras tenga más de la mitad.', mod: { incansable: 1, aire: 0.25 }, r2: { mod: { incansable: 1, aire: 0.22 } }, r3: { mod: { incansable: 1, aire: 0.3 } } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Quiebre', d: 'Se corre en el último instante y pica.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.6, espera: 12 } },
+      { id: 'zumbido', nv: 5, op: 'a', nombre: 'Zumbido', d: 'Hace más fintas, y más creíbles.', c: 'no apurarse a defender', mod: { finta: 0.05, creible: 0.1 } },
+      { id: 'enjambre', nv: 7, op: 'a', nombre: 'Enjambre', d: 'Dos picaduras seguidas, sin pausa.', c: 'cubrirse', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una picadura doble', tipo: 'estocada', alcance: 2.4, cerca: 1.2, avance: 0.8, prep: 0.42, rec: 0.3, postura: 30, filo: 0.42, peso: 2, serie: 2, floja: 0.7 }, r2: { activa: { espera: 10 }, golpe: { floja: 1 } }, r3: { activa: { espera: 10 }, golpe: { floja: 1, serie: 3 } } },
+      { id: 'vuelo', nv: 9, op: 'a', nombre: 'Vuelo', d: 'Esquiva más y gasta menos aire.', c: 'golpes que barren', mod: { esquive: 0.4, dash: -0.2 } },
+      { id: 'escudito', nv: 4, op: 'b', nombre: 'Escudito', d: 'Frena con el escudo chico y pica en el acto.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.6, espera: 10, efecto: 'pica' } },
+      { id: 'veneno', nv: 5, op: 'b', nombre: 'Veneno', d: 'Cada picadura que entra envenena.', c: 'cubrirse o esquivar', deja: 'envenenado' },
+      { id: 'aguijon', nv: 7, op: 'b', nombre: 'Aguijón clavado', d: 'Una estocada larga que clava la pierna.', c: 'entrarle de cerca', deja: 'lento', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un aguijón clavado', tipo: 'estocada', alcance: 2.6, cerca: 1.2, avance: 1, prep: 0.55, rec: 0.5, postura: 44, filo: 0.55, peso: 1.5, zona: 'pierna' } },
+      { id: 'incansable', nv: 9, op: 'b', nombre: 'Incansable', d: 'No gasta aire al esquivar si tiene más de la mitad.', c: 'bajarle el aire primero', mod: { incansable: 1, aire: 0.25 }, r2: { mod: { incansable: 1, aire: 0.22 } }, r3: { mod: { incansable: 1, aire: 0.3 } } },
     ],
   },
   pulpo: {
@@ -134,15 +136,15 @@ export const CLASES = {
       barrido: { nombre: 'un barrido a las piernas', tipo: 'tajo', alcance: 2.2, cerca: 1.2, avance: 0.3, prep: 0.55, rec: 0.55, postura: 26, filo: 0.25, peso: 2, rodea: 0.2, tira: 0.25, zona: 'pierna' },
     },
     habilidades: [
-      { id: 'red', nv: 0, op: 'a', nombre: 'Red', d: 'La tira al rival. Si lo atrapa, queda vendido.', activa: { tipo: 'red' } },
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Traba de tridente', d: 'Atrapa el arma rival entre las puntas y contesta.', activa: { tipo: 'contra', ventana: 0.95, espera: 12 } },
-      { id: 'ventosa', nv: 5, op: 'a', nombre: 'Ventosa', d: 'Engancha la defensa del rival y tira: abre la guardia.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un tirón de tridente', tipo: 'gancho', alcance: 2.5, cerca: 1.35, avance: 0.4, prep: 0.55, rec: 0.6, postura: 20, filo: 0.35, peso: 2, engancha: 0.45 } },
-      { id: 'tinta', nv: 7, op: 'a', nombre: 'Tinta', d: 'Ensucia la vista: sus fintas engañan mucho más.', mod: { finta: 0.03, creible: 0.06 } },
-      { id: 'redRapida', nv: 9, op: 'a', nombre: 'Ocho brazos', d: 'Recupera la red mucho antes.', mod: { red: 0.1 } },
-      { id: 'soltar', nv: 4, op: 'b', nombre: 'Soltar el brazo', d: 'El golpe pega en un tentáculo, se escurre y queda a la espalda del rival.', activa: { tipo: 'contra', ventana: 0.9, espera: 12, efecto: 'espalda' } },
-      { id: 'chorro', nv: 5, op: 'b', nombre: 'Chorro', d: 'Se impulsa para atrás de golpe y sale de cualquier encierro.', mod: { chorro: 0.1, zafa: 0.1 } },
-      { id: 'camuflaje', nv: 7, op: 'b', nombre: 'Camuflaje', d: 'Dos segundos en que el rival le pega a donde estaba. Pierde contra quien espera.', activa: { tipo: 'estado', dura: 2, espera: 15 }, fuerza: 0.5, r2: { activa: { espera: 12 } }, r3: { activa: { espera: 12, dura: 2.5 }, fuerza: 0.6 } },
-      { id: 'abrazo', nv: 9, op: 'b', nombre: 'Abrazo', d: 'Si la red atrapó, lo envuelve y le entra un golpe seguro.', mod: { abrazo: 0.5 } },
+      { id: 'red', nv: 0, op: 'a', nombre: 'Red', d: 'Si lo atrapa, el rival queda vendido.', c: 'moverse de costado', activa: { tipo: 'red' } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Traba de tridente', d: 'Traba el arma rival entre las puntas y contesta.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.95, espera: 12 } },
+      { id: 'ventosa', nv: 5, op: 'a', nombre: 'Ventosa', d: 'Engancha la defensa y tira: abre la guardia.', c: 'esquivar en vez de cubrirse', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un tirón de tridente', tipo: 'gancho', alcance: 2.5, cerca: 1.35, avance: 0.4, prep: 0.55, rec: 0.6, postura: 20, filo: 0.35, peso: 2, engancha: 0.45 } },
+      { id: 'tinta', nv: 7, op: 'a', nombre: 'Tinta', d: 'Ensucia la vista: sus fintas engañan más.', c: 'no apurarse a defender', mod: { finta: 0.03, creible: 0.06 } },
+      { id: 'redRapida', nv: 9, op: 'a', nombre: 'Ocho brazos', d: 'Recupera la red mucho antes.', c: 'entrarle de cerca', mod: { red: 0.1 } },
+      { id: 'soltar', nv: 4, op: 'b', nombre: 'Soltar el brazo', d: 'El golpe pega en un tentáculo y le gana la espalda.', c: 'una finta', deja: 'lento', activa: { tipo: 'contra', ventana: 0.9, espera: 12, efecto: 'espalda' } },
+      { id: 'chorro', nv: 5, op: 'b', nombre: 'Chorro', d: 'Se impulsa para atrás y sale del encierro.', c: 'cansarlo', mod: { chorro: 0.1, zafa: 0.1 } },
+      { id: 'camuflaje', nv: 7, op: 'b', nombre: 'Camuflaje', d: 'El rival le pega a donde estaba.', c: 'la táctica de esperar', deja: 'expuesto', activa: { tipo: 'estado', dura: 2, espera: 15 }, fuerza: 0.42, r2: { activa: { espera: 13 } }, r3: { activa: { espera: 13, dura: 2.2 }, fuerza: 0.46 } },
+      { id: 'abrazo', nv: 9, op: 'b', nombre: 'Abrazo', d: 'Si la red atrapó, el golpe que sigue es grave.', c: 'que la red no agarre', mod: { abrazo: 0.5 } },
     ],
   },
   cangrejo: {
@@ -157,18 +159,33 @@ export const CLASES = {
       pinza: { nombre: 'un pinzazo', tipo: 'reves', alcance: 1.45, avance: 0.9, prep: 0.44, rec: 0.55, postura: 25, filo: 0.12, peso: 3, engancha: 0.33, sigue: 'tajo' },
     },
     habilidades: [
-      { id: 'contra', nv: 4, op: 'a', nombre: 'Cerrar la pinza', d: 'Agarra el arma rival en el aire y contesta.', activa: { tipo: 'contra', ventana: 0.85, espera: 10 } },
-      { id: 'costado', nv: 5, op: 'a', nombre: 'Andar de costado', d: 'Se corre mejor y queda bien parado para contestar.', mod: { esquive: 0.2, contra: 0.2 } },
-      { id: 'tenaza', nv: 7, op: 'a', nombre: 'Tenaza', d: 'Desvía mejor y castiga más.', mod: { parry: 0.1, castigo: 0.2 } },
-      { id: 'triturar', nv: 9, op: 'a', nombre: 'Triturar', d: 'La pinza cierra con toda la fuerza.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un apretón de pinza', tipo: 'reves', alcance: 1.45, avance: 1.1, prep: 0.5, rec: 0.6, postura: 36, filo: 0.75, peso: 2 } },
-      { id: 'retroceso', nv: 4, op: 'b', nombre: 'Retroceso', d: 'Se corre de costado y el rival pasa de largo, de espaldas un instante.', activa: { tipo: 'contra', ventana: 0.8, espera: 10, efecto: 'retira' }, mod: { esquive: 0.1 } },
-      { id: 'pinzaRapida', nv: 5, op: 'b', nombre: 'Pinza rápida', d: 'La espada sale más rápido justo después de un contraataque o un desvío.', mod: { apuraContra: 0.3, contra: 0.1 } },
-      { id: 'mudanza', nv: 7, op: 'b', nombre: 'Mudanza', d: 'Dos pasos de costado que lo dejan a la espalda del rival.', activa: { tipo: 'estado', dura: 0.4, espera: 8 }, mod: { esquive: 0.35, contra: 0.4 }, r2: { activa: { espera: 7 } }, r3: { activa: { espera: 6 } } },
-      { id: 'pinzaHierro', nv: 9, op: 'b', nombre: 'Pinza de hierro', d: 'Retiene el arma del rival y mientras tanto le pega con la espada.', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una pinza de hierro', tipo: 'reves', alcance: 1.45, avance: 1, prep: 0.5, rec: 0.55, postura: 36, filo: 0.5, peso: 2, retiene: 0.65 } },
+      { id: 'contra', nv: 4, op: 'a', nombre: 'Cerrar la pinza', d: 'Agarra el arma rival en el aire y contesta.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.85, espera: 10 } },
+      { id: 'costado', nv: 5, op: 'a', nombre: 'Andar de costado', d: 'Esquiva mejor y queda bien parado para contestar.', c: 'una finta', mod: { esquive: 0.2, contra: 0.2 } },
+      { id: 'tenaza', nv: 7, op: 'a', nombre: 'Tenaza', d: 'Desvía mejor y castiga más.', c: 'golpes pesados', mod: { parry: 0.1, castigo: 0.2 } },
+      { id: 'triturar', nv: 9, op: 'a', nombre: 'Triturar', d: 'La pinza cierra con toda la fuerza.', c: 'esquivar', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un apretón de pinza', tipo: 'reves', alcance: 1.45, avance: 1.1, prep: 0.5, rec: 0.6, postura: 36, filo: 0.75, peso: 2 } },
+      { id: 'retroceso', nv: 4, op: 'b', nombre: 'Retroceso', d: 'Se corre y el rival pasa de largo.', c: 'una finta', deja: 'expuesto', activa: { tipo: 'contra', ventana: 0.8, espera: 10, efecto: 'retira' }, mod: { esquive: 0.1 } },
+      { id: 'pinzaRapida', nv: 5, op: 'b', nombre: 'Pinza rápida', d: 'Después de frenar un golpe, su espada sale antes.', c: 'no regalarle ataques', deja: 'sangrando', mod: { apuraContra: 0.3, contra: 0.1 } },
+      { id: 'mudanza', nv: 7, op: 'b', nombre: 'Mudanza', d: 'Dos pasos de costado y queda a la espalda.', c: 'alejarse', activa: { tipo: 'estado', dura: 0.4, espera: 7 }, mod: { esquive: 0.45, contra: 0.5, parry: 0.06 }, r2: { activa: { espera: 6 } }, r3: { activa: { espera: 5 } } },
+      { id: 'pinzaHierro', nv: 9, op: 'b', nombre: 'Pinza de hierro', d: 'Agarra el arma del rival y no la suelta.', c: 'esquivar', deja: 'desarmado', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una pinza de hierro', tipo: 'reves', alcance: 1.45, avance: 1, prep: 0.5, rec: 0.55, postura: 46, filo: 0.6, peso: 2, retiene: 1.3 } },
     ],
   },
 };
 export const BESTIAS = Object.keys(CLASES); // las seis que se eligen al graduarse
+
+// Estados: lo que una habilidad le deja al rival. dura: segundos con resistencia 5. c: qué conviene hacer mientras dura.
+//   freno: limita lo que puede hacer. fuerte: además, al terminar quedan INMUNE segundos sin recibir otro freno.
+export const INMUNE = 3, ESTADOS = {
+  sangrando: { nombre: 'Sangrando', dura: 4, guardia: 6, d: 'Pierde guardia de a poco. Si esquiva, el doble.', c: 'cubrirse en vez de esquivar' },
+  envenenado: { nombre: 'Envenenado', dura: 5, aire: 4, d: 'Pierde aire de a poco.', c: 'pegar menos y tomar distancia' },
+  lento: { nombre: 'Lento', dura: 3, freno: true, menos: 0.3, d: 'Se mueve y esquiva 30% menos.', c: 'cubrirse y no salir a buscar' },
+  atontado: { nombre: 'Atontado', dura: 3, freno: true, d: 'No puede usar habilidades.', c: 'tomar distancia hasta que pase' },
+  expuesto: { nombre: 'Expuesto', dura: 4, d: 'La próxima herida le entra más grave.', c: 'cubrirse: sin herida no pasa nada' },
+  debilitado: { nombre: 'Debilitado', dura: 4, menos: 0.25, d: 'Sus golpes sacan 25% menos de guardia.', c: 'esperar y defenderse' },
+  desarmado: { nombre: 'Desarmado', dura: 1.5, freno: true, fuerte: true, d: 'Solo puede cubrirse y esquivar.', c: 'saltar a un costado' },
+};
+// Con más resistencia dura menos: de 1,2 veces con nivel 1 a 0,8 con nivel 10. k: cuánto suma el rango de la habilidad.
+// Un freno fuerte nunca pasa de 1,5 segundos.
+export const duraEstado = (id, resistencia, k = 1) => { const e = ESTADOS[id], t = e.dura * k * (1.2 - (resistencia - 1) * 0.4 / 9); return e.fuerte ? Math.min(1.5, t) : t; };
 
 // Novatos: todavía no eligieron animal. Uno por ambiente, iguales salvo el elemento. Aprenden a desviar con maestría 2 y a esquivar con 3.
 export const GRADUA = 4, APRENDE = { parry: 2, esquive: 3 };
@@ -251,7 +268,7 @@ export const ESTILOS = {
   demoledor: { stat: 'fuerza', nombre: 'Demoledor', d: 'Sus golpes atraviesan el escudo, sacuden y pueden definir de una.', atraviesa: 0.5, sacude: 0.35, brutal: 0.35 },
   veloz: { stat: 'agilidad', nombre: 'Veloz', d: 'Entra con dash por el costado y pega antes de que se cubran.', rodea: 0.8, esquiva: 1.8 },
   roca: { stat: 'resistencia', nombre: 'Roca', d: 'No retrocede cuando lo rozan: contesta en el mismo cruce.', recibe: 1, contesta: 0.17 },
-  tecnico: { stat: 'maestria', nombre: 'Técnico', d: 'Cuerpo parejo y mucho oficio: su parry puede desarmar al rival.', desarma: 0.45 },
+  tecnico: { stat: 'maestria', nombre: 'Técnico', d: 'Cuerpo parejo y mucho oficio: su parry puede dejar desarmado al rival.', desarma: 0.45 },
 };
 export function estiloDe(g) {
   const v = CUERPO.map(k => [k, g[ESTILOS[k].stat]]).sort((a, b) => b[1] - a[1]);

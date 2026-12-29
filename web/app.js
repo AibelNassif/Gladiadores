@@ -3,6 +3,7 @@ import { CLASES, BESTIAS, AMBIENTES, TACTICAS, STATS, ESTILOS, NIVELES_HAB, GRAD
 import { CONFIG, crearCombate, avanzar, aplicar, foto } from '/comun/combate.js';
 import { Vista, icono, botonesTribuna, botonesHabilidad } from './vista.js';
 import { Coliseo } from './coliseo.js';
+import { alVer, ficha, iconoEstado, pideTexto, pistaHab } from './pista.js';
 
 const app = document.getElementById('app'), $ = (q, r = app) => r.querySelector(q);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $$ = n => Math.round(n).toLocaleString('es-AR');
@@ -73,6 +74,7 @@ function dibujar() {
   app.innerHTML = `<header class="cab"><div class="tope"><h1>${icono(L.elemento, true)}${esc(L.nombre)}</h1><span class="num plata">${$$(L.dinero)} sestercios</span><span class="num">Fama ${$$(L.fama)}</span><button data-a="salir">Salir</button>
     <nav>${Object.entries(TABS).map(([k, [n]]) => `<a href="#${k}" ${k === t ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav></div></header>${t === 'ludus' ? `<section class="apuesta"><div class="tope"><div class="cita"></div>${vApuesta()}</div></section>` : ''}<main class="tope hoja">${TABS[t][1]()}</main>`;
   proxima(); if (foco) $(`[data-f="${foco}"]`)?.focus();
+  alVer('ayuda', $('.elige [data-pista]') ?? $('.hab'), 6000, 'Qué hace cada una|Pasá el mouse por encima. En el celular, dejá el dedo apoyado.');
 }
 function proxima() {
   const c = $('.cita'); if (!c || !E) return; const t = Date.now() + desfase, viva = todas().filter(p => p.estado === 'envivo'), v = viva.find(mia) ?? viva[0], p = v ?? todas().find(x => mia(x) && x.estado === 'pendiente') ?? todas().find(x => x.estado === 'pendiente');
@@ -101,22 +103,23 @@ const modo = g => { const f = { clase: g.clase, ...Object.fromEntries(Object.ent
 // La maestría en otras bestias sirve para enfrentarlas.
 const conoce = g => { const o = Object.entries(g.maestrias).map(([k, v]) => [k, nivelDe(v)]).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]); return o.length ? `<p>Sabe enfrentar: ${o.map(([k, n]) => `${min(CLASES[k].nombre)} ${n}`).join(', ')}.</p>` : ''; };
 const pide = q => Object.entries(q).map(([k, v]) => `${min(AREAS[k].nombre)} ${v}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
-const enPelea = h => h.activa ? ' <em>Se usa en la pelea.</em>' : '', plata = c => { const f = c - E.ludus.dinero; return f > 0 ? `te faltan ${$$(f)}` : ''; };
+const plata = c => { const f = c - E.ludus.dinero; return f > 0 ? `te faltan ${$$(f)}` : ''; };
 // Lo que aprende un novato, y la graduación cuando llega.
 function novato(g) {
   const m = g.n.maestria, L = [[1, 'Atacar y cubrirse'], [2, 'Desviar'], [3, 'Esquivar a un costado'], [GRADUA, 'Graduarse y elegir su bestia']];
   return `<ul class="habs">${L.map(([n, t]) => `<li class="${m >= n ? 'si' : ''}">${m >= n ? `<strong>${t}</strong>` : `${t}, con maestría ${n}`}</li>`).join('')}</ul>${g.orientado ? `<p>Vino orientado a <strong>${min(CLASES[g.orientado].nombre)}</strong>${g.arma ? ' y trae el arma: ahorra parte del equipo' : ''}.</p>` : ''}
     ${m >= GRADUA ? `<div class="gradua"><h4>Ya puede graduarse</h4>${Object.entries(g.equipo).map(([k, c]) => `<button class="${plata(c) ? '' : 'fuerte'}" data-a="graduar" data-id="${g.id}" data-k="${k}" data-n="${esc(g.nombre)}" ${plata(c) ? 'disabled' : ''}>${fig(k, 'rojo')}<b>${CLASES[k].nombre}</b><span>${CLASES[k].ventaja}</span><span>Equipo: ${$$(c)}${plata(c) ? `, ${plata(c)}` : ''}</span></button>`).join('')}</div>` : ''}`;
 }
-// Una de dos habilidades por nivel de maestría. Los rangos suben solos.
+// Una de dos habilidades por nivel de maestría. Los rangos suben solos. Qué hace cada una está en su cuadrito.
+const deHoy = () => E.rival?.gladiadores ?? [], pistaDe = (g, h) => pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: deHoy(), pide: rangoDe(g.clase, h, g.n) ? '' : pide(requisitos(g.clase, h)) });
 function habilidades(g) {
-  const fija = CLASES[g.clase].habilidades.filter(h => !h.nv);
-  return `<ul class="habs">${fija.map(h => `<li class="si"><strong>${h.nombre}</strong>. ${h.d}${enPelea(h)}</li>`).join('')}${NIVELES_HAB.map(nv => {
+  const una = h => ficha(h, pistaDe(g, h));
+  return `<ul class="habs">${CLASES[g.clase].habilidades.filter(h => !h.nv).map(h => `<li class="si">${una(h)}</li>`).join('')}${NIVELES_HAB.map(nv => {
     const ops = opcionesDe(g.clase, nv), h = ops.find(x => x.op === g.elige[nv]), otra = ops.find(x => x !== h), va = x => cumple(g.n, requisitos(g.clase, x));
-    if (h) { const ra = rangoDe(g.clase, h, g.n), c = E.reglas.cambio.costo[nv], sig = ra < 3 && requisitos(g.clase, h, ra + 1); return `<li class="si"><strong>${h.nombre}</strong>${ra ? `, rango ${ra}` : ''}. ${h.d}${enPelea(h)}${g.estudiando && g.estudia === nv ? ` <strong class="peor">La está aprendiendo hasta el ${dia(g.estudia_hasta)}.</strong>` : ''}
-      <details><summary>Rango y cambio</summary><p>${sig ? `Rango ${ra + 1} con ${pide(sig)}.` : 'Está en el rango más alto.'}</p><p><strong>${otra.nombre}</strong>. ${otra.d} ${va(otra) ? '' : `Pide ${pide(requisitos(g.clase, otra))}.`}</p>${va(otra) && !g.estudiando ? `<button data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${otra.op}" data-n="${esc(otra.nombre)}" data-c="${c}" ${plata(c) ? 'disabled' : ''}>Cambiar por ${$$(c)} y ${E.reglas.cambio.dias} días${plata(c) ? `, ${plata(c)}` : ''}</button>` : ''}</details></li>`; }
-    if (!ops.some(va)) return `<li>${ops.map(x => x.nombre).join(' o ')}, con ${g.n.maestria < nv ? `maestría ${nv}` : ops.map(x => pide(requisitos(g.clase, x))).join(', o ')}</li>`;
-    return `<li class="elige"><strong>Elegí una:</strong><div>${ops.map(x => `<button class="${va(x) ? 'fuerte' : ''}" data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${x.op}" ${va(x) ? '' : 'disabled'}><b>${x.nombre}</b><span>${x.d}${va(x) ? '' : ` Pide ${pide(requisitos(g.clase, x))}.`}</span></button>`).join('')}</div></li>`; }).join('')}</ul>`;
+    if (h) { const ra = rangoDe(g.clase, h, g.n), c = E.reglas.cambio.costo[nv], sig = ra < 3 && requisitos(g.clase, h, ra + 1); return `<li class="si">${una(h)}${ra ? ` Rango ${ra}${sig ? `; el ${ra + 1}, con ${pide(sig)}` : ''}.` : ''}${g.estudiando && g.estudia === nv ? ` <strong class="peor">La aprende el ${dia(g.estudia_hasta)}.</strong>` : ''}
+      <details><summary>Cambiar</summary><div class="fila">${una(otra)}${va(otra) && !g.estudiando ? `<button data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${otra.op}" data-n="${esc(otra.nombre)}" data-c="${c}" ${plata(c) ? 'disabled' : ''}>Cambiar por ${$$(c)} y ${E.reglas.cambio.dias} días${plata(c) ? `, ${plata(c)}` : ''}</button>` : ''}</div></details></li>`; }
+    if (!ops.some(va)) return `<li>${ops.map(una).join(' o ')} ${g.n.maestria < nv ? `con maestría ${nv}` : 'cuando suba las stats'}</li>`;
+    return `<li class="elige"><strong>Elegí una:</strong><div>${ops.map(x => `<button class="${va(x) ? 'fuerte' : ''}" data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${x.op}" data-pista="${esc(pistaDe(g, x))}" ${va(x) ? '' : 'aria-disabled="true"'}><b>${x.deja ? iconoEstado(x.deja) : ''}${x.nombre}</b></button>`).join('')}</div></li>`; }).join('')}</ul>`;
 }
 function vLudus() {
   const sueldos = [...E.gladiadores, ...E.entrenadores].reduce((n, x) => n + x.sueldo, 0), libres = E.ludus.camas - E.gladiadores.length, I = E.ludus.ingresos, entra = I.arena + I.taller;
@@ -158,12 +161,12 @@ const NOTAS = { Vida: c => CLASES[c].aguante, Golpe: c => de5(pega(c) * 10), Vel
 function vClases() {
   return `<section><h2>Agua le gana a tierra, tierra a aire, aire a agua</h2><p>El ambiente ayuda pero no decide: gana cerca de 6 de cada 10. Con la táctica que complica al rival, ese cruce se empareja.</p><p style="margin-top:16px"><a class="boton" href="/laboratorio">Probarlas en el laboratorio</a></p></section>
     <section class="sec"><h2>Todos empiezan de novatos</h2><div class="novatos">${Object.keys(AMBIENTES).map(a => fig(novatoDe(a), 'rojo')).join('')}<p>Con maestría 1 atacan y se cubren. Con 2 aprenden a desviar, con 3 a esquivar y con 4 se gradúan: elegís una de las dos bestias de su elemento y le comprás el equipo. Después eligen una de dos habilidades con maestría 4, 5, 7 y 9.</p></div></section>
-    ${Object.entries(AMBIENTES).map(([a, x]) => `<section class="sec"><h2>${icono(a)}${x.nombre}</h2><p>${x.d}</p><div class="clases">${K.filter(k => CLASES[k].ambiente === a).map((k, i) => { const c = CLASES[k]; return `<article class="bestia"><div class="retrato">${fig(k, COLOR[i])}</div><div><h3>${c.nombre}</h3><p>${c.arma}.</p><dl class="notas">${Object.entries(NOTAS).map(([n, f]) => `<dt>${n}</dt><dd role="img" aria-label="${f(k)} de 5">${barra(f(k))}</dd>`).join('')}</dl></div><div class="sabe"><p>${c.ventaja} ${c.contra}</p><p>Lo complica <strong>${min(TACTICAS[c.conviene].nombre)}</strong>; le sirve que el rival elija ${min(TACTICAS[c.evitar].nombre)}.</p><p>El equipo cuesta ${$$(c.equipo)}.</p><ul class="habs">${c.habilidades.filter(h => !h.nv).map(h => `<li class="si"><strong>${h.nombre}</strong>. ${h.d}</li>`).join('')}${NIVELES_HAB.map(nv => `<li><strong>Con maestría ${nv}</strong>, una de dos:${opcionesDe(k, nv).map(h => { const { maestria, ...q } = requisitos(k, h); return `<p><strong>${h.nombre}</strong>${Object.keys(q).length ? ` (${pide(q)})` : ''}. ${h.d}</p>`; }).join('')}</li>`).join('')}</ul></div></article>`; }).join('')}</div></section>`).join('')}`;
+    ${Object.entries(AMBIENTES).map(([a, x]) => `<section class="sec"><h2>${icono(a)}${x.nombre}</h2><p>${x.d}</p><div class="clases">${K.filter(k => CLASES[k].ambiente === a).map((k, i) => { const c = CLASES[k]; return `<article class="bestia"><div class="retrato">${fig(k, COLOR[i])}</div><div><h3>${c.nombre}</h3><p>${c.arma}.</p><dl class="notas">${Object.entries(NOTAS).map(([n, f]) => `<dt>${n}</dt><dd role="img" aria-label="${f(k)} de 5">${barra(f(k))}</dd>`).join('')}</dl></div><div class="sabe"><p>${c.ventaja} ${c.contra}</p><p>Lo complica <strong>${min(TACTICAS[c.conviene].nombre)}</strong>; le sirve que el rival elija ${min(TACTICAS[c.evitar].nombre)}.</p><p>El equipo cuesta ${$$(c.equipo)}.</p><ul class="habs">${c.habilidades.filter(h => !h.nv).map(h => `<li class="si">${ficha(h, pistaHab(k, h))} Viene con el equipo</li>`).join('')}${NIVELES_HAB.map(nv => `<li><strong>Con maestría ${nv}, una:</strong><div class="fila">${opcionesDe(k, nv).map(h => ficha(h, pistaHab(k, h, { pide: pideTexto(k, h) }))).join('')}</div></li>`).join('')}</ul></div></article>`; }).join('')}</div></section>`).join('')}`;
 }
 app.addEventListener('submit', e => { if (e.target.id === 'evento') { e.preventDefault(); hacer('evento', { rival: +$('#rival').value }, 'Invitación enviada para mañana.'); } });
 app.addEventListener('change', e => { const d = e.target.dataset; if (d.c) hacer('gladiador', { id: +d.id, [d.c]: e.target.value }); });
 app.addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, id = +b.dataset.id;
+  const b = e.target.closest('[data-a]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; const a = b.dataset.a, id = +b.dataset.id;
   if (a === 'salir') return api('salir', {}).then(() => { E = null; location.hash = ''; entrada(); }).catch(x => avisar(x.message));
   if (a === 'compartir') return compartir(id, b.dataset.n);
   if (a === 'titular') return hacer('gladiador', { id, titular: true }); if (a === 'invitacion') return hacer(a, { id, acepta: b.dataset.v === '1' });

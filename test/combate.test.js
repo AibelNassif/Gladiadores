@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASES, BESTIAS, TACTICAS, ESTILOS, AMBIENTES, NIVELES_HAB, SUBE, TOPE, interno, nivelDe, puntosDe, habilidadesDe, opcionesDe, requisitos, conRango, novatoDe, bestiasDe, ventajaDe } from '../comun/clases.js';
+import { CLASES, BESTIAS, TACTICAS, ESTILOS, AMBIENTES, NIVELES_HAB, SUBE, TOPE, interno, nivelDe, puntosDe, habilidadesDe, opcionesDe, requisitos, conRango, novatoDe, bestiasDe, ventajaDe, ESTADOS, INMUNE, duraEstado } from '../comun/clases.js';
 import { CONFIG, crearCombate, avanzar, accionPublico, accionJugador, aplicar, simular, explicar, foto } from '../comun/combate.js';
 
 const C = BESTIAS, TA = Object.keys(TACTICAS);
@@ -60,7 +60,7 @@ test('cada estilo pelea a su manera y ninguno manda', () => {
     const x = q[e] = { parries: 0, esquives: 0, gana: 0, heridas: 0, jugada: 0 }, N = 480;
     for (let i = 0; i < N; i++) {
       const s = crearCombate(g(C[i % C.length], { tactica: TA[i % 3], ...con(e) }), g(C[(i >> 3) % C.length], { tactica: TA[(i >> 2) % 3], ...con(E[i % 4]) }), i * 7919 + 5); assert.equal(s.g[0].estilo, e);
-      while (!s.fin) for (const v of avanzar(s)) if (v.de === 0 && v.t === { demoledor: 'sacude', veloz: 'dash', roca: 'cambio', tecnico: 'desarma' }[e]) x.jugada++;
+      while (!s.fin) for (const v of avanzar(s)) if (v.de === 0 && (v.estado ?? v.t) === { demoledor: 'sacude', veloz: 'dash', roca: 'cambio', tecnico: 'desarmado' }[e]) x.jugada++;
       x.parries += s.g[0].datos.parries; x.esquives += s.g[0].datos.esquives; if (!s.fin.ganador) { x.gana++; x.heridas += s.historia.filter(h => h.de === 0).length; }
     }
     assert.ok(x.gana / N > 0.4 && x.gana / N < 0.6, `${e} gana ${x.gana / N}`); assert.ok(x.jugada / N > 0.2, `${e} casi no muestra su jugada: ${x.jugada / N}`); x.heridas /= x.gana;
@@ -77,7 +77,7 @@ test('sin agilidad ni maestría no hay esquives ni parry; la resistencia da agua
 });
 
 test('las tácticas son piedra, papel o tijera, y cada clase tiene una que la complica', () => {
-  const N = 900, gana = (a, b) => { let n = 0; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { tactica: a }), y = g(C[(i >> 4) % C.length], { tactica: b }); n += simular(l ? y : x, l ? x : y, i * 7919 + 3).fin.ganador === l; } return n / N; };
+  const N = 3600, gana = (a, b) => { let n = 0; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { tactica: a }), y = g(C[(i >> 4) % C.length], { tactica: b }); n += simular(l ? y : x, l ? x : y, i * 7919 + 3).fin.ganador === l; } return n / N; };
   for (const a of TA) { const w = gana(a, TACTICAS[a].vence); assert.ok(w > 0.53 && w < 0.74, `${a}: ${w}`); assert.equal(TACTICAS[TACTICAS[TACTICAS[a].vence].vence].vence, a); }
   for (const c of C) {
     const contra = t => { let n = 0; const M = 630; for (let i = 0; i < M; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { tactica: t }), y = g(c, { tactica: TA[i % 3] }); n += simular(l ? y : x, l ? x : y, i * 104729 + 7).fin.ganador === l; } return n / M; };
@@ -167,4 +167,48 @@ test('manejar a mano da una ventaja chica: el que manda es el mánager', () => {
     w += s.fin.ganador === l;
   }
   assert.ok(w / N > 0.5 && w / N < 0.67, `a mano gana ${w / N}`); assert.ok(esq > N, `esquivó ${esq}`);
+});
+
+// Corre la pelea paso a paso y le muestra a mira(s, eventos) cada momento.
+const seguir = (a, b, semilla, mira) => { const s = crearCombate(a, b, semilla); while (!s.fin) mira(s, avanzar(s)); return s; };
+const CON = BESTIAS.flatMap(c => CLASES[c].habilidades.filter(h => h.deja).map(h => ({ c, h })));
+const con = (c, h, o = {}) => g(c, { fuerza: 78, agilidad: 78, resistencia: 60, maestria: 82, elige: { [h.nv]: h.op }, ...o });
+
+test('catorce de las 24 habilidades nuevas dejan un estado, y todas lo aplican peleando', () => {
+  assert.equal(CON.length, 14); assert.ok(CON.every(({ h }) => h.op === 'b')); assert.deepEqual(new Set(CON.map(x => x.h.deja)), new Set(Object.keys(ESTADOS)));
+  for (const { c, h } of CON) { let n = 0; for (let i = 0; i < 90; i++) seguir(con(c, h, { tactica: TA[i % 3] }), g(C[i % 6], { fuerza: 70, agilidad: 70, maestria: 70 }), i * 7919 + 1, (s, ev) => { n += ev.filter(e => e.t === 'estado' && e.de === 0 && e.estado === h.deja).length; }); assert.ok(n > 9, `${h.id}: ${n} en 90 peleas`); }
+  for (const c of C) for (const h of CLASES[c].habilidades) assert.ok(h.d.length <= 60 && h.c.length <= 32, `${h.id}: el texto no entra en el cuadrito`);
+});
+
+test('ningún freno deja sin actuar más de 1,5 segundos, y después hay 3 de inmunidad', () => {
+  for (const id in ESTADOS) for (let r = 1; r <= 10; r++) if (ESTADOS[id].fuerte) assert.ok(duraEstado(id, r, 1.2) <= 1.5);
+  let frenos = 0;
+  for (let i = 0; i < 360; i++) {
+    const { c, h } = CON[i % CON.length], quieto = [0, 0], fin = [-9, -9], antes = [false, false];
+    seguir(con(c, h, { tactica: TA[i % 3] }), g(C[(i / 3 | 0) % 6], { fuerza: 78, agilidad: 78, maestria: 82, elige: { 4: 'b', 5: 'b', 7: 'b', 9: 'b' } }), i * 104729 + 5, s => s.g.forEach((x, k) => {
+      const f = (x.estados.desarmado?.t ?? 0) > 0 || ['enredado', 'caido'].includes(x.est) || x.est === 'aturdido' && (antes[k] || x.te > 0.5); // el sacudón de cualquier golpe, de menos de medio segundo, no es un freno
+      quieto[k] = f ? quieto[k] + CONFIG.dt : 0; assert.ok(quieto[k] <= 1.5 + CONFIG.dt * 2, `${x.clase} quieto ${quieto[k]} (${x.est})`);
+      if (f && !antes[k]) { frenos++; assert.ok(s.t - fin[k] > INMUNE - 0.1, `${x.clase}: otro freno a los ${s.t - fin[k]} s (${x.est})`); } if (!f && antes[k]) fin[k] = s.t; antes[k] = f;
+    }));
+  }
+  assert.ok(frenos > 100, `${frenos} frenos`);
+});
+
+test('cada estado hace lo suyo', () => {
+  // Pone el estado a mano en la mitad de la pelea y compara con la misma pelea sin él.
+  const mide = (id, f) => { let n = 0; for (let i = 0; i < 240; i++) { const s = crearCombate(g(C[i % 6], { maestria: 82, agilidad: 70, tactica: TA[i % 3] }), g(C[(i / 6 | 0) % 6], { maestria: 70 }), i * 7919 + 3); for (let t = 0; t < 1200 && !s.fin; t++) { if (id) s.g[0].estados[id] = { t: 1, total: 1 }; const a = { x: s.g[0].x, y: s.g[0].y, postura: s.g[1].postura, aire: s.g[0].aire }, ev = avanzar(s); n += f(s, ev, a); } } return n; };
+  const habs = (s, ev) => ev.filter(e => e.t === 'habilidad' && e.de === 0).length, golpes = (s, ev) => ev.filter(e => e.t === 'prepara' && e.de === 0).length;
+  assert.equal(mide('atontado', habs), 0); assert.equal(mide('desarmado', golpes), 0); assert.ok(mide(null, habs) > 100 && mide(null, golpes) > 1000);
+  const p = (id, f) => { const v = [0, 1].map(k => { const s = crearCombate(g('toro'), g('tatu'), 5); if (k) s.g[0].estados[id] = { t: 1, total: 1 }; const a = f(s); for (let t = 0; t < 15; t++) avanzar(s); return Math.abs(f(s) - a); }); return v; };
+  const s = crearCombate(g('toro'), g('tatu'), 5); s.g[0].postura = 80; s.g[0].estados.sangrando = { t: 9, total: 9 }; const o = crearCombate(g('toro'), g('tatu'), 5); o.g[0].postura = 80; for (let t = 0; t < 20; t++) { avanzar(s); avanzar(o); } assert.ok(s.g[0].postura < o.g[0].postura - 1);
+  const [sin, lento] = p('lento', s => s.g[0].x); assert.ok(sin > 0 && lento < sin * 0.8, `${sin} ${lento}`);
+  const v = crearCombate(g('toro'), g('tatu'), 5), w = crearCombate(g('toro'), g('tatu'), 5); v.g[0].aire = w.g[0].aire = 60; v.g[0].estados.envenenado = { t: 9, total: 9 }; for (let t = 0; t < 20; t++) { avanzar(v); avanzar(w); } assert.ok(v.g[0].aire < w.g[0].aire - 1);
+  // Debilitado, el que pega gana menos. Expuesto, el que recibe la herida la recibe peor.
+  const gana = id => { let n = 0; for (let i = 0; i < 400; i++) { const l = i & 1, s = crearCombate(g(C[(i >> 1) % 6]), g(C[(i / 12 | 0) % 6]), i * 7919 + 3); while (!s.fin) { s.g[l].estados[id] = { t: 1, total: 1 }; avanzar(s); } n += s.fin.ganador === l; } return n / 400; };
+  for (const id of ['debilitado', 'expuesto']) assert.ok(gana(id) < 0.45, `${id}: ${gana(id)}`);
+});
+
+test('la foto trae los estados con su cuenta regresiva', () => {
+  const f = foto(crearCombate(g('pulpo'), g('toro'), 1)).g[0]; assert.equal(f.publico, CONFIG.presupuestoPublico); assert.ok(Number.isFinite(f.red));
+  let n = 0; for (let i = 0; i < 40; i++) seguir(con('avispa', CLASES.avispa.habilidades.find(h => h.id === 'veneno')), g('toro'), i * 31 + 1, s => { for (const [t, total] of Object.values(foto(s).g[1].estados)) { n++; assert.ok(t >= 0 && t <= total + 0.01 && total <= 7); } }); assert.ok(n > 100);
 });
