@@ -59,3 +59,4 @@ table{border-collapse:collapse;width:100%;margin-top:16px;border-top:3px solid v
 /* Mirar sin cuenta */
 .mirar{background:var(--tinta);color:#fff;margin-top:22px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}.mirar[hidden]{display:none}.mirar .boton{background:#fff;color:var(--tinta)}.mirar .boton:hover{background:var(--amarillo)}
 .anuncio .tope{display:grid;gap:22px;align-content:center;min-height:100vh}.anuncio h1{font-size:clamp(50px,11vw,150px);line-height:.86;overflow-wrap:anywhere}.anuncio .rojo{color:#b81410}.anuncio .azul{color:var(--azul)}.anuncio .cuando{font:900 clamp(38px,6vw,72px)/.9 var(--tit)}.anuncio p{font-size:19px}
+.informe{border:3px solid var(--tinta);padding:18px 20px;display:grid;gap:8px}.habs em{font-style:normal;color:var(--rojo);font-weight:600}

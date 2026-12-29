@@ -48,15 +48,20 @@ No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o r
 
 Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la resistencia. Un golpe leve quita una, uno grave dos y uno brutal tres; depende del arma y de la fuerza. También se gana por nocaut. Sin agilidad casi no hay esquives, y sin maestría casi no hay parry.
 
-La mejor stat define el **estilo**, si le saca al menos 7 puntos al promedio de las otras:
+**Stats:** fuerza, agilidad, resistencia y maestría. Las tres primeras suben entrenando y definen el **estilo**, si una le saca al menos 7 puntos al promedio de las otras dos:
 
 | Estilo | Stat | Jugada propia |
 |---|---|---|
 | Demoledor | Fuerza | Atraviesa el escudo, sacude y puede definir de una |
 | Veloz | Agilidad | Entra con dash por el costado y pega antes de que se cubran |
-| Calculador | Inteligencia | Si le repetís un golpe, lo espera y te deja vendido |
 | Roca | Resistencia | No retrocede con un roce: contesta en el mismo cruce |
-| Técnico | Maestría | Su parry puede desarmar |
+| Técnico | Cuerpo parejo y maestría 40 | Su parry puede desarmar |
+
+**Maestría:** hay una por clase, y es la stat que más pesa. Sube poco entrenando y mucho peleando, sobre todo en el Coliseo. Destraba habilidades y pasivas con 10, 25, 50 y 75. La que se tiene en otra clase sirve para enfrentarla: se cae en menos fintas y se anticipan golpes repetidos.
+
+**Tácticas:** ir al frente le gana a moverse, moverse le gana a esperar y esperar le gana a ir al frente. Además, cada clase tiene una táctica que la complica (`conviene`) y otra que le hace el juego (`evitar`).
+
+**Habilidades:** el dueño puede tocarlas en vivo ("Decido yo") o dejar que el gladiador decida. El contraataque frena cualquier golpe y lo devuelve; clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
 
 La pelea alterna estudio, cruce y pausa, y dura unos 25 segundos y 70 como máximo. Con la presentación y la votación, siempre menos de 2 minutos.
 

@@ -1,32 +1,34 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Laboratorio de peleas</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400..700&family=Truculenta:opsz,wdth,wght@12..72,75..125,900&display=swap"><link rel="stylesheet" href="/web/estilo.css">
-<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:0}.duo fieldset{border:0;margin:0;display:grid;gap:10px;align-content:start;padding:22px max(16px,3vw) 40px}.duo legend{font:900 36px/1 var(--tit);padding:22px 0 0;float:left}.duo fieldset{background:var(--rojo);color:#fff}.duo fieldset+fieldset{background:var(--azul)}.duo select{color:var(--tinta)}.duo label.r{display:grid;grid-template-columns:7em 1fr 2em;gap:8px;align-items:center}.duo input{padding:0;min-height:30px;border:0;background:none;accent-color:var(--amarillo)}.duo output{font:900 25px/1 var(--tit)}.duo .info{min-height:5.8em}@media(max-width:620px){.duo label.r{grid-template-columns:1fr 2em}.duo label.r input{grid-column:1/-1;grid-row:2}.duo .info{min-height:9em}}</style></head>
-<body><main class="pelea" style="padding:0"><div id="vista"></div><div class="tope" id="lab-trib" style="margin-top:14px"><div id="tribuna"></div></div>
+<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:0}.duo fieldset{border:0;margin:0;display:grid;gap:10px;align-content:start;padding:22px max(16px,3vw) 40px}.duo legend{font:900 36px/1 var(--tit);padding:22px 0 0;float:left}.duo fieldset{background:var(--rojo);color:#fff}.duo fieldset+fieldset{background:var(--azul)}.duo select{color:var(--tinta)}.duo label.r{display:grid;grid-template-columns:8em 1fr 2em;gap:8px;align-items:center}.duo input{padding:0;min-height:30px;border:0;background:none;accent-color:var(--amarillo)}.duo output{font:900 25px/1 var(--tit)}.duo .info{min-height:5.8em}@media(max-width:620px){.duo label.r{grid-template-columns:1fr 2em}.duo label.r input{grid-column:1/-1;grid-row:2}.duo .info{min-height:9em}}</style></head>
+<body><main class="pelea" style="padding:0"><div id="vista"></div><div class="tope" id="lab-trib" style="margin-top:14px"><div id="mando"></div><div id="tribuna"></div></div>
 <div class="tope" id="fin" hidden style="margin-top:22px"><h2></h2><ul></ul><p></p></div>
 <div class="tope" style="margin-block:24px"><div class="fila"><button class="fuerte" id="ir">Pelear</button><button id="vel">Velocidad x1</button><button id="azar">Rival al azar</button></div></div>
 <div class="duo" id="duo"></div></main>
 <script src="/three.js"></script>
 <script type="module">
 import { CLASES, TACTICAS, STATS, ESTILOS, estiloDe, aguanteDe, habilidadesDe } from '/comun/clases.js';
-import { CONFIG, crearCombate, avanzar, accionPublico, explicar, foto } from '/comun/combate.js';
-import { Vista, botonesTribuna } from '/web/vista.js';
-const $ = i => document.getElementById(i), v = new Vista($('vista')), S = { ...STATS, maestria: { nombre: 'Maestría' } };
+import { CONFIG, crearCombate, avanzar, accionPublico, accionJugador, explicar, foto } from '/comun/combate.js';
+import { Vista, botonesTribuna, botonesHabilidad } from '/web/vista.js';
+const $ = i => document.getElementById(i), v = new Vista($('vista')), S = { ...STATS, maestria: { nombre: 'Maestría' }, conoce: { nombre: 'Conoce al rival' } };
 const op = (o, x) => Object.entries(o).map(([k, c]) => `<option value="${k}" ${k === x ? 'selected' : ''}>${c.nombre}</option>`).join('');
-$('duo').innerHTML = [['retiarius', 'mover', 'Calamo'], ['murmillo', 'contra', 'Drusio']].map(([c, t, n], i) => `<fieldset data-n="${n}"><legend>${n}</legend><label>Clase<select name="clase">${op(CLASES, c)}</select></label><label>Táctica<select name="tactica">${op(TACTICAS, t)}</select></label><p class="info"></p>${Object.entries(S).map(([k, s]) => `<label class="r">${s.nombre}<input type="range" name="${k}" min="10" max="95" value="50"><output class="num">50</output></label>`).join('')}<p class="habs"></p></fieldset>`).join('');
+$('duo').innerHTML = [['retiarius', 'mover', 'Calamo'], ['murmillo', 'contra', 'Drusio']].map(([c, t, n], i) => `<fieldset data-n="${n}"><legend>${n}</legend><label>Clase<select name="clase">${op(CLASES, c)}</select></label><label>Táctica<select name="tactica">${op(TACTICAS, t)}</select></label><p class="info"></p>${Object.entries(S).map(([k, s]) => `<label class="r">${s.nombre}<input type="range" name="${k}" min="10" max="100" value="${k === 'conoce' ? 10 : 50}"><output class="num"></output></label>`).join('')}<p class="habs"></p></fieldset>`).join('');
 const lados = [...$('duo').children];
 const leer = f => ({ nombre: f.dataset.n, ...Object.fromEntries([...f.querySelectorAll('select')].map(e => [e.name, e.value])), ...Object.fromEntries([...f.querySelectorAll('input')].map(e => [e.name, +e.value])) });
-const info = f => { const g = leer(f), c = CLASES[g.clase]; f.querySelector('.info').textContent = `${c.arma}. ${c.ventaja} ${c.contra}`; const h = habilidadesDe(g.clase, g.maestria); const e = ESTILOS[estiloDe(g)]; f.querySelector('.habs').textContent = `${e ? `${e.nombre}: ${e.d}` : 'Parejo: subí mucho una stat para darle un estilo.'} Aguanta ${aguanteDe(g)} heridas. ` + (h.length ? 'Habilidades: ' + h.map(x => x.nombre).join(', ') : 'Todavía sin habilidades.'); for (const e of f.querySelectorAll('input')) e.nextElementSibling.value = e.value; };
+const pareja = () => { const g = lados.map(leer); return g.map((x, i) => ({ ...x, maestrias: { [g[1 - i].clase]: x.conoce } })); };
+const info = f => { const g = leer(f), c = CLASES[g.clase]; f.querySelector('.info').textContent = `${c.arma}. ${c.ventaja} ${c.contra} En contra suya conviene ${TACTICAS[c.conviene].nombre.toLowerCase()}, no ${TACTICAS[c.evitar].nombre.toLowerCase()}.`; const h = habilidadesDe(g.clase, g.maestria); const e = ESTILOS[estiloDe(g)]; f.querySelector('.habs').textContent = `${e ? `${e.nombre}: ${e.d}` : 'Parejo: subí mucho una stat para darle un estilo.'} Aguanta ${aguanteDe(g)} heridas. ` + (h.length ? 'Habilidades: ' + h.map(x => x.nombre).join(', ') : 'Todavía sin habilidades.'); for (const e of f.querySelectorAll('input')) e.nextElementSibling.value = e.value; };
 let s = null, vel = 1, espera = 0, acum = 0; const botones = botonesTribuna($('tribuna'), k => { if (s && !s.fin && espera <= 0) { accionPublico(s, 0, k); botones(s, 0); } });
-function muestra() { s = null; v.arena.muestra = true; v.preparar(foto(crearCombate(...lados.map(leer), 1))); v.cartel(''); lados.forEach(info); }
-$('duo').oninput = e => { info(e.target.closest('fieldset')); if (!s && ['clase', 'resistencia'].includes(e.target.name)) muestra(); };
-$('ir').onclick = () => { s = crearCombate(...lados.map(leer), Math.random() * 2 ** 31); $('fin').hidden = true; v.arena.muestra = false; v.preparar(foto(s)); espera = 1.5; acum = 0; scrollTo({ top: 0, behavior: 'smooth' }); };
+let aMano = false; const mando = botonesHabilidad($('mando'), hab => { if (s && !s.fin && espera <= 0) accionJugador(s, 0, { tipo: 'habilidad', hab }); }, x => { aMano = x; if (s) accionJugador(s, 0, { tipo: 'manual', valor: x }); else mando(quieta, 0); quieta.g[0].manual = x; mando(s ? foto(s) : quieta, 0); }); let quieta = null;
+function muestra() { s = null; v.arena.muestra = true; quieta = foto(crearCombate(...pareja(), 1)); quieta.g[0].manual = aMano; v.preparar(quieta); mando(quieta, 0); v.cartel(''); lados.forEach(info); }
+$('duo').oninput = e => { info(e.target.closest('fieldset')); if (!s && ['clase', 'resistencia', 'maestria'].includes(e.target.name)) muestra(); };
+$('ir').onclick = () => { s = crearCombate(...pareja(), Math.random() * 2 ** 31); accionJugador(s, 0, { tipo: 'manual', valor: aMano }); $('fin').hidden = true; v.arena.muestra = false; v.preparar(foto(s)); espera = 1.5; acum = 0; scrollTo({ top: 0, behavior: 'smooth' }); };
 $('vel').onclick = () => { vel = vel === 1 ? 2 : vel === 2 ? 0.5 : 1; $('vel').textContent = 'Velocidad x' + vel; };
 $('azar').onclick = () => { const f = lados[1], r = o => Object.keys(o)[Math.random() * Object.keys(o).length | 0]; f.querySelector('[name=clase]').value = r(CLASES); f.querySelector('[name=tactica]').value = r(TACTICAS); if (!s) muestra(); info(f); };
 v.alCuadro = dt => {
   if (!s || s.fin) return; if (espera > 0) return void (espera -= dt);
   acum += dt * vel; while (!s.fin && acum >= CONFIG.dt / (s.lento > 0 ? 0.35 : 1)) { acum -= CONFIG.dt / (s.lento > 0 ? 0.35 : 1); avanzar(s); v.mostrar(foto(s)); }
-  botones(s, 0);
+  botones(s, 0); mando(foto(s), 0);
   if (s.fin) { const x = explicar(s); $('fin').hidden = false; $('fin').querySelector('h2').textContent = `Ganó ${s.g[s.fin.ganador].nombre}`; $('fin').querySelector('ul').innerHTML = ''; for (const l of x.lineas) { const li = document.createElement('li'); li.textContent = l; $('fin').querySelector('ul').append(li); } $('fin').querySelector('p').textContent = `Para ${s.g[1 - s.fin.ganador].nombre}: ${x.consejo}`; s = Object.assign(s, {}); }
 };
 muestra(); window.__lab = { get s() { return s; }, v };

@@ -19,16 +19,29 @@ _Nadie._
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
 - Los gladiadores pelean solos. El público inclina poco: hay un test que lo controla.
-- Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, inteligencia, aguante o técnica.
+- Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
+- La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
+- Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
 
 ## Por decidir
 
+- ¿Se puede morir también en la liga? Hoy no: solo en el Coliseo.
 - ¿Está bien que se pueda morir en el Coliseo? Hoy es entre 1% y 25%, según fama y votos.
 - Hora de las peleas: hoy 21:00 de Buenos Aires.
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Tácticas, maestría y habilidades a mano
+- Se sacó la inteligencia. Leer golpes y fintas ahora depende de la maestría propia y de la que se tiene en la clase del rival.
+- Tácticas en piedra, papel o tijera, y cada clase con una que la complica y otra que la favorece. El peso está en `VENTAJA`, en `comun/clases.js`.
+- La maestría sube mucho más peleando que entrenando (`REGLAS.oficio`). Se puede entrenar la de otra clase para aprender a enfrentarla.
+- Cada clase tiene un contraataque desde maestría 10 y golpes especiales después. Se tocan en vivo (botones o teclas 1 a 4) o los decide el gladiador. Si el dueño se desconecta, sigue solo.
+- La pantalla del ludus muestra a quién mandaría el próximo rival y qué táctica conviene.
+- Nadie recibe si un golpe es finta: `foto` no lo dice, porque a mano sería hacer trampa.
+- `npm run medir`: stats al máximo, tácticas, clases y a mano contra automático.
+- Las bases viejas se adaptan solas. `VERSION` pasó a 4.
 
 ### Mirar sin cuenta y compartir
 - Cada pelea tiene un enlace, `/pelea/ID`. Antes muestra la cuenta regresiva, durante la pelea en vivo y después la repetición. No pide cuenta.

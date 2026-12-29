@@ -52,5 +52,10 @@ label{display:block;font-size:15px;font-weight:600}
 .acciones button{position:relative;display:block;text-align:left;line-height:1.2;padding:10px 12px 13px;font:900 23px/1 var(--tit)}
 .acciones small{display:block;font:500 15px/1.25 Asap,sans-serif;margin-top:4px}
 .acciones i{position:absolute;inset:auto auto 0 0;height:5px;background:var(--amarillo)}
-@media(max-width:700px){.cruces{gap:4px}.cruces svg{width:18px;height:18px;padding:0}.acciones{grid-template-columns:1fr 1fr}.rincon{padding-inline:10px}.reloj{padding-inline:8px}}
+/* Mando: las habilidades del gladiador propio. Se enciende la que conviene ya */
+.mando{margin-bottom:16px}.quien{gap:0 0;margin-bottom:10px}.quien button+button{border-left:0}.quien p{margin-left:14px;font-size:15px}
+.habilidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.habilidades button{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;align-content:start;align-items:start;padding:12px 14px 16px;border-width:3px;touch-action:manipulation}.habilidades b{font:900 25px/1 var(--tit)}.habilidades kbd{font:700 14px/1 Asap,sans-serif;border:1.5px solid;padding:3px 6px}.habilidades small{grid-column:1/-1;font:500 15px/1.25 Asap,sans-serif}.habilidades i{position:absolute;inset:auto auto 0 0;height:6px;background:var(--amarillo)}
+.pelea .habilidades .ya{background:var(--amarillo);border-color:var(--amarillo);color:var(--tinta)}
+@media(max-width:700px){.habilidades{grid-template-columns:1fr 1fr}.habilidades kbd{display:none}.habilidades b{font-size:22px}.habilidades small{font-size:14px}.quien p{margin:8px 0 0}.cruces{gap:4px}.cruces svg{width:18px;height:18px;padding:0}.acciones{grid-template-columns:1fr 1fr}.rincon{padding-inline:10px}.reloj{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

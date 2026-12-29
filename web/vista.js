@@ -5,6 +5,7 @@ import { CONFIG, ZONAS, causaTexto } from '/comun/combate.js';
 import { Arena } from './arena3d.js';
 
 const golpeDe = (c, id) => (CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h => h.id === id)?.golpe)?.nombre ?? 'un golpe';
+const habDe = (c, id) => CLASES[c].habilidades.find(h => h.id === id);
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
@@ -50,11 +51,14 @@ export class Vista {
     const o = 1 - e.de, A = s.g[e.de].nombre, B = s.g[o].nombre, G = e.golpe && golpeDe(s.g[e.de].clase, e.golpe);
     switch (e.t) {
       case 'cruce': this.decir(`${A} va a buscarlo.`); break;
-      case 'prepara': if (e.pesado && !e.finta) this.flota(e.de, 'golpe pesado', 'r'); break;
+      case 'prepara': if (e.pesado) this.flota(e.de, 'golpe pesado', 'r'); break;
       case 'finta': this.flota(e.de, 'finta', 'o'); this.decir(`${B} se come la finta de ${A}.`); break;
       case 'finta-leida': this.flota(e.de, 'no le creyó'); break;
       case 'anticipa': this.cartel('¡Se la leyó!'); this.metal(1100, 0.5, 0.12); this.ola(0.9); this.decir(`${A} ya conocía ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo estaba esperando.`); break;
       case 'desarma': this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); this.decir(`${A} le saca el arma de lugar a ${B}.`); break;
+      case 'habilidad': { const h = habDe(s.g[e.de].clase, e.hab); this.flota(e.de, h.nombre, 'g'); if (h.activa.tipo === 'golpe') this.decir(`${A} usa ${h.nombre}.`); break; }
+      case 'contraataque': this.cartel(e.justo ? '¡Contraataque justo!' : '¡Contraataque!'); this.metal(1300, 0.7, 0.16); this.ola(1); this.decir(`${A} frena ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo devuelve.`); break;
+      case 'contra-falla': this.flota(e.de, 'se apuró', 'r'); this.decir(`${A} se apuró con el contraataque y quedó expuesto.`); break;
       case 'cambio': this.flota(e.de, 'ni se movió', 'g'); this.decir(`${A} aguanta el golpe y contesta con ${G}.`); break;
       case 'sacude': this.flota(o, 'lo sacude', 'r'); this.ruido(260, 0.25, 0.6); break;
       case 'dash': this.ruido(700, 0.12, 0.12); break;
@@ -84,6 +88,21 @@ export class Vista {
   metal(f, dura, v) { const g = this.sal(v, dura); if (g) for (const m of [1, 1.51, 2.33]) { const o = this.ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f * m * (0.95 + Math.random() * 0.1); o.connect(g); o.start(); o.stop(this.ac.currentTime + dura); } }
   ruido(f, dura, v) { const g = this.sal(v, dura); if (!g) return; const n = this.ac.createBufferSource(), l = this.ac.createBiquadFilter(); n.buffer = this.buf; l.type = 'lowpass'; l.frequency.value = f; n.connect(l).connect(g); n.start(0, Math.random()); n.stop(this.ac.currentTime + dura); }
   ola(v) { if (this.ac?.state !== 'running') return; const g = this.trib.gain, t = this.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.03 + v * 0.13, t, 0.1); g.setTargetAtTime(0.03, t + 0.6 + v, 0.7); }
+}
+
+// Mando del gladiador propio: quién decide y sus habilidades. alUsar(hab), alMando(aMano). También con las teclas 1 a 4.
+export function botonesHabilidad(caja, alUsar, alMando) {
+  let hecho = ''; caja.className = 'mando'; caja.innerHTML = '<div class="fila quien" role="group" aria-label="Quién decide las habilidades"><button data-m="0">Decide él</button><button data-m="1">Decido yo</button><p class="suave"></p></div><div class="habilidades"></div>';
+  const [quien, habs] = caja.children;
+  caja.onclick = e => { const b = e.target.closest('button'); if (!b) return; b.dataset.m ? alMando(b.dataset.m === '1') : alUsar(b.dataset.h); };
+  const tecla = e => { if (!caja.isConnected) return removeEventListener('keydown', tecla); if (caja.closest('[hidden]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const b = habs.children[e.key - 1]; if (b && !b.disabled) { e.preventDefault(); alUsar(b.dataset.h); } }; addEventListener('keydown', tecla);
+  return (s, bando) => {
+    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids; if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"><b>${h.nombre}</b><kbd>${i + 1}</kbd><small>${h.d}</small><i></i></button>`; }).join('') || '<p>Todavía no tiene habilidades para usar: la primera llega con maestría 10.</p>'; }
+    for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
+    const t = g.manual ? 'Las habilidades salen solo cuando las tocás.' : 'Usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
+    const viene = r.est === 'prepara' && (CLASES[r.clase].golpes[r.golpe] ?? habDe(r.clase, r.golpe)?.golpe)?.pesado, vendido = ['abierto', 'enredado', 'caido'].includes(r.est);
+    for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0; if (b.disabled !== no) b.disabled = no; b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
+  };
 }
 
 // Botones de la tribuna. alTocar(tipo) se encarga de mandar la acción.

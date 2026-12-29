@@ -216,7 +216,9 @@ export class Arena {
       if (q.t === 'roce') { this.g[1 - q.de].sacude = 0.6; this.soltar(b.x, 1.3, b.y, 5, '#ffe9bd', 2.6, 0.7); }
       if (q.t === 'bloqueo') { this.soltar(mx, 1.25, mz, q.pesado ? 16 : 9, '#ffe08a', 4.2, 0.8); if (q.pesado) this.golpeCam = 0.6; }
       if (q.t === 'parry') { this.soltar(mx, 1.5, mz, 22, '#fffbe0', 6.5, 0.8); this.aro(mx, 1.5, mz, '#ffffff', 1.5); this.golpeCam = 0.7; this.festejo = Math.max(this.festejo, 0.9); }
-      if (q.t === 'anticipa' || q.t === 'desarma') { this.soltar(mx, 1.5, mz, 24, '#fffbe0', 7, 0.9); this.golpeCam = 0.8; this.festejo = 1.3; }
+      if (q.t === 'habilidad') this.aro(a.x, 1.3, a.y, '#ffffff', 1.4);
+      if (q.t === 'contraataque' && q.justo) this.golpeCam = 1.2;
+      if (q.t === 'anticipa' || q.t === 'desarma' || q.t === 'contraataque') { this.soltar(mx, 1.5, mz, 24, '#fffbe0', 7, 0.9); this.golpeCam = 0.8; this.festejo = 1.3; }
       if (q.t === 'sacude') { this.g[1 - q.de].sacude = 1; this.golpeCam = 0.9; }
       if (q.t === 'abre') this.aro(b.x, 1.2, b.y, '#ffc94d', 1.7);
       if (q.t === 'armadura') { this.soltar(b.x, 1.4, b.y, 20, '#ffd76b', 5, 1); this.golpeCam = 1; }

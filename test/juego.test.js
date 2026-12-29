@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
-import { entrenarUnDia } from '../servidor/reglas.js';
+import { entrenarUnDia, aprenderPeleando } from '../servidor/reglas.js';
 import { simular, avanzar } from '../comun/combate.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,9 +36,25 @@ test('entran más jugadores que lugares', () => {
 });
 
 test('entrenar sube la stat elegida, y con entrenador sube más', () => {
-  const g = () => ({ clase: 'thraex', fuerza: 40, agilidad: 40, inteligencia: 40, resistencia: 40, maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
+  const g = () => ({ clase: 'thraex', fuerza: 40, agilidad: 40, resistencia: 40, maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
   for (let i = 0; i < 7; i++) { entrenarUnDia(a, [], true); entrenarUnDia(b, [{ area: 'agilidad', nivel: 3 }], true); }
   assert.ok(a.agilidad > 43 && b.agilidad > a.agilidad + 2); assert.equal(a.fuerza, 40);
+});
+
+test('la maestría sube más peleando que entrenando, más en el Coliseo, y también enseña la clase rival', () => {
+  const g = () => ({ clase: 'thraex', maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'maestria' }), a = g(), b = g(), c = g(), d = { ...g(), entrena: 'maestria:murmillo' };
+  entrenarUnDia(a, [], true); aprenderPeleando(b, 'liga', false, 'murmillo'); aprenderPeleando(c, 'coliseo', false, 'murmillo'); entrenarUnDia(d, [], true);
+  assert.ok(a.maestrias.thraex > 20 && b.maestrias.thraex - 20 > (a.maestrias.thraex - 20) * 3 && c.maestrias.thraex > b.maestrias.thraex + 1); assert.ok(b.maestrias.murmillo > 5); assert.ok(d.maestrias.murmillo > 5 && d.maestrias.thraex === 20);
+});
+
+test('solo el dueño maneja a su gladiador, y la repetición guarda lo que hizo', () => {
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'murmillo'), ajeno = m.j.registrar('Los Mirones', 'x', 'thraex'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1;
+  assert.equal(m.j.estado(a).rival.clase in { ...Object.fromEntries(['murmillo', 'secutor', 'retiarius', 'thraex', 'hoplomachus', 'dimachaerus', 'provocator', 'scissor'].map(k => [k, 1])) }, true);
+  for (const x of m.j.estado(a).gladiadores) m.j.hacer('UPDATE gladiadores SET maestrias = ? WHERE id = ?', JSON.stringify({ [x.clase]: 30 }), x.id);
+  m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea';
+  assert.throws(() => m.j.acciones.manual(ajeno, { id: p.id, valor: true }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(ajeno, { id: p.id, hab: 'contra' }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'constructor' }), /No tiene/);
+  m.j.acciones.manual(a, { id: p.id, valor: true }); for (let i = 0; i < 20; i++) avanzar(v.s); m.j.acciones.habilidad(a, { id: p.id, hab: 'contra' }); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'contra' }), /no está lista/);
+  assert.deepEqual(JSON.parse(m.j.uno('SELECT acciones FROM peleas WHERE id = ?', p.id).acciones), [{ tick: 0, bando: lado, tipo: 'manual', valor: true }, { tick: 20, bando: lado, tipo: 'habilidad', hab: 'contra' }]); m.j.cerrar();
 });
 
 test('contratar cobra, y nadie toca gladiadores ajenos', () => {
