@@ -8,7 +8,7 @@ import { CLASES } from '../comun/clases.js';
 import { ErrorJuego } from './juego.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), derivar = promisify(scrypt), DIAS = 30;
-const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp' }, sha = t => createHash('sha256').update(t).digest('hex');
+const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp', jpg: 'image/jpeg' }, sha = t => createHash('sha256').update(t).digest('hex');
 const mal = (t, c = 400) => Object.assign(new ErrorJuego(t), { codigo: c });
 
 async function cifrar(clave) { const sal = randomBytes(16); return `${sal.toString('hex')}:${(await derivar(clave, sal, 32)).toString('hex')}`; }
@@ -38,6 +38,16 @@ export function crearServidor(juego, { https = false } = {}) {
       } else { const l = juego.uno('SELECT id, clave FROM ludus WHERE nombre = ?', nom); if (clave.length > 200 || !await coincide(clave, l?.clave)) throw mal('Nombre o clave incorrectos.', 401); abrir(res, l.id); }
       return json(res, { ok: true });
     }
+    if (!POST) { // mirar es libre: no hace falta cuenta
+      if (ruta === 'cartelera') return json(res, juego.cartelera());
+      const m = /^(envivo|repeticion|pelea)\/(\d{1,12})$/.exec(ruta), id = +m?.[2];
+      if (m?.[1] === 'pelea') return json(res, juego.peleaPublica(id));
+      if (m?.[1] === 'repeticion') return json(res, juego.repeticion(id));
+      if (m) {
+        if (!juego.vivas.has(id)) throw mal('Esa pelea no está en vivo.', 404); if (juego.lleno(id)) throw mal('La tribuna está llena.', 503);
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); return juego.mirar(id, res);
+      }
+    }
     const yo = quien(req); if (!yo) throw mal('Entrá a tu ludus.', 401);
     if (POST) {
       const o = await cuerpo(req);
@@ -46,18 +56,25 @@ export function crearServidor(juego, { https = false } = {}) {
       juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ruta === 'publico' || ruta === 'voto' ? { ok: true } : juego.estado(yo));
     }
     if (ruta === 'estado') return json(res, juego.estado(yo));
-    const m = /^(envivo|repeticion)\/(\d+)$/.exec(ruta); if (!m) throw mal('No existe.', 404);
-    if (m[1] === 'repeticion') return json(res, juego.repeticion(+m[2]));
-    if (!juego.vivas.has(+m[2])) throw mal('Esa pelea no está en vivo.', 404);
-    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); juego.mirar(+m[2], res);
+    throw mal('No existe.', 404);
+  }
+  // Vista previa del enlace en WhatsApp y redes. Nunca dice quién ganó.
+  const html = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  async function paginaPelea(req, res, id) {
+    let titulo = 'Pelea de gladiadores'; try { titulo = juego.peleaPublica(id).pelea.ludus.join(' contra '); } catch (e) { if (!(e instanceof ErrorJuego)) throw e; }
+    const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '') ? `http${https ? 's' : ''}://${req.headers.host}` : '';
+    const meta = Object.entries({ title: titulo, description: 'Mirá la pelea sin cuenta. Dura menos de dos minutos.', type: 'website', image: host + '/web/tapa.jpg', url: `${host}/pelea/${id}` }).map(([k, v]) => `<meta property="og:${k}" content="${html(v)}">`).join('') + '<meta name="twitter:card" content="summary_large_image">';
+    const d = (await readFile(RAIZ + 'web/index.html', 'utf8')).replace(/<title>.*?<\/title>/, () => `<title>${html(titulo)}</title>${meta}`);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(d);
   }
 
   return http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     try {
       const ruta = new URL(req.url, 'http://x').pathname; if (ruta.startsWith('/api/')) return await api(req, res, ruta.slice(5));
-      const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
-      const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); const ext = f.split('.').pop(); res.writeHead(200, { 'content-type': TIPOS[ext] + (ext === 'webp' ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || ext === 'webp' ? 'max-age=86400' : 'no-cache' }); res.end(d);
+      const pelea = /^\/pelea\/(\d{1,12})$/.exec(ruta); if (pelea) return await paginaPelea(req, res, +pelea[1]);
+      const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp|jpg)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
+      const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); const ext = f.split('.').pop(); res.writeHead(200, { 'content-type': TIPOS[ext] + (['webp', 'jpg'].includes(ext) ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || ['webp', 'jpg'].includes(ext) ? 'max-age=86400' : 'no-cache' }); res.end(d);
     } catch (e) { if (!(e instanceof ErrorJuego)) console.error(e); if (res.headersSent) return res.end(); json(res, { error: e instanceof ErrorJuego ? e.message : 'Algo falló en el servidor.' }, e.codigo ?? (e instanceof ErrorJuego ? 400 : 500)); }
   });
 }

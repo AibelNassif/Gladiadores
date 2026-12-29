@@ -218,6 +218,15 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       tabla: tabla(sem, l.division), divisiones: divisiones().length, liga: todos("SELECT * FROM peleas WHERE tipo = 'liga' AND semana = ? AND division = ? ORDER BY inicio, id", sem, l.division).map(verPelea),
       coliseo: todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND semana >= ? ORDER BY inicio, id", sumarDias(sem, -7)).map(verPelea), novedades: todos('SELECT fecha, texto, monto FROM novedades WHERE ludus_id = ? ORDER BY id DESC LIMIT 15', yo) };
   }
+  // Lo que se ve sin cuenta. No lleva ganador: el enlace se comparte y no tiene que arruinar el final.
+  const breve = p => { const { id, tipo, fecha, inicio, estado, ludus, glad, repetible } = verPelea(p); return { id, tipo, fecha, inicio, estado, ludus, glad, repetible }; };
+  const horaServidor = () => ({ ahora: ahora(), hoy: hoy(), zona });
+  const peleaPublica = id => ({ ...horaServidor(), pelea: breve(uno('SELECT * FROM peleas WHERE id = ?', id) ?? falla('Esa pelea no existe.')) });
+  function cartelera() {
+    const ps = (e, orden, n) => todos(`SELECT * FROM peleas WHERE estado = ? ORDER BY ${orden} LIMIT ${n}`, e).map(breve);
+    return { ...horaServidor(), vivo: ps('envivo', 'inicio, id', 6), sigue: ps('pendiente', 'inicio, id', 1)[0] ?? null, ultimas: ps('terminada', 'inicio DESC, id DESC', 24).filter(p => p.repetible).slice(0, 12) };
+  }
+  const MIRONES = 500; // por pelea: cada uno recibe 20 fotos por segundo
   function mirar(id, res) {
     const v = vivas.get(id); if (!v) return false;
     v.clientes.add(res); res.on('close', () => v.clientes.delete(res));
@@ -225,5 +234,5 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   }
   function repeticion(id) { const p = uno("SELECT * FROM peleas WHERE id = ? AND estado = 'terminada'", id); if (!p || p.version !== VERSION || !p.semilla) falla('No hay repetición de esa pelea.'); return { a: JSON.parse(p.ficha_a), b: JSON.parse(p.ficha_b), semilla: p.semilla, acciones: JSON.parse(p.acciones), pelea: verPelea(p) }; }
 
-  return { db, uno, todos, hacer, iniciar, latido, registrar, acciones, tx, estado, mirar, repeticion, vivas, tabla, hoy, cerrar() { for (const v of vivas.values()) { clearTimeout(v.timer); for (const c of v.clientes) c.end(); } vivas.clear(); db.close(); } };
+  return { db, uno, todos, hacer, iniciar, latido, registrar, acciones, tx, estado, mirar, lleno: id => vivas.get(id)?.clientes.size >= MIRONES, repeticion, peleaPublica, cartelera, vivas, tabla, hoy, cerrar() { for (const v of vivas.values()) { clearTimeout(v.timer); for (const c of v.clientes) c.end(); } vivas.clear(); db.close(); } };
 }

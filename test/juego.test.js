@@ -77,3 +77,16 @@ test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
   const t = m.t, j = crearJuego({ ahora: () => t, ...o }); j.iniciar(); const r = j.repeticion(p.id); assert.deepEqual(r.acciones, [{ tick: 50, bando: lado, tipo: 'silla' }]);
   assert.equal(simular(r.a, r.b, r.semilla, r.acciones).fin.ganador, r.pelea.ganador); j.cerrar(); rmSync(dir, { recursive: true });
 });
+
+test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta el final', { timeout: 30000 }, async cx => {
+  const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 30 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`, ver = async r => { const x = await fetch(U + r); return [x.status, await x.json()]; };
+  const yo = m.j.registrar("L'Escuela", 'x', 'thraex'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
+  let [, o] = await ver('/api/pelea/' + p.id); assert.equal(o.pelea.estado, 'pendiente'); assert.deepEqual(o.pelea.glad, [null, null]); assert.equal((await ver('/api/repeticion/' + p.id))[0], 400); assert.equal((await ver('/api/envivo/' + p.id))[0], 404);
+  const pag = await (await fetch(U + '/pelea/' + p.id)).text(); assert.match(pag, /og:title" content="[^"]*L&#39;Escuela/); assert.match(pag, /og:image" content="http:\/\/localhost:\d+\/web\/tapa\.jpg"/); assert.equal((await fetch(U + '/web/tapa.jpg')).headers.get('content-type'), 'image/jpeg');
+  assert.equal((await ver('/api/pelea/999999'))[0], 400); assert.equal((await ver('/api/estado'))[0], 401);
+  m.t = p.inicio + 100; m.j.latido(); const vivo = await fetch(U + '/api/envivo/' + p.id), [, c] = await ver('/api/cartelera'); assert.equal(vivo.status, 200); assert.ok(c.vivo.some(x => x.id === p.id));
+  const sinCuenta = await fetch(U + '/api/publico', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, tipo: 'alentar', bando: 0 }) }); assert.equal(sinCuenta.status, 401, 'para actuar hace falta cuenta');
+  const t = await vivo.text(); assert.ok(!t.includes('semilla')); assert.match(t, /"k":"fin"/);
+  [, o] = await ver('/api/pelea/' + p.id); assert.ok(o.pelea.repetible); for (const x of [o, (await ver('/api/cartelera'))[1]]) assert.ok(!/ganador|resumen|semilla/.test(JSON.stringify(x)), 'sin adelantar el final');
+  assert.equal((await ver('/api/repeticion/' + p.id))[0], 200);
+});

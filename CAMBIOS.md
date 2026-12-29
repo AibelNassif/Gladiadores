@@ -30,6 +30,14 @@ _Nadie._
 
 ## Hecho
 
+### Mirar sin cuenta y compartir
+- Cada pelea tiene un enlace, `/pelea/ID`. Antes muestra la cuenta regresiva, durante la pelea en vivo y después la repetición. No pide cuenta.
+- Para alentar, abuchear, votar o tirar sillas sigue haciendo falta un ludus.
+- La vista previa del enlace nunca dice quién ganó. La imagen es `web/tapa.jpg` (se regenera con `herramientas/tapa.cjs`).
+- La entrada ofrece mirar una pelea antes de registrarse, y al terminar una se ofrece otra.
+- Tope de 500 espectadores por pelea (`MIRONES`, en `servidor/juego.js`).
+- **Ojo:** lo que devuelven `/api/pelea` y `/api/cartelera` lo ve cualquiera. No agregar ahí ganador, resumen ni semilla: hay un test que lo controla.
+
 ### Peleas más cortas y únicas
 - Pedido: que no sean siempre tres heridas, tres parries y cuatro esquives, y que haya varias formas de pelear.
 - Duración típica: de unos 43 a unos 25 segundos. Máximo: de 100 a 70. Casi la mitad de ataques.
