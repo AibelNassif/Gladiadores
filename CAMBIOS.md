@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Dirección de arte nueva**, desde cero. Los tres estilos en 2D se descartaron. A prueba: 3D a 45°, arena circular y cada clase como una bestia. Suma esquivar a mano hacia un costado. No tocar mientras tanto `comun/`, `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`.
+- **Dirección de arte nueva**, desde cero. Los tres estilos en 2D se descartaron. A prueba: 3D a 45°, arena circular y seis clases en lugar de las ocho (pulpo, cangrejo, tatú, toro, halcón, avispa). Suma esquivar a mano hacia un costado. No tocar mientras tanto `comun/`, `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`.
 
 ## Decidido
 
@@ -24,6 +24,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
 - Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días.
 - La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
+- Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
 
 ## Por decidir
 
