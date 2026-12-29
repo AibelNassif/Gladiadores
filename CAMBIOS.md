@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada.
+- **Estados y cuadritos de ayuda:** toca `comun/`, `web/` y los tests. Mejor no tocarlos hasta que esta línea desaparezca.
 
 ## Decidido
 
