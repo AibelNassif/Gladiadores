@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-_Nadie._
+- **Dirección de arte nueva**, desde cero: lugar, gladiadores y animación. Se elige entre tres estilos dibujados (pared de Pompeya, títeres sicilianos, historieta en tinta). No tocar mientras tanto `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`. Las mecánicas esperan.
 
 ## Decidido
 
