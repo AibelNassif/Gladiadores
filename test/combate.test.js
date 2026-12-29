@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASES, TACTICAS, ESTILOS, habilidadesDe } from '../comun/clases.js';
+import { CLASES, TACTICAS, ESTILOS, habilidadesDe, AMBIENTES } from '../comun/clases.js';
 import { CONFIG, crearCombate, avanzar, accionPublico, accionJugador, aplicar, simular, explicar, foto } from '../comun/combate.js';
 
 const C = Object.keys(CLASES), TA = Object.keys(TACTICAS);
@@ -9,12 +9,12 @@ const muchas = (n, a, b) => Array.from({ length: n }, (_, i) => simular(a(i), b(
 
 test('misma semilla y mismas acciones dan la misma pelea', () => {
   const ac = [{ tick: 80, bando: 0, tipo: 'silla' }, { tick: 120, bando: 1, tipo: 'consejo' }, { tick: 300, bando: 0, tipo: 'alentar' }];
-  const a = simular(g('retiarius'), g('murmillo'), 42, ac), b = simular(g('retiarius'), g('murmillo'), 42, ac);
+  const a = simular(g('pulpo'), g('tatu'), 42, ac), b = simular(g('pulpo'), g('tatu'), 42, ac);
   assert.deepEqual(foto(a), foto(b)); assert.deepEqual(a.historia, b.historia);
 });
 
 test('las peleas duran lo previsto y se definen con pocos golpes', () => {
-  const p = muchas(640, i => g(C[i % 8], { tactica: TA[i % 3] }), i => g(C[(i >> 3) % 8], { tactica: TA[(i >> 2) % 3] }));
+  const p = muchas(640, i => g(C[i % C.length], { tactica: TA[i % 3] }), i => g(C[(i >> 3) % C.length], { tactica: TA[(i >> 2) % 3] }));
   for (const s of p) {
     assert.ok(s.real <= CONFIG.segundosMax + 0.2, `duró ${s.real}`); assert.ok(s.historia.length <= s.g[0].aguante + s.g[1].aguante - 1);
     assert.ok(explicar(s).lineas.length > 0);
@@ -37,7 +37,7 @@ test('ninguna clase domina', () => {
 
 test('cada stat ayuda', () => {
   for (const k of ['fuerza', 'agilidad', 'resistencia', 'maestria']) {
-    let gana = 0; const N = 640; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % 8], { [k]: 75 }), y = g(C[(i >> 4) % 8]); if (simular(l ? y : x, l ? x : y, i * 31337).fin.ganador === l) gana++; }
+    let gana = 0; const N = 640; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { [k]: 75 }), y = g(C[(i >> 4) % C.length]); if (simular(l ? y : x, l ? x : y, i * 31337).fin.ganador === l) gana++; }
     assert.ok(gana / N > 0.53, `${k}: ${gana / N}`);
   }
 });
@@ -45,12 +45,12 @@ test('cada stat ayuda', () => {
 test('el público inclina poco y no puede pasarse del tope', () => {
   let gana = 0; const N = 800;
   for (let i = 0; i < N; i++) {
-    const s = crearCombate(g(C[i % 8]), g(C[(i >> 3) % 8]), i * 65537), lado = i & 1;
+    const s = crearCombate(g(C[i % C.length]), g(C[(i >> 3) % C.length]), i * 65537), lado = i & 1;
     while (!s.fin) { for (const a of Object.keys(CONFIG.acciones)) accionPublico(s, lado, a); avanzar(s); }
     assert.ok(s.g[lado].publico >= 0); if (s.fin.ganador === lado) gana++;
   }
   assert.ok(gana / N < 0.59, `con la tribuna a pleno gana ${gana / N}`);
-  assert.equal(accionPublico(crearCombate(g('thraex'), g('thraex'), 1), 0, 'constructor').ok, false);
+  assert.equal(accionPublico(crearCombate(g('halcon'), g('halcon'), 1), 0, 'constructor').ok, false);
 });
 
 // La misma suma de stats repartida distinto tiene que dar peleas distintas, y todas tienen que poder ganar.
@@ -59,7 +59,7 @@ test('cada estilo pelea a su manera y ninguno manda', () => {
   for (const e of E) {
     const x = q[e] = { parries: 0, esquives: 0, gana: 0, heridas: 0, jugada: 0 }, N = 480;
     for (let i = 0; i < N; i++) {
-      const s = crearCombate(g(C[i % 8], { tactica: TA[i % 3], ...con(e) }), g(C[(i >> 3) % 8], { tactica: TA[(i >> 2) % 3], ...con(E[i % 4]) }), i * 7919 + 5); assert.equal(s.g[0].estilo, e);
+      const s = crearCombate(g(C[i % C.length], { tactica: TA[i % 3], ...con(e) }), g(C[(i >> 3) % C.length], { tactica: TA[(i >> 2) % 3], ...con(E[i % 4]) }), i * 7919 + 5); assert.equal(s.g[0].estilo, e);
       while (!s.fin) for (const v of avanzar(s)) if (v.de === 0 && v.t === { demoledor: 'sacude', veloz: 'dash', roca: 'cambio', tecnico: 'desarma' }[e]) x.jugada++;
       x.parries += s.g[0].datos.parries; x.esquives += s.g[0].datos.esquives; if (!s.fin.ganador) { x.gana++; x.heridas += s.historia.filter(h => h.de === 0).length; }
     }
@@ -69,18 +69,18 @@ test('cada estilo pelea a su manera y ninguno manda', () => {
 });
 
 test('sin agilidad ni maestría no hay esquives ni parry; la resistencia da aguante y la fuerza, daño', () => {
-  const cuenta = o => muchas(240, i => g(C[i % 8], o), i => g(C[(i >> 3) % 8])).reduce((n, s) => n + s.g[0].datos.parries + s.g[0].datos.esquives, 0) / 240;
+  const cuenta = o => muchas(240, i => g(C[i % C.length], o), i => g(C[(i >> 3) % C.length])).reduce((n, s) => n + s.g[0].datos.parries + s.g[0].datos.esquives, 0) / 240;
   assert.ok(cuenta({ agilidad: 20, maestria: 20 }) < cuenta({ agilidad: 70, maestria: 70 }) / 4);
-  const ag = (c, r) => crearCombate(g(c, { resistencia: r }), g('thraex'), 1).g[0].aguante; assert.deepEqual([ag('retiarius', 20), ag('thraex', 50), ag('murmillo', 90)], [2, 3, 6]);
-  const fuerte = f => { const h = muchas(240, i => g(C[i % 8], { fuerza: f }), i => g(C[(i >> 3) % 8])).flatMap(s => s.historia.filter(x => x.de === 0)); return h.filter(x => x.grave).length / h.length; };
+  const ag = (c, r) => crearCombate(g(c, { resistencia: r }), g('halcon'), 1).g[0].aguante; assert.deepEqual([ag('pulpo', 20), ag('halcon', 50), ag('tatu', 90)], [2, 3, 6]);
+  const fuerte = f => { const h = muchas(240, i => g(C[i % C.length], { fuerza: f }), i => g(C[(i >> 3) % C.length])).flatMap(s => s.historia.filter(x => x.de === 0)); return h.filter(x => x.grave).length / h.length; };
   assert.ok(fuerte(80) > fuerte(20) * 3);
 });
 
 test('las tácticas son piedra, papel o tijera, y cada clase tiene una que la complica', () => {
-  const N = 900, gana = (a, b) => { let n = 0; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % 8], { tactica: a }), y = g(C[(i >> 4) % 8], { tactica: b }); n += simular(l ? y : x, l ? x : y, i * 7919 + 3).fin.ganador === l; } return n / N; };
+  const N = 900, gana = (a, b) => { let n = 0; for (let i = 0; i < N; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { tactica: a }), y = g(C[(i >> 4) % C.length], { tactica: b }); n += simular(l ? y : x, l ? x : y, i * 7919 + 3).fin.ganador === l; } return n / N; };
   for (const a of TA) { const w = gana(a, TACTICAS[a].vence); assert.ok(w > 0.53 && w < 0.74, `${a}: ${w}`); assert.equal(TACTICAS[TACTICAS[TACTICAS[a].vence].vence].vence, a); }
   for (const c of C) {
-    const contra = t => { let n = 0; const M = 630; for (let i = 0; i < M; i++) { const l = i & 1, x = g(C[(i >> 1) % 8], { tactica: t }), y = g(c, { tactica: TA[i % 3] }); n += simular(l ? y : x, l ? x : y, i * 104729 + 7).fin.ganador === l; } return n / M; };
+    const contra = t => { let n = 0; const M = 630; for (let i = 0; i < M; i++) { const l = i & 1, x = g(C[(i >> 1) % C.length], { tactica: t }), y = g(c, { tactica: TA[i % 3] }); n += simular(l ? y : x, l ? x : y, i * 104729 + 7).fin.ganador === l; } return n / M; };
     const bien = contra(CLASES[c].conviene), mal = contra(CLASES[c].evitar); assert.ok(bien > mal + 0.06, `${c}: conviene ${bien}, evitar ${mal}`);
   }
 });
@@ -88,23 +88,47 @@ test('las tácticas son piedra, papel o tijera, y cada clase tiene una que la co
 test('contraataque: frena y devuelve; apurado deja expuesto; y lo hecho a mano se repite igual', () => {
   let frena = 0, falla = 0;
   for (let i = 0; i < 300; i++) {
-    const a = g(C[i % 8]), b = g('murmillo', { fuerza: 60 }), s = crearCombate(a, b, i * 31), ac = []; const hace = o => { const x = { tick: s.tick, bando: 0, ...o }; if (aplicar(s, x).ok) ac.push(x); }; hace({ tipo: 'manual', valor: true });
+    const a = g(C[i % C.length]), b = g('tatu', { fuerza: 60 }), s = crearCombate(a, b, i * 31), ac = []; const hace = o => { const x = { tick: s.tick, bando: 0, ...o }; if (aplicar(s, x).ok) ac.push(x); }; hace({ tipo: 'manual', valor: true });
     while (!s.fin) { const r = s.g[1]; if (i % 2 ? s.tick % 90 === 50 : r.est === 'prepara' && r.te < 0.3) hace({ tipo: 'habilidad', hab: 'contra' }); if (i % 3 === 0 && s.tick % 70 === 0) for (const k in s.g[0].activas) hace({ tipo: 'habilidad', hab: k }); for (const e of avanzar(s)) if (e.de === 0) { frena += e.t === 'contraataque' && !(i % 2); falla += e.t === 'contra-falla' && i % 2; } }
     if (i < 40) assert.deepEqual(foto(simular(a, b, i * 31, ac)), foto(s));
   }
   assert.ok(frena > 100, `frenó ${frena}`); assert.ok(falla > 60, `falló ${falla}`);
-  assert.equal(accionJugador(crearCombate(g('thraex', { maestria: 5 }), g('thraex'), 1), 0, { tipo: 'habilidad', hab: 'contra' }).motivo, 'no-tiene');
+  assert.equal(accionJugador(crearCombate(g('halcon', { maestria: 5 }), g('halcon'), 1), 0, { tipo: 'habilidad', hab: 'contra' }).motivo, 'no-tiene');
 });
 
 test('conocer la clase rival ayuda, sin decidir la pelea', () => {
-  let n = 0; const N = 1000; for (let i = 0; i < N; i++) { const l = i & 1, c = C[(i >> 4) % 8], x = g(C[(i >> 1) % 8], { maestrias: { [c]: 80 } }), y = g(c); n += simular(l ? y : x, l ? x : y, i * 7919).fin.ganador === l; }
+  let n = 0; const N = 1000; for (let i = 0; i < N; i++) { const l = i & 1, c = C[(i >> 4) % C.length], x = g(C[(i >> 1) % C.length], { maestrias: { [c]: 80 } }), y = g(c); n += simular(l ? y : x, l ? x : y, i * 7919).fin.ganador === l; }
   assert.ok(n / N > 0.53 && n / N < 0.7, `gana ${n / N}`);
 });
 
-test('la foto no delata las fintas', () => { const s = crearCombate(g('thraex'), g('thraex'), 5); while (!s.fin) { avanzar(s); assert.ok(!JSON.stringify(foto(s)).includes('"finta":')); } });
+test('la foto no delata las fintas', () => { const s = crearCombate(g('halcon'), g('halcon'), 5); while (!s.fin) { avanzar(s); assert.ok(!JSON.stringify(foto(s)).includes('"finta":')); } });
 
 test('la maestría destraba habilidades', () => {
-  assert.deepEqual([0, 10, 25, 50, 75].map(n => habilidadesDe('retiarius', n).length), [1, 2, 3, 4, 5]); for (const c of C) assert.ok(habilidadesDe(c, 10).some(h => h.activa) && habilidadesDe(c, 75).length >= 4);
-  assert.ok(!crearCombate(g('retiarius', { maestria: 10 }), g('murmillo'), 1).g[0].golpes.gancho);
-  assert.ok(crearCombate(g('retiarius', { maestria: 30 }), g('murmillo'), 1).g[0].golpes.gancho);
+  assert.deepEqual([0, 10, 25, 50, 75].map(n => habilidadesDe('pulpo', n).length), [1, 2, 3, 4, 5]); for (const c of C) assert.ok(habilidadesDe(c, 10).some(h => h.activa) && habilidadesDe(c, 75).length >= 4);
+  assert.ok(!crearCombate(g('pulpo', { maestria: 10 }), g('tatu'), 1).g[0].golpes.ventosa);
+  assert.ok(crearCombate(g('pulpo', { maestria: 30 }), g('tatu'), 1).g[0].golpes.ventosa);
+});
+
+test('cada ambiente le gana al que le toca, sin decidir la pelea', () => {
+  for (const [a, x] of Object.entries(AMBIENTES)) {
+    const de = q => C.filter(c => CLASES[c].ambiente === q); assert.equal(de(a).length, 2); assert.equal(AMBIENTES[AMBIENTES[x.vence].vence].vence, a);
+    let n = 0; const N = 720; for (let i = 0; i < N; i++) { const l = i & 1, m = g(de(a)[(i >> 1) % 2], { tactica: TA[(i >> 3) % 3] }), o = g(de(x.vence)[(i >> 2) % 2], { tactica: TA[(i / 24 | 0) % 3] }); n += simular(l ? o : m, l ? m : o, i * 7919 + 11).fin.ganador === l; }
+    assert.ok(n / N > 0.52 && n / N < 0.68, `${a} contra ${x.vence}: ${n / N}`);
+  }
+});
+
+test('manejar a mano da una ventaja chica: el que manda es el mánager', () => {
+  // Esquiva o contraataca a tiempo seis de cada diez golpes, y pega cuando el rival queda vendido.
+  let w = 0, esq = 0; const N = 900;
+  for (let i = 0; i < N; i++) {
+    const l = i & 1, o = { fuerza: 45, agilidad: 45, resistencia: 45, maestria: 45 }, x = g(C[(i >> 1) % C.length], { ...o, tactica: TA[i % 3] }), y = g(C[(i / 12 | 0) % C.length], { ...o, tactica: TA[(i / 3 | 0) % 3] }), s = crearCombate(l ? y : x, l ? x : y, i * 7919 + 3); let q = i * 31 % 97, visto = 0; accionJugador(s, l, { tipo: 'manual', valor: true });
+    while (!s.fin) {
+      const el = s.g[1 - l], n = el.datos.ataques + el.datos.fintas, hab = h => accionJugador(s, l, { tipo: 'habilidad', hab: h }).ok; q = (q * 57 + 13) % 1009;
+      if (el.est === 'prepara' && el.te < 0.26 && el.te > 0.05 && visto !== n) { visto = n; if (q % 10 < 6 && !(el.golpes[el.golpe].pesado && hab('contra'))) esq += accionJugador(s, l, { tipo: 'esquivar', valor: q & 1 ? 1 : -1 }).ok; }
+      if (['abierto', 'enredado'].includes(el.est) || s.fase === 'cruce' && q % 40 === 0) for (const k in s.g[l].activas) if (k !== 'contra') hab(k);
+      avanzar(s);
+    }
+    w += s.fin.ganador === l;
+  }
+  assert.ok(w / N > 0.5 && w / N < 0.67, `a mano gana ${w / N}`); assert.ok(esq > N, `esquivó ${esq}`);
 });

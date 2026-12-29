@@ -4,6 +4,7 @@ import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
 import { entrenarUnDia, aprenderPeleando } from '../servidor/reglas.js';
 import { simular, avanzar } from '../comun/combate.js';
+import { CLASES } from '../comun/clases.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -12,7 +13,7 @@ const mundo = (o = {}) => { const m = { t: LUN }; m.j = crearJuego({ ahora: () =
 const pasar = (m, dias) => { for (let i = 0; i < dias; i++) { m.t += DIA; m.j.latido(); } };
 
 test('una semana completa: liga, Coliseo y semana nueva', () => {
-  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'retiarius'), b = m.j.registrar('Los Osos', 'x', 'murmillo');
+  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'pulpo'), b = m.j.registrar('Los Osos', 'x', 'tatu');
   assert.equal(m.j.estado(a).liga.length, 15); assert.equal(m.j.estado(a).gladiadores.length, 3);
   assert.ok(new Set(m.j.estado(a).liga.map(p => p.inicio)).size === 15, 'las peleas de la división no se pisan');
   assert.equal(new Date(m.j.estado(a).liga[0].inicio).toISOString(), '2027-01-05T00:00:00.000Z');
@@ -31,25 +32,25 @@ test('si el servidor estuvo apagado, se pone al día', () => {
 });
 
 test('entran más jugadores que lugares', () => {
-  const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'thraex');
+  const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'halcon');
   assert.equal(m.j.uno('SELECT MAX(division) d FROM ludus').d, 3); pasar(m, 8); m.j.cerrar();
 });
 
 test('entrenar sube la stat elegida, y con entrenador sube más', () => {
-  const g = () => ({ clase: 'thraex', fuerza: 40, agilidad: 40, resistencia: 40, maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
+  const g = () => ({ clase: 'halcon', fuerza: 40, agilidad: 40, resistencia: 40, maestrias: { halcon: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
   for (let i = 0; i < 7; i++) { entrenarUnDia(a, [], true); entrenarUnDia(b, [{ area: 'agilidad', nivel: 3 }], true); }
   assert.ok(a.agilidad > 43 && b.agilidad > a.agilidad + 2); assert.equal(a.fuerza, 40);
 });
 
 test('la maestría sube más peleando que entrenando, más en el Coliseo, y también enseña la clase rival', () => {
-  const g = () => ({ clase: 'thraex', maestrias: { thraex: 20 }, energia: 100, moral: 50, entrena: 'maestria' }), a = g(), b = g(), c = g(), d = { ...g(), entrena: 'maestria:murmillo' };
-  entrenarUnDia(a, [], true); aprenderPeleando(b, 'liga', false, 'murmillo'); aprenderPeleando(c, 'coliseo', false, 'murmillo'); entrenarUnDia(d, [], true);
-  assert.ok(a.maestrias.thraex > 20 && b.maestrias.thraex - 20 > (a.maestrias.thraex - 20) * 3 && c.maestrias.thraex > b.maestrias.thraex + 1); assert.ok(b.maestrias.murmillo > 5); assert.ok(d.maestrias.murmillo > 5 && d.maestrias.thraex === 20);
+  const g = () => ({ clase: 'halcon', maestrias: { halcon: 20 }, energia: 100, moral: 50, entrena: 'maestria' }), a = g(), b = g(), c = g(), d = { ...g(), entrena: 'maestria:tatu' };
+  entrenarUnDia(a, [], true); aprenderPeleando(b, 'liga', false, 'tatu'); aprenderPeleando(c, 'coliseo', false, 'tatu'); entrenarUnDia(d, [], true);
+  assert.ok(a.maestrias.halcon > 20 && b.maestrias.halcon - 20 > (a.maestrias.halcon - 20) * 3 && c.maestrias.halcon > b.maestrias.halcon + 1); assert.ok(b.maestrias.tatu > 5); assert.ok(d.maestrias.tatu > 5 && d.maestrias.halcon === 20);
 });
 
 test('solo el dueño maneja a su gladiador, y la repetición guarda lo que hizo', () => {
-  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'murmillo'), ajeno = m.j.registrar('Los Mirones', 'x', 'thraex'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1;
-  assert.equal(m.j.estado(a).rival.clase in { ...Object.fromEntries(['murmillo', 'secutor', 'retiarius', 'thraex', 'hoplomachus', 'dimachaerus', 'provocator', 'scissor'].map(k => [k, 1])) }, true);
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'tatu'), ajeno = m.j.registrar('Los Mirones', 'x', 'halcon'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1;
+const rv = m.j.estado(a).rival; assert.equal(rv.gladiadores.length, 3); assert.ok(!/titular|tactica|elegido|"id"/.test(JSON.stringify(rv)), 'no se sabe a quién manda ni con qué táctica');
   for (const x of m.j.estado(a).gladiadores) m.j.hacer('UPDATE gladiadores SET maestrias = ? WHERE id = ?', JSON.stringify({ [x.clase]: 30 }), x.id);
   m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea';
   assert.throws(() => m.j.acciones.manual(ajeno, { id: p.id, valor: true }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(ajeno, { id: p.id, hab: 'contra' }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'constructor' }), /No tiene/);
@@ -58,17 +59,17 @@ test('solo el dueño maneja a su gladiador, y la repetición guarda lo que hizo'
 });
 
 test('contratar cobra, y nadie toca gladiadores ajenos', () => {
-  const m = mundo(), a = m.j.registrar('Uno', 'x', 'thraex'), b = m.j.registrar('Dos', 'x', 'thraex'), c = m.j.estado(a).mercado.gladiadores.sort((x, y) => x.prima - y.prima)[0];
-  m.j.acciones.contratar(a, { id: c.id }); assert.equal(m.j.estado(a).ludus.dinero, 1200 - c.prima);
+  const m = mundo(), a = m.j.registrar('Uno', 'x', 'halcon'), b = m.j.registrar('Dos', 'x', 'halcon'), c = m.j.estado(a).mercado.gladiadores.sort((x, y) => x.prima - y.prima)[0];
+  assert.throws(() => m.j.acciones.contratar(a, { id: c.id }), /tres gladiadores/); m.j.acciones.despedir(a, { id: m.j.estado(a).gladiadores[0].id }); m.j.acciones.contratar(a, { id: c.id }); assert.equal(m.j.estado(a).ludus.dinero, 1200 - c.prima);
   assert.throws(() => m.j.acciones.contratar(b, { id: c.id }), /otro ludus/); assert.throws(() => m.j.acciones.gladiador(b, { id: c.id, entrena: 'fuerza' }), /no es de tu ludus/);
-  assert.throws(() => m.j.acciones.gladiador(a, { id: c.id, clase: 'constructor' }), /no existe/); m.j.cerrar();
+  assert.throws(() => m.j.acciones.gladiador(a, { id: c.id, tactica: 'constructor' }), /no existe/); m.j.acciones.gladiador(a, { id: c.id, clase: 'toro' }); assert.equal(m.j.uno('SELECT clase FROM gladiadores WHERE id = ?', c.id).clase, c.clase, 'nadie cambia de animal'); m.j.cerrar();
 });
 
 test('por HTTP: registro, pelea en vivo, acción del público y repetición idéntica', { timeout: 30000 }, async cx => {
   const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 15 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`;
   const post = (r, o, c) => fetch(U + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie: c ?? '' }, body: JSON.stringify(o) });
-  assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', clase: 'thraex' })).status, 400);
-  const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', clase: 'dimachaerus' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
+  assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', clase: 'halcon' })).status, 400);
+  const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', clase: 'toro' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
   assert.equal((await post('entrar', { nombre: 'Ludus Real', clave: 'otra-clave' })).status, 401); assert.equal((await post('entrar', { nombre: 'ludus real', clave: 'clave-larga' })).status, 200);
   assert.equal((await fetch(U + '/web/..%2fpackage.json')).status, 404); assert.equal((await fetch(U + '/')).status, 200);
   const e = await (await fetch(U + '/api/estado', { headers: { cookie: ck } })).json(), p = e.liga.find(x => x.a === e.ludus.id || x.b === e.ludus.id), lado = p.a === e.ludus.id ? 0 : 1;
@@ -87,7 +88,7 @@ test('la tabla suma bien', () => {
 });
 
 test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
-  const dir = mkdtempSync(tmpdir() + '/glad-'), o = { ruta: dir + '/j.db', previa: 1000 }, m = mundo(o), a = m.j.registrar('Los Firmes', 'x', 'thraex'), p = m.j.estado(a).liga.find(x => x.a === a || x.b === a), lado = p.a === a ? 0 : 1;
+  const dir = mkdtempSync(tmpdir() + '/glad-'), o = { ruta: dir + '/j.db', previa: 1000 }, m = mundo(o), a = m.j.registrar('Los Firmes', 'x', 'halcon'), p = m.j.estado(a).liga.find(x => x.a === a || x.b === a), lado = p.a === a ? 0 : 1;
   m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 50; i++) avanzar(v.s);
   m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }); m.j.cerrar();
   const t = m.t, j = crearJuego({ ahora: () => t, ...o }); j.iniciar(); const r = j.repeticion(p.id); assert.deepEqual(r.acciones, [{ tick: 50, bando: lado, tipo: 'silla' }]);
@@ -96,7 +97,7 @@ test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
 
 test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta el final', { timeout: 30000 }, async cx => {
   const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 30 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`, ver = async r => { const x = await fetch(U + r); return [x.status, await x.json()]; };
-  const yo = m.j.registrar("L'Escuela", 'x', 'thraex'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
+  const yo = m.j.registrar("L'Escuela", 'x', 'halcon'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
   let [, o] = await ver('/api/pelea/' + p.id); assert.equal(o.pelea.estado, 'pendiente'); assert.deepEqual(o.pelea.glad, [null, null]); assert.equal((await ver('/api/repeticion/' + p.id))[0], 400); assert.equal((await ver('/api/envivo/' + p.id))[0], 404);
   const pag = await (await fetch(U + '/pelea/' + p.id)).text(); assert.match(pag, /og:title" content="[^"]*L&#39;Escuela/); assert.match(pag, /og:image" content="http:\/\/localhost:\d+\/web\/tapa\.jpg"/); assert.equal((await fetch(U + '/web/tapa.jpg')).headers.get('content-type'), 'image/jpeg');
   assert.equal((await ver('/api/pelea/999999'))[0], 400); assert.equal((await ver('/api/estado'))[0], 401);
@@ -105,4 +106,12 @@ test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta
   const t = await vivo.text(); assert.ok(!t.includes('semilla')); assert.match(t, /"k":"fin"/);
   [, o] = await ver('/api/pelea/' + p.id); assert.ok(o.pelea.repetible); for (const x of [o, (await ver('/api/cartelera'))[1]]) assert.ok(!/ganador|resumen|semilla/.test(JSON.stringify(x)), 'sin adelantar el final');
   assert.equal((await ver('/api/repeticion/' + p.id))[0], 200);
+});
+
+test('se empieza con uno de cada ambiente, y esquivar a mano queda guardado', () => {
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'toro'), ajeno = m.j.registrar('Los Mirones', 'x', 'pulpo'), gs = m.j.estado(a).gladiadores; assert.equal(gs[0].clase, 'toro'); assert.equal(new Set(gs.map(g => CLASES[g.clase].ambiente)).size, 3);
+  const p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1; m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 10; i++) avanzar(v.s);
+  assert.throws(() => m.j.acciones.esquivar(ajeno, { id: p.id, lado: 1 }), /no es tuyo/); assert.throws(() => m.j.acciones.esquivar(a, { id: p.id, lado: 5 }), /costado/);
+  m.j.acciones.esquivar(a, { id: p.id, lado: -1 }); assert.throws(() => m.j.acciones.esquivar(a, { id: p.id, lado: 1 }), /Todavía/);
+  assert.deepEqual(JSON.parse(m.j.uno('SELECT acciones FROM peleas WHERE id = ?', p.id).acciones), [{ tick: 10, bando: lado, tipo: 'esquivar', valor: -1 }]); m.j.cerrar();
 });

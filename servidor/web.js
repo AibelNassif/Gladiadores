@@ -53,7 +53,7 @@ export function crearServidor(juego, { https = false } = {}) {
       const o = await cuerpo(req);
       if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(/sesion=([\w-]+)/.exec(req.headers.cookie)[1])); galleta(res, '', 0); return json(res, { ok: true }); }
       if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id)) throw mal('Falta el id.');
-      juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'manual'].includes(ruta) ? { ok: true } : juego.estado(yo));
+      juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true } : juego.estado(yo));
     }
     if (ruta === 'estado') return json(res, juego.estado(yo));
     throw mal('No existe.', 404);

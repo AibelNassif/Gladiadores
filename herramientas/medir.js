@@ -29,7 +29,7 @@ if (isMainThread) {
       const l = sem & 1, x = g(c, t), y = g(e, u), s = crearCombate(l ? y : x, l ? x : y, sem++ * 7919); accionJugador(s, l, { tipo: 'manual', valor: true }); let q = sem * 31 % 97, visto = 0;
       while (!s.fin) {
         const yo = s.g[l], el = s.g[1 - l], hab = x => accionJugador(s, l, { tipo: 'habilidad', hab: x }); q = (q * 57 + 13) % 1009;
-        if (m === 'atento') { const a = el.golpes[el.golpe]; if (el.est === 'prepara' && a?.pesado && el.te < 0.28 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 8) hab('contra'); } if (['abierto', 'enredado'].includes(el.est) || s.fase === 'cruce' && q % 40 === 0) for (const k in yo.activas) if (k !== 'contra') hab(k); }
+        if (m === 'atento') { const a = el.golpes[el.golpe]; if (el.est === 'prepara' && a?.pesado && el.te < 0.28 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 8) hab('contra'); } else if (el.est === 'prepara' && el.te < 0.26 && el.te > 0.05 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 6) accionJugador(s, l, { tipo: 'esquivar', valor: q & 1 ? 1 : -1 }); } if (['abierto', 'enredado'].includes(el.est) || s.fase === 'cruce' && q % 40 === 0) for (const k in yo.activas) if (k !== 'contra') hab(k); }
         if (m === 'torpe' && q % 60 === 0) hab(Object.keys(yo.activas)[q % Object.keys(yo.activas).length]);
         avanzar(s);
       }

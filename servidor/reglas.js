@@ -2,7 +2,7 @@
 import { CLASES, STATS } from '../comun/clases.js';
 
 export const REGLAS = {
-  dineroInicial: 1200, famaInicial: 10, maxGladiadores: 8, maxEntrenadores: 2, porDivision: 6,
+  dineroInicial: 1200, famaInicial: 10, maxGladiadores: 3, maxEntrenadores: 2, porDivision: 6,
   liga: { gana: [260, 3], pierde: [110, -1] },       // [sestercios, fama]
   coliseo: { gana: [800, 10], pierde: [300, 2], muerte: 1500 },
   entrenar: { base: 1.1, maestria: 0.4, cansa: 8 },
@@ -29,7 +29,7 @@ export function nuevoEntrenador() {
   const nivel = al([1, 1, 1, 2, 2, 3]); return { nombre: `${al(NOMBRES)} ${al(APODOS)}`, area: al(AREAS), nivel, prima: nivel * nivel * 150, sueldo: nivel * 18 };
 }
 
-// Qué se puede entrenar: una stat, 'maestria' (en su clase), 'maestria:thraex' (para saber enfrentarla) o 'descanso'.
+// Qué se puede entrenar: una stat, 'maestria' (en su clase), 'maestria:halcon' (para saber enfrentarla) o 'descanso'.
 export const entrenable = e => e === 'descanso' || AREAS.includes(e) || /^maestria:/.test(e) && Object.hasOwn(CLASES, e.slice(9));
 // Lo que aprende en una pelea: de su clase, y algo de la del rival.
 export function aprenderPeleando(g, tipo, gana, claseRival) {
