@@ -35,6 +35,11 @@ Nada por ahora.
 
 ## Hecho
 
+### Diseño v2 para implementar (solo documentos)
+- [docs/diseno-v2.md](docs/diseno-v2.md): novatos que se gradúan en maestría 4, stats del 1 al 10 (+70% por nivel), ludus de un elemento con Puerta de reclutas y mejoras, un espacio de entrenamiento por stat, dos habilidades por nivel (48 en total) con requisitos y rangos, peso del elemento por nivel y ajuste de clases. Decidido por Aibel el 29/12/2026.
+- `herramientas/simulacion/`: simulador que mide ese diseño sobre una copia de `comun/`. Ver su LEEME.
+- No se tocó el código del juego. **Ojo:** lo más urgente para el balance es que el gladiador elija cuándo tirar los golpes especiales (sección 9 del diseño).
+
 ### Seis bestias y estilo nuevo
 - Se fueron las ocho clases romanas. Ahora son seis, mitad persona y mitad animal: tatú y toro (tierra), halcón y avispa (aire), pulpo y cangrejo (agua). Agua le gana a tierra, tierra a aire y aire a agua, cerca de 6 de cada 10. Con la táctica que complica al rival, el cruce se empareja.
 - Tres gladiadores por ludus (`REGLAS.maxGladiadores`). Se empieza con el que uno elige y uno de cada uno de los otros dos ambientes. Nadie cambia de animal: para tener otro hay que contratarlo.
