@@ -2,7 +2,7 @@
 
 Especificación para implementar en el juego, decidida por Aibel el 29/12/2026. Los números salen de 80.000 peleas simuladas con el motor de `comun/` (commit 47a43b1). Son un primer tiro: después de implementarlo hay que volver a medir con `npm run balance` y con el simulador de `herramientas/simulacion/`.
 
-Lo más importante que falta para cerrar el balance está en "Pendiente" al final: que el gladiador elija cuándo tirar los golpes especiales.
+**Ya está en el juego.** Lo que cambió al implementarlo y las mediciones finales están en la sección 9. Los números de las secciones 6 a 8 son los de partida; los vigentes están en `comun/clases.js`.
 
 ## 1. Escala de stats del 1 al 10
 
@@ -244,7 +244,30 @@ Categorías: novato = maestría 1 a 3 y stats 1 a 4; intermedio = maestría 4 a 
 
 Habilidad nueva contra la de siempre (misma clase, stats 9, maestría 10; cuántas de cada 100 gana la nueva, sano 45 a 55): 19 de 24 quedan parejas. Fuera: Terremoto 42, Desplumar 43, Bramido 57, Chorro 60, y Mudanza 46 solo con un esquive exagerado.
 
-## 9. Pendiente
+## 9. Cómo quedó en el juego
+
+Medido con el motor real: `node herramientas/simulacion/simular.mjs 40000 4000` (40.000 peleas por categoría).
+
+| Gana (%) | Novato | Intermedio | Avanzado | Experto |
+| --- | --- | --- | --- | --- |
+| tatú | | 51,2 | 50,6 | 50,4 |
+| toro | | 48,6 | 52,2 | 49,7 |
+| halcón | | 51,6 | 49,5 | 51,6 |
+| avispa | | 52,5 | 49,0 | 47,4 |
+| pulpo | | 49,1 | 50,5 | 50,5 |
+| cangrejo | | 47,0 | 48,2 | 50,4 |
+| Elemento favorable | 61,0 | 59,6 | 58,5 | 61,3 |
+
+- Novatos: los tres elementos ganan entre 49,8 y 50,2. Maestría 2 le gana a 1 el 64%, y 3 a 2 el 60%.
+- Habilidad nueva contra la de siempre: 22 de 24 quedan entre 45 y 55. Afuera, por poco: Muralla 44,3 y Mudanza 44,5; Furia 54,7 y Camuflaje 54,2 son las más fuertes.
+
+Diferencias con lo pedido más arriba:
+
+- **Peso del elemento:** 0,06, 0,10 y 0,15 en lugar de 0,05, 0,09 y 0,14. Con el motor nuevo, los valores originales quedaban por debajo de 60%.
+- **`etapa`, en cada clase:** un ajuste chico según si es graduada, avanzada o experta. Es lo que faltaba para emparejar una categoría sin mover las otras.
+- **Golpes especiales:** `momento()`, en `comun/combate.js`, decide cuándo tirarlos según si el rival quedó vendido, expuesto o con la guardia por romperse.
+
+## 10. Lo que estaba pendiente (resuelto)
 
 1. **Que el gladiador elija cuándo tirar los golpes especiales.** Hoy los tira casi al azar (`azar < 0.07 + maestria * 0.0008` en `decidir`) y casi no cambian el resultado: un golpe especial pierde contra una pasiva aunque se le suba mucho el daño, y una pasiva le gana a un golpe aunque valga casi cero. Si se usaran cuando el rival quedó vendido, desacomodado o en el momento justo, se podrían equilibrar. Esto arregla las cinco habilidades de la sección 8 y probablemente el cangrejo experto.
 2. **Pulpo recién graduado (43%) y toro experto (57%).** Lo que los sube o baja mueve a las otras categorías para el mismo lado; hace falta algo que pese distinto según el nivel.

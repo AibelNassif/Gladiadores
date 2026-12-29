@@ -59,7 +59,10 @@ export class Vista {
       case 'finta-leida': this.flota(e.de, 'no le creyó'); break;
       case 'anticipa': this.cartel('¡Se la leyó!'); this.metal(1100, 0.5, 0.12); this.ola(0.9); this.decir(`${A} ya conocía ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo estaba esperando.`); break;
       case 'desarma': this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); this.decir(`${A} le saca el arma de lugar a ${B}.`); break;
-      case 'habilidad': { const h = habDe(s.g[e.de].clase, e.hab); this.flota(e.de, h.nombre, 'g'); if (h.activa.tipo === 'golpe') this.decir(`${A} usa ${h.nombre}.`); break; }
+      case 'habilidad': { const h = habDe(s.g[e.de].clase, e.hab); this.flota(e.de, h.nombre, 'g'); if (h.activa.tipo === 'golpe' || h.activa.tipo === 'estado') this.decir(`${A} usa ${h.nombre}.`); if (e.hab === 'camuflaje' || e.hab === 'furia') this.ola(0.6); break; }
+      case 'brama': this.cartel('¡Bramido!'); this.ruido(120, 0.6, 0.9); this.ola(1); this.decir(`${B} se queda sin aire con el bramido de ${A}.`); break;
+      case 'tiembla': this.cartel('¡Tiembla la arena!'); this.ruido(110, 0.5, 1); this.ola(0.8); this.decir(`${B} trastabilla con el golpe de ${A}.`); break;
+      case 'aire': if (s.g[o].efectos.includes('oculto')) this.flota(o, 'era una sombra', 'o'); break;
       case 'contraataque': this.cartel(e.justo ? '¡Contraataque justo!' : '¡Contraataque!'); this.metal(1300, 0.7, 0.16); this.ola(1); this.decir(`${A} frena ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo devuelve.`); break;
       case 'contra-falla': this.flota(e.de, 'se apuró', 'r'); this.decir(`${A} se apuró con el contraataque y quedó expuesto.`); break;
       case 'cambio': this.flota(e.de, 'ni se movió', 'g'); this.decir(`${A} aguanta el golpe y contesta con ${G}.`); break;
@@ -94,7 +97,7 @@ export class Vista {
 }
 
 // Mando del gladiador propio: quién decide, esquivar y sus habilidades. alUsar(hab), alSaltar(lado), alMando(aMano).
-// Teclas: flechas para saltar hacia ese costado, 1 a 4 para las habilidades.
+// Teclas: flechas para saltar hacia ese costado, 1 a 5 para las habilidades.
 const FLECHA = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9-3H1V-9L10 0 1 9V3H-9Z" fill="currentColor"/></svg>';
 export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
   let hecho = '', lado = null; caja.className = 'mando';
@@ -107,11 +110,11 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
     const b = habs.children[e.key - 1]; if (b && !b.disabled) { e.preventDefault(); alUsar(b.dataset.h); }
   }; addEventListener('keydown', tecla);
   return (s, bando) => {
-    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids; if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"><b>${h.nombre}</b><kbd>${i + 1}</kbd><small>${h.d}</small><i></i></button>`; }).join('') || '<p>Todavía no tiene habilidades para usar: la primera llega con maestría 10.</p>'; }
+    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids; if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"><b>${h.nombre}</b><kbd>${i + 1}</kbd><small>${h.d}</small><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? 'Los novatos no tienen habilidades: la primera se elige al graduarse, con maestría 4.' : 'No tiene ninguna habilidad de las que se tocan.'}</p>`; }
     for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
-    const t = g.manual ? 'Camina y pega solo. Vos elegís cuándo saltar y cuándo usar las habilidades.' : 'Esquiva y usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
+    const t = !g.sabe ? 'Todavía no sabe esquivar: aprende con maestría 3.' : g.manual ? 'Camina y pega solo. Vos elegís cuándo saltar y cuándo usar las habilidades.' : 'Esquiva y usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
     // Las flechas apuntan a donde va a caer en la pantalla.
-    const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const quieto = !!s.fin || g.paso > 0 || g.aire < CONFIG.dash.costo;
+    const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const quieto = !!s.fin || !g.sabe || g.paso > 0 || g.aire < CONFIG.dash.costo;
     for (const b of saltos.children) { const [x, y] = lado(+b.dataset.l); b.firstChild.style.transform = `rotate(${Math.atan2(y, x)}rad)`; if (b.disabled !== quieto) b.disabled = quieto; b.lastChild.style.width = Math.min(100, 100 * g.paso / CONFIG.paso.espera) + '%'; b.setAttribute('aria-label', `Esquivar hacia ${Math.abs(x) > Math.abs(y) ? x > 0 ? 'la derecha' : 'la izquierda' : y > 0 ? 'abajo' : 'arriba'}`); }
     const viene = r.est === 'prepara' && (CLASES[r.clase].golpes[r.golpe] ?? habDe(r.clase, r.golpe)?.golpe)?.pesado, vendido = ['abierto', 'enredado', 'caido'].includes(r.est);
     for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0; if (b.disabled !== no) b.disabled = no; b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }

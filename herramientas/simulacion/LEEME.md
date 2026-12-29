@@ -1,10 +1,23 @@
 # Simulador de peleas por categoría
 
-Mide el diseño de `docs/diseno-v2.md` con el motor de `comun/` sin tocarlo: trabaja sobre una copia.
-Los parches buscan texto exacto del commit 47a43b1. Cuando el juego implemente el diseño, dejan de aplicar y hay que medir con el motor real.
+Con el motor real de `comun/`:
 
 ```
-rm -rf /tmp/sim && mkdir -p /tmp/sim && cp -r comun /tmp/sim/
+node herramientas/simulacion/simular.mjs 40000 4000
+```
+
+El primer número son las peleas por categoría (novato, intermedio, avanzado, experto) y el segundo, las de cada habilidad nueva contra la de siempre. Objetivo: cada bestia entre 46 y 54, y el elemento favorable cerca de 60.
+
+- `CATS=experto,avanzado`: solo esas categorías.
+- `AJUSTES=archivo.json`: prueba números sin tocar el juego. El formato está arriba de todo en `simular.mjs`.
+- `JSON=1`: imprime todo como JSON.
+
+## Lo anterior, como registro
+
+El resto de los archivos midió el diseño antes de implementarlo, sobre una copia de `comun/` parchada. Los parches buscan texto exacto del commit 47a43b1: **con el código actual no andan**. Para repetirlo hay que sacar `comun/` de ese commit.
+
+```
+mkdir -p /tmp/sim && git archive 47a43b1 comun | tar -x -C /tmp/sim
 node herramientas/simulacion/parchar.mjs /tmp/sim      # novatos y requisitos de stats del 1 al 10
 node herramientas/simulacion/parchar2.mjs /tmp/sim     # las 24 habilidades nuevas y la elección por nivel
 AJUSTES=herramientas/simulacion/ajustes-clases.json node herramientas/simulacion/simular4.mjs /tmp/sim 20000

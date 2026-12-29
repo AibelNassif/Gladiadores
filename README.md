@@ -13,8 +13,8 @@ npm install
 npm start          # http://localhost:3000
 ```
 
-- `http://localhost:3000/laboratorio`: peleas al instante entre dos clases, con las stats que quieras. Es lo más cómodo para probar cambios de combate.
-- `npm test`: tests. `npm run balance`: tabla de quién le gana a quién. Correr los dos después de tocar `comun/`.
+- `http://localhost:3000/laboratorio`: peleas al instante entre dos bestias o novatos, con los niveles y habilidades que quieras. Es lo más cómodo para probar cambios de combate.
+- `npm test`: tests. `npm run balance`: tabla de quién le gana a quién. Correr los dos después de tocar `comun/`. Para el balance por categoría, `node herramientas/simulacion/simular.mjs 40000 4000`.
 
 | Variable | Por defecto | Qué es |
 |---|---|---|
@@ -30,10 +30,10 @@ npm start          # http://localhost:3000
 |---|---|
 | `comun/clases.js` | Clases, golpes, habilidades, tácticas. Solo números y textos |
 | `comun/combate.js` | Reglas de la pelea. Corre en el servidor, en el laboratorio y en las repeticiones |
-| `servidor/reglas.js` | Economía, entrenamiento, generación de gladiadores |
+| `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
-| `web/bestias.js` | Las seis bestias en 3D: modelos, tinta y poses |
+| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta y poses |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |
@@ -51,7 +51,19 @@ El aspecto visual está explicado en [DESIGN.md](DESIGN.md).
 | Tierra: pesadas y lentas | Aire | Tatú (escudo enorme, mucha vida), toro (espadón a dos manos) |
 | Aire: ágiles, aguantan poco | Agua | Halcón (dos espadas), avispa (lanza aguijón) |
 
-El ambiente ayuda pero no decide: gana cerca de 6 de cada 10. Cada ludus tiene tres gladiadores. Del próximo rival se ven los tres, no a cuál manda ni con qué táctica.
+El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los niveles.
+
+## El ludus
+
+- **Un elemento para siempre.** Se elige al registrarse. Se empieza con dos novatos; la tercera cama se construye.
+- **Novatos.** Con maestría 1 atacan y se cubren, con 2 desvían, con 3 esquivan y con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
+- **Stats del 1 al 10.** Cada nivel cuesta un 70% más que el anterior. Se guardan en puntos; ver `nivelDe` y `puntosDe`.
+- **Habilidades.** Con maestría 4, 5, 7 y 9 se elige una de dos. Piden stats y suben de rango solas. Cambiar una cuesta plata y días.
+- **Obras.** Un espacio de entrenamiento por stat, más Puerta de reclutas, arena propia, taller, enfermería y casa de entrenadores.
+- **Voluntarios.** Cada lunes llega una tanda a la puerta de cada ludus. Los entrenadores sí son de un mercado compartido.
+- Del próximo rival se ven todos sus gladiadores, no a cuál manda ni con qué táctica.
+
+El diseño completo está en [docs/diseno-v2.md](docs/diseno-v2.md).
 
 ## Cómo funciona una pelea
 
@@ -59,27 +71,29 @@ No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o r
 
 Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la resistencia. Un golpe leve quita una, uno grave dos y uno brutal tres; depende del arma y de la fuerza. También se gana por nocaut. Sin agilidad casi no hay esquives, y sin maestría casi no hay parry.
 
-**Stats:** fuerza, agilidad, resistencia y maestría. Las tres primeras suben entrenando y definen el **estilo**, si una le saca al menos 7 puntos al promedio de las otras dos:
+**Stats:** fuerza, agilidad, resistencia y maestría. Las tres primeras suben entrenando y definen el **estilo**, cuando una se despega de las otras dos:
 
 | Estilo | Stat | Jugada propia |
 |---|---|---|
 | Demoledor | Fuerza | Atraviesa el escudo, sacude y puede definir de una |
 | Veloz | Agilidad | Entra con dash por el costado y pega antes de que se cubran |
 | Roca | Resistencia | No retrocede con un roce: contesta en el mismo cruce |
-| Técnico | Cuerpo parejo y maestría 40 | Su parry puede desarmar |
+| Técnico | Cuerpo parejo y maestría 4 o más | Su parry puede desarmar |
 
-**Maestría:** hay una por clase, y es la stat que más pesa. Sube poco entrenando y mucho peleando, sobre todo en el Coliseo. Destraba habilidades y pasivas con 10, 25, 50 y 75. La que se tiene en otra clase sirve para enfrentarla: se cae en menos fintas y se anticipan golpes repetidos.
+**Maestría:** hay una por clase, y es la stat que más pesa. Sube poco entrenando y mucho peleando, sobre todo en el Coliseo. La que se tiene en otra clase sirve para enfrentarla: se cae en menos fintas y se anticipan golpes repetidos.
 
 **Tácticas:** ir al frente le gana a moverse, moverse le gana a esperar y esperar le gana a ir al frente. Además, cada clase tiene una táctica que la complica (`conviene`) y otra que le hace el juego (`evitar`).
 
 **A mano:** el dueño puede tomar el mando en vivo ("Lo manejo yo"): saltar a un costado y usar las habilidades. Da una ventaja chica a quien está atento, y tocar al voleo perjudica.
 
-**Habilidades:** las toca el dueño o las decide el gladiador. El contraataque frena cualquier golpe y lo devuelve; a mano y clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
+**Habilidades:** las toca el dueño o las decide el gladiador, que espera el momento justo: rival vendido, mal parado o con la guardia por romperse. El contraataque frena cualquier golpe y lo devuelve; a mano y clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
 
 La pelea alterna estudio, cruce y pausa, y dura unos 25 segundos y 70 como máximo. Con la presentación y la votación, siempre menos de 2 minutos.
 
 ## Semana
 
 - Lunes a viernes: liga, divisiones de seis, todos contra todos. El lunes siguiente sube el primero y baja el último.
+- Con la arena propia en nivel 3 se organiza un evento por semana en casa. Nadie muere.
+- La última división es la de novatos.
 - Viernes: invitaciones al Coliseo según la fama. Sábado y domingo se pelea ahí. Hay que aceptar, y es el único lugar donde un gladiador puede morir.
 - Los lugares sin jugador los ocupan ludus de la computadora. Quien se registra toma el lugar de uno.

@@ -1,7 +1,7 @@
 // Mide el balance: `npm run balance [peleas por cruce]`.
-import { CLASES, TACTICAS, ESTILOS } from '../comun/clases.js';
+import { CLASES, BESTIAS, TACTICAS, ESTILOS } from '../comun/clases.js';
 import { simular, crearCombate, avanzar, accionPublico } from '../comun/combate.js';
-const N = +process.argv[2] || 200, C = Object.keys(CLASES), TA = Object.keys(TACTICAS);
+const N = +process.argv[2] || 200, C = BESTIAS, TA = Object.keys(TACTICAS);
 export const base = (clase, o = {}) => ({ nombre: clase, clase, tactica: 'mover', fuerza: 50, agilidad: 50, resistencia: 50, maestria: 50, ...o });
 let sem = 1; const pct = x => (100 * x).toFixed(0).padStart(4);
 const m = {}, ac = {}; let n = 0, dur = [], fin = {}, causas = {};

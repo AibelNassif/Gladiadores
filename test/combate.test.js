@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASES, TACTICAS, ESTILOS, habilidadesDe, AMBIENTES } from '../comun/clases.js';
+import { CLASES, BESTIAS, TACTICAS, ESTILOS, AMBIENTES, NIVELES_HAB, SUBE, TOPE, interno, nivelDe, puntosDe, habilidadesDe, opcionesDe, requisitos, conRango, novatoDe, bestiasDe, ventajaDe } from '../comun/clases.js';
 import { CONFIG, crearCombate, avanzar, accionPublico, accionJugador, aplicar, simular, explicar, foto } from '../comun/combate.js';
 
-const C = Object.keys(CLASES), TA = Object.keys(TACTICAS);
+const C = BESTIAS, TA = Object.keys(TACTICAS);
 const g = (clase, o = {}) => ({ nombre: clase, clase, tactica: 'mover', fuerza: 50, agilidad: 50, resistencia: 50, maestria: 50, ...o });
 const muchas = (n, a, b) => Array.from({ length: n }, (_, i) => simular(a(i), b(i), i * 7919 + 13));
 
@@ -103,11 +103,47 @@ test('conocer la clase rival ayuda, sin decidir la pelea', () => {
 
 test('la foto no delata las fintas', () => { const s = crearCombate(g('halcon'), g('halcon'), 5); while (!s.fin) { avanzar(s); assert.ok(!JSON.stringify(foto(s)).includes('"finta":')); } });
 
-test('la maestría destraba habilidades', () => {
-  assert.deepEqual([0, 10, 25, 50, 75].map(n => habilidadesDe('pulpo', n).length), [1, 2, 3, 4, 5]); for (const c of C) assert.ok(habilidadesDe(c, 10).some(h => h.activa) && habilidadesDe(c, 75).length >= 4);
-  assert.ok(!crearCombate(g('pulpo', { maestria: 10 }), g('tatu'), 1).g[0].golpes.ventosa);
-  assert.ok(crearCombate(g('pulpo', { maestria: 30 }), g('tatu'), 1).g[0].golpes.ventosa);
+const nv = (clase, n, elige, o = {}) => ({ nombre: clase, clase, tactica: 'mover', n, elige, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, interno(v)])), ...o });
+const N10 = { fuerza: 10, agilidad: 10, resistencia: 10, maestria: 10 }, TODAS = op => Object.fromEntries(NIVELES_HAB.map(x => [x, op]));
+
+test('del 1 al 10: cada nivel cuesta un 70% más', () => {
+  assert.equal(TOPE, 1680); for (let i = 1; i < 9; i++) assert.ok(Math.abs(SUBE[i] / SUBE[i - 1] - 1.7) < 0.04); for (let n = 1; n <= 10; n++) { assert.equal(nivelDe(puntosDe(n)), n); if (n > 1) assert.equal(nivelDe(puntosDe(n) - 0.1), n - 1); }
+  assert.deepEqual([interno(1), interno(10)], [15, 90]);
 });
+
+test('48 habilidades: dos por nivel, con requisitos y tres rangos', () => {
+  assert.equal(C.reduce((n, c) => n + CLASES[c].habilidades.filter(h => h.nv).length, 0), 48);
+  for (const c of C) for (const x of NIVELES_HAB) {
+    const ops = opcionesDe(c, x); assert.deepEqual(ops.map(h => h.op), ['a', 'b']); assert.notEqual(ops[0].id, ops[1].id);
+    for (const h of ops) { const q = requisitos(c, h), justo = { fuerza: 1, agilidad: 1, resistencia: 1, ...q }, tiene = n => habilidadesDe({ clase: c, n, elige: { [x]: h.op } }).find(y => y.id === h.id); assert.equal(tiene(justo)?.rango, 1); for (const k in q) if (q[k] > 1) assert.ok(!tiene({ ...justo, [k]: q[k] - 1 }), `${c} ${h.id} sin ${k}`); assert.equal(tiene({ fuerza: 1, agilidad: 1, resistencia: 1, ...requisitos(c, h, 2) }).rango, 2); assert.equal(tiene(N10).rango, 3); for (const v of Object.values(requisitos(c, h, 3))) assert.ok(v <= 10); }
+  }
+  assert.deepEqual(requisitos('avispa', opcionesDe('avispa', 7)[0], 3), { maestria: 9, agilidad: 7, resistencia: 4 });
+  assert.deepEqual([1, 2, 3].map(x => conRango(opcionesDe('avispa', 7)[0], x).golpe.serie), [2, 2, 3]);
+  assert.equal(habilidadesDe({ clase: 'toro', n: N10, elige: {} }).length, 0, 'sin elegir no hay habilidad'); assert.equal(habilidadesDe({ clase: 'pulpo', n: N10, elige: {} })[0].id, 'red', 'la red viene con el equipo');
+});
+
+test('todas las habilidades se usan, y las que se activan funcionan en la pelea', () => {
+  for (const op of ['a', 'b']) for (const c of C) {
+    const usos = {}, evs = {}; for (let i = 0; i < 60; i++) { const s = crearCombate(nv(c, N10, TODAS(op)), nv(C[i % 6], N10, TODAS(i & 1 ? 'a' : 'b'), { tactica: TA[i % 3] }), i * 7919 + 1); while (!s.fin) for (const e of avanzar(s)) if (e.de === 0) { evs[e.t] = 1; if (e.hab) usos[e.hab] = (usos[e.hab] ?? 0) + 1; } }
+    for (const h of CLASES[c].habilidades) if (h.activa && (!h.nv || h.op === op) && h.activa.tipo !== 'contra') assert.ok(usos[h.id] >= 10, `${c}: ${h.id} se usó ${usos[h.id] ?? 0} veces en 60 peleas`);
+    assert.ok(evs.contraataque, `${c} ${op} nunca contraatacó`);
+  }
+});
+
+test('los golpes especiales salen en el momento justo, no al azar', () => {
+  let bien = 0, n = 0; for (let i = 0; i < 400; i++) { const s = crearCombate(nv(C[i % 6], N10, TODAS(i & 2 ? 'a' : 'b')), nv(C[(i / 6 | 0) % 6], N10, TODAS('a')), i * 104729 + 9); let antes = null; while (!s.fin) { const r = s.g[1]; antes = { est: r.est, expuesto: r.expuesto, postura: r.postura }; for (const e of avanzar(s)) if (e.t === 'habilidad' && e.de === 0 && s.g[0].activas[e.hab].tipo === 'golpe') { n++; bien += ['abierto', 'enredado', 'caido', 'recupera', 'aturdido', 'herido', 'bloquea', 'brama'].includes(antes.est) || antes.expuesto > 0 || antes.postura < 65; } } }
+  assert.ok(n > 300 && bien / n > 0.75, `${bien} de ${n}`);
+});
+
+test('el novato aprende de a poco: a desviar con maestría 2 y a esquivar con 3', () => {
+  const n = m => ({ fuerza: 2, agilidad: 2, resistencia: 2, maestria: m }), junta = m => { const d = { parries: 0, esquives: 0, dashes: 0, habilidades: 0 }; for (let i = 0; i < 300; i++) { const s = simular(nv(novatoDe('agua'), n(m)), nv(novatoDe('agua'), n(m)), i * 7919 + 3); for (const k in d) d[k] += s.g[0].datos[k]; } return d; }, [a, b, c, d] = [1, 2, 3, 6].map(junta);
+  assert.deepEqual(a, { parries: 0, esquives: 0, dashes: 0, habilidades: 0 }); assert.ok(b.parries > 40 && b.dashes === 0); assert.ok(c.esquives > 40); assert.equal(d.habilidades, 0, 'sin graduarse no hay habilidades');
+  const gana = (x, y) => { let w = 0; for (let i = 0; i < 1200; i++) { const l = i & 1, A = nv(novatoDe('agua'), n(x), {}, { tactica: TA[i % 3] }), B = nv(novatoDe('agua'), n(y), {}, { tactica: TA[(i / 3 | 0) % 3] }); w += simular(l ? B : A, l ? A : B, i * 7919 + 7).fin.ganador === l; } return w / 1200; };
+  assert.ok(gana(2, 1) > 0.53 && gana(3, 2) > 0.53, 'cada lección sirve'); assert.equal(accionJugador(crearCombate(nv(novatoDe('aire'), n(2)), nv('toro', n(4)), 1), 0, { tipo: 'esquivar', valor: 1 }).motivo, 'no-sabe');
+  for (const a in AMBIENTES) assert.equal(bestiasDe(a).length, 2);
+});
+
+test('el elemento pesa más con los años', () => { const v = m => ventajaDe('mover', 'mover', 'tatu', 'pulpo', m) - ventajaDe('mover', 'mover', 'cangrejo', 'pulpo', m) - (ventajaDe('mover', 'mover', 'tatu', 'cangrejo', 1) - ventajaDe('mover', 'mover', 'cangrejo', 'cangrejo', 1)) ; assert.ok(v(2) < v(5) && v(5) < v(9)); });
 
 test('cada ambiente le gana al que le toca, sin decidir la pelea', () => {
   for (const [a, x] of Object.entries(AMBIENTES)) {

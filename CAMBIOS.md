@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Diseño v2** (`docs/diseno-v2.md`): novatos, stats del 1 al 10, ludus de un elemento, obras y 48 habilidades. Toca `comun/`, `servidor/`, casi todo `web/`, los tests, `herramientas/` y los documentos. Mejor no tocar nada de eso hasta que esta línea desaparezca.
+Nada.
 
 ## Decidido
 
@@ -19,7 +19,8 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
 - Gana el mejor mánager. Los gladiadores pelean solos; manejar a mano da una ventaja chica y el público inclina poco. Hay tests que controlan las dos cosas.
-- Tres gladiadores por ludus. Del rival se ven los tres, pero no a cuál manda ni con qué táctica.
+- El ludus es de un elemento para siempre. Todos empiezan de novatos y se gradúan en maestría 4 (`docs/diseno-v2.md`).
+- Dos gladiadores por ludus, tres con la tercera cama. Del rival se ven todos, pero no a cuál manda ni con qué táctica.
 - Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
@@ -34,6 +35,16 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Diseño v2 en el juego
+- Novatos que se gradúan en maestría 4, stats del 1 al 10, ludus de un elemento, Puerta de reclutas, un espacio de entrenamiento por stat, mejoras que dejan plata, 48 habilidades (una de dos por nivel, con requisitos y rangos) y eventos en arenas propias. Todo está en [docs/diseno-v2.md](docs/diseno-v2.md); la sección 9 dice qué cambió al implementarlo.
+- Los gladiadores eligen cuándo tirar los golpes especiales: `momento()`, en `comun/combate.js`.
+- **Balance medido con el motor real:** cada bestia gana entre 47% y 52,5% en cada categoría, y el elemento favorable entre 58,5% y 61,3%. Se mide con `node herramientas/simulacion/simular.mjs 40000 4000`.
+- Stats y maestría se guardan en **puntos** (0 a 1.680). El nivel sale de `nivelDe(puntos)` y el motor usa `interno(nivel)`, de 15 a 90. No mezclarlos.
+- La última división es la de novatos. Los precios y sueldos están en `REGLAS` y `MEJORAS`, en `servidor/reglas.js`.
+- Pantallas nuevas: Obras y Puerta (reemplaza al mercado). La ficha muestra cómo graduarse y qué habilidad elegir. El laboratorio deja elegir niveles, novatos y las dos opciones de cada habilidad.
+- Modelo 3D del novato, con una cresta según su elemento, y poses para bramido, muralla, furia y camuflaje.
+- **Ojo:** el mundo empieza de cero otra vez, en `datos/mundo3.db`. Las bases anteriores quedan sin tocar y sin usar. `VERSION` pasó a 7.
 
 ### Diseño v2 para implementar (solo documentos)
 - [docs/diseno-v2.md](docs/diseno-v2.md): novatos que se gradúan en maestría 4, stats del 1 al 10 (+70% por nivel), ludus de un elemento con Puerta de reclutas y mejoras, un espacio de entrenamiento por stat, dos habilidades por nivel (48 en total) con requisitos y rangos, peso del elemento por nivel y ajuste de clases. Decidido por Aibel el 29/12/2026.

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
-import { entrenarUnDia, aprenderPeleando } from '../servidor/reglas.js';
+import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas } from '../servidor/reglas.js';
 import { simular, avanzar } from '../comun/combate.js';
-import { CLASES } from '../comun/clases.js';
+import { CLASES, puntosDe, nivelDe } from '../comun/clases.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -13,8 +13,8 @@ const mundo = (o = {}) => { const m = { t: LUN }; m.j = crearJuego({ ahora: () =
 const pasar = (m, dias) => { for (let i = 0; i < dias; i++) { m.t += DIA; m.j.latido(); } };
 
 test('una semana completa: liga, Coliseo y semana nueva', () => {
-  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'pulpo'), b = m.j.registrar('Los Osos', 'x', 'tatu');
-  assert.equal(m.j.estado(a).liga.length, 15); assert.equal(m.j.estado(a).gladiadores.length, 3);
+  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'agua'), b = m.j.registrar('Los Osos', 'x', 'tierra');
+  assert.equal(m.j.estado(a).liga.length, 15); assert.equal(m.j.estado(a).gladiadores.length, 2);
   assert.ok(new Set(m.j.estado(a).liga.map(p => p.inicio)).size === 15, 'las peleas de la división no se pisan');
   assert.equal(new Date(m.j.estado(a).liga[0].inicio).toISOString(), '2027-01-05T00:00:00.000Z');
   pasar(m, 4); // viernes
@@ -32,44 +32,80 @@ test('si el servidor estuvo apagado, se pone al día', () => {
 });
 
 test('entran más jugadores que lugares', () => {
-  const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'halcon');
+  const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'aire');
   assert.equal(m.j.uno('SELECT MAX(division) d FROM ludus').d, 3); pasar(m, 8); m.j.cerrar();
 });
 
-test('entrenar sube la stat elegida, y con entrenador sube más', () => {
-  const g = () => ({ clase: 'halcon', fuerza: 40, agilidad: 40, resistencia: 40, maestrias: { halcon: 20 }, energia: 100, moral: 50, entrena: 'agilidad' }), a = g(), b = g();
-  for (let i = 0; i < 7; i++) { entrenarUnDia(a, [], true); entrenarUnDia(b, [{ area: 'agilidad', nivel: 3 }], true); }
-  assert.ok(a.agilidad > 43 && b.agilidad > a.agilidad + 2); assert.equal(a.fuerza, 40);
+const NOV = () => ({ clase: 'novatoAire', fuerza: 0, agilidad: 0, resistencia: 0, maestria: 0, maestrias: {}, energia: 100, moral: 50, entrena: 'agilidad' }), UNO = { fuerza: 1, agilidad: 1, resistencia: 1, maestria: 1 };
+test('entrenar suma los puntos del espacio, y con entrenador más', () => {
+  const a = NOV(), b = NOV(), c = NOV(); entrenarUnDia(a, [], true, UNO); assert.equal(a.agilidad, 6); assert.equal(a.fuerza, 0); entrenarUnDia(b, [], true, { ...UNO, agilidad: 5 }); assert.equal(b.agilidad, 12);
+  entrenarUnDia(c, [{ area: 'agilidad', nivel: 2 }], true, UNO); assert.ok(c.agilidad > a.agilidad); entrenarUnDia(a, [], true, UNO); assert.equal(nivelDe(a.agilidad), 2, 'el nivel 2 cuesta 10 puntos');
 });
 
-test('la maestría sube más peleando que entrenando, más en el Coliseo, y también enseña la clase rival', () => {
-  const g = () => ({ clase: 'halcon', maestrias: { halcon: 20 }, energia: 100, moral: 50, entrena: 'maestria' }), a = g(), b = g(), c = g(), d = { ...g(), entrena: 'maestria:tatu' };
-  entrenarUnDia(a, [], true); aprenderPeleando(b, 'liga', false, 'tatu'); aprenderPeleando(c, 'coliseo', false, 'tatu'); entrenarUnDia(d, [], true);
-  assert.ok(a.maestrias.halcon > 20 && b.maestrias.halcon - 20 > (a.maestrias.halcon - 20) * 3 && c.maestrias.halcon > b.maestrias.halcon + 1); assert.ok(b.maestrias.tatu > 5); assert.ok(d.maestrias.tatu > 5 && d.maestrias.halcon === 20);
+test('la maestría sube más peleando que entrenando, más en el Coliseo, y también enseña el animal rival', () => {
+  const g = () => ({ ...NOV(), entrena: 'maestria' }), a = g(), b = g(), c = g(), d = { ...g(), entrena: 'maestria:tatu' };
+  entrenarUnDia(a, [], true, UNO); aprenderPeleando(b, 'liga', false, 'tatu'); aprenderPeleando(c, 'coliseo', false, 'novatoAgua'); entrenarUnDia(d, [], true, UNO);
+  assert.ok(b.maestria > a.maestria && c.maestria > b.maestria); assert.ok(b.maestrias.tatu > 0); assert.deepEqual(c.maestrias, {}); assert.ok(d.maestrias.tatu === 6 && d.maestria === 0);
+});
+
+test('los voluntarios nacen novatos, con el perfil que dice la Puerta', () => {
+  for (const [p, extra] of REGLAS.puerta.extra.entries()) for (let i = 0; i < 200; i++) {
+    const g = nuevoNovato('tierra', p + 1), n = niveles(g), st = [n.fuerza, n.agilidad, n.resistencia]; assert.equal(g.clase, 'novatoTierra'); assert.equal(st.reduce((a, b) => a + b), 3 + extra); assert.ok(Math.max(...st) <= 5); assert.ok(n.maestria <= (p < 2 ? 1 : p < 4 ? 2 : 3)); if (p < 2) assert.equal(g.orientado, null); if (p < 3) assert.equal(g.arma, null); if (g.arma) assert.ok(['tatu', 'toro'].includes(g.arma));
+  }
+});
+
+test('graduarse: maestría 4, animal del elemento y equipo pago; después elige habilidades', () => {
+  const m = mundo(), a = m.j.registrar('Los Firmes', 'x', 'agua'), b = m.j.registrar('Otros', 'x', 'aire'), id = m.j.estado(a).gladiadores[0].id, A = m.j.acciones, g = () => m.j.estado(a).gladiadores.find(x => x.id === id), pone = (k, n) => m.j.hacer(`UPDATE gladiadores SET ${k} = ? WHERE id = ?`, puntosDe(n), id);
+  assert.throws(() => A.graduar(a, { id, clase: 'pulpo' }), /maestría 4/); pone('maestria', 4); assert.throws(() => A.graduar(a, { id, clase: 'toro' }), /no es de su elemento/); assert.throws(() => A.graduar(a, { id, clase: 'constructor' }), /no es de su elemento/); assert.throws(() => A.graduar(b, { id, clase: 'pulpo' }), /no es de tu ludus/);
+  assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'a' }), /Todavía/); assert.deepEqual(g().equipo, { pulpo: 550, cangrejo: 500 }); A.graduar(a, { id, clase: 'pulpo' }); assert.equal(g().clase, 'pulpo'); assert.equal(m.j.estado(a).ludus.dinero, 650); assert.throws(() => A.graduar(a, { id, clase: 'cangrejo' }), /Ya se graduó/);
+  A.elegir(a, { id, nivel: 4, op: 'b' }); assert.deepEqual(g().elige, { 4: 'b' }); assert.throws(() => A.elegir(a, { id, nivel: 5, op: 'a' }), /no cumple/); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'c' }), /no existe/); assert.equal(m.j.estado(a).ludus.dinero, 650, 'elegir por primera vez es gratis');
+  A.elegir(a, { id, nivel: 4, op: 'a' }); assert.equal(m.j.estado(a).ludus.dinero, 450); assert.ok(g().estudiando); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'b' }), /aprendiendo otra/); pasar(m, 3); assert.ok(!g().estudiando);
+  m.j.hacer('UPDATE ludus SET dinero = 10 WHERE id = ?', a); const otro = m.j.estado(a).gladiadores.find(x => x.id !== id); m.j.hacer('UPDATE gladiadores SET maestria = 60 WHERE id = ?', otro.id); assert.throws(() => A.graduar(a, { id: otro.id, clase: 'pulpo' }), /No te alcanza/); m.j.cerrar();
+});
+
+test('obras y mejoras: cuestan, tardan y rinden', () => {
+  const m = mundo(), a = m.j.registrar('Los Ricos', 'x', 'tierra'), A = m.j.acciones, L = () => m.j.estado(a).ludus; assert.throws(() => A.obra(a, { espacio: 'constructor' }), /no existe/); assert.throws(() => A.mejorar(a, { mejora: 'constructor' }), /no existe/); assert.throws(() => A.mejorar(a, { mejora: 'arena' }), /No te alcanza/);
+  m.j.hacer('UPDATE ludus SET dinero = 90000 WHERE id = ?', a); A.obra(a, { espacio: 'fuerza' }); assert.equal(L().dinero, 89400); assert.deepEqual([L().espacios.fuerza.n, L().espacios.fuerza.anda], [2, 1]); assert.throws(() => A.obra(a, { espacio: 'fuerza' }), /Ya hay una obra/);
+  const id = m.j.estado(a).gladiadores[0].id, F = () => m.j.uno('SELECT fuerza f FROM gladiadores WHERE id = ?', id).f; const otro = m.j.estado(a).gladiadores[1].id; A.gladiador(a, { id, entrena: 'fuerza' }); A.gladiador(a, { id: otro, titular: true }); let x = F(); pasar(m, 1); assert.equal(F() - x, 6, 'durante la obra se entrena al nivel anterior'); x = F(); m.j.hacer("UPDATE gladiadores SET baja_hasta = '' WHERE id = ?", otro); pasar(m, 1); assert.equal(F() - x, 7.5);
+  assert.throws(() => A.mejorar(a, { mejora: 'toldo' }), /Primero hace falta arena/); A.mejorar(a, { mejora: 'arena' }); A.mejorar(a, { mejora: 'puestos' }); A.mejorar(a, { mejora: 'cama' }); assert.throws(() => A.mejorar(a, { mejora: 'cama' }), /máximo/); assert.equal(L().camas, 3); assert.ok(L().ingresos.arena >= 54); pasar(m, 1); assert.ok(m.j.estado(a).novedades.some(n => /Exhibición/.test(n.texto) && n.monto > 0));
+  A.mejorar(a, { mejora: 'puerta' }); pasar(m, 5); assert.equal(m.j.estado(a).voluntarios.length, 3, 'el lunes llega la tanda de la Puerta nueva');
+  const M = mejorasNuevas(); assert.deepEqual([[1, 0], [1, 200], [2, 200], [3, 0]].map(([n, f]) => ingresos({ ...M, arena: n }, f, 0).arena), [36, 114, 285, 180]); assert.equal(ingresos({ ...M, taller: 1 }, 0, 500).taller, 150); m.j.cerrar();
+});
+
+test('con la arena en nivel 3 se organiza un evento por semana', () => {
+  const m = mundo(), a = m.j.registrar('Los Dueños', 'x', 'tierra'), b = m.j.registrar('Los Invitados', 'x', 'aire'), A = m.j.acciones; assert.throws(() => A.evento(a, { rival: b }), /nivel 3/); m.j.hacer('UPDATE ludus SET mejoras = ? WHERE id = ?', JSON.stringify({ ...mejorasNuevas(), arena: 3 }), a);
+  assert.throws(() => A.evento(a, { rival: a }), /no existe/); A.evento(a, { rival: b }); assert.throws(() => A.evento(a, { rival: b }), /por semana/); const p = m.j.estado(b).eventos[0]; assert.deepEqual(p.acepta, [1, 0]); A.invitacion(b, { id: p.id, acepta: true }); pasar(m, 2);
+  assert.equal(m.j.uno('SELECT estado e FROM peleas WHERE id = ?', p.id).e, 'terminada'); assert.ok(m.j.estado(a).novedades.some(n => /Taquilla/.test(n.texto))); assert.equal(m.j.uno('SELECT SUM(muerto) n FROM gladiadores').n, 0, 'en los eventos nadie muere'); m.j.cerrar();
+  const o = mundo(), c = o.j.registrar('Los Dueños', 'x', 'tierra'), d = o.j.registrar('Los Callados', 'x', 'aire'); o.j.hacer('UPDATE ludus SET mejoras = ? WHERE id = ?', JSON.stringify({ ...mejorasNuevas(), arena: 3 }), c); o.j.acciones.evento(c, { rival: d }); pasar(o, 2); assert.equal(o.j.estado(c).eventos.length, 0, 'sin respuesta, se cancela'); o.j.cerrar();
+});
+
+test('la última división es de novatos, y las de arriba ya se graduaron', () => {
+  const m = mundo(); for (let i = 0; i < 12; i++) { for (const g of m.j.todos('SELECT g.clase, g.maestria, l.division FROM gladiadores g JOIN ludus l ON l.id = g.ludus_id')) { if (g.division === 2) assert.ok(CLASES[g.clase].novato); else assert.ok(!CLASES[g.clase].novato || nivelDe(g.maestria) < 4); } pasar(m, 1); }
+  for (const l of m.j.todos('SELECT id, elemento FROM ludus')) for (const g of m.j.todos('SELECT clase FROM gladiadores WHERE ludus_id = ?', l.id)) assert.equal(CLASES[g.clase].ambiente, l.elemento); m.j.cerrar();
 });
 
 test('solo el dueño maneja a su gladiador, y la repetición guarda lo que hizo', () => {
-  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'tatu'), ajeno = m.j.registrar('Los Mirones', 'x', 'halcon'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1;
-const rv = m.j.estado(a).rival; assert.equal(rv.gladiadores.length, 3); assert.ok(!/titular|tactica|elegido|"id"/.test(JSON.stringify(rv)), 'no se sabe a quién manda ni con qué táctica');
-  for (const x of m.j.estado(a).gladiadores) m.j.hacer('UPDATE gladiadores SET maestrias = ? WHERE id = ?', JSON.stringify({ [x.clase]: 30 }), x.id);
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'tierra'), ajeno = m.j.registrar('Los Mirones', 'x', 'aire'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1;
+const rv = m.j.estado(a).rival; assert.ok(rv.gladiadores.length >= 2); assert.ok(!/titular|tactica|elegido|"id"/.test(JSON.stringify(rv)), 'no se sabe a quién manda ni con qué táctica');
+  for (const x of m.j.estado(a).gladiadores) m.j.hacer("UPDATE gladiadores SET clase = 'tatu', maestria = 60, elige = ? WHERE id = ?", JSON.stringify({ 4: 'a' }), x.id);
   m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea';
   assert.throws(() => m.j.acciones.manual(ajeno, { id: p.id, valor: true }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(ajeno, { id: p.id, hab: 'contra' }), /no es tuyo/); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'constructor' }), /No tiene/);
   m.j.acciones.manual(a, { id: p.id, valor: true }); for (let i = 0; i < 20; i++) avanzar(v.s); m.j.acciones.habilidad(a, { id: p.id, hab: 'contra' }); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'contra' }), /no está lista/);
   assert.deepEqual(JSON.parse(m.j.uno('SELECT acciones FROM peleas WHERE id = ?', p.id).acciones), [{ tick: 0, bando: lado, tipo: 'manual', valor: true }, { tick: 20, bando: lado, tipo: 'habilidad', hab: 'contra' }]); m.j.cerrar();
 });
 
-test('contratar cobra, y nadie toca gladiadores ajenos', () => {
-  const m = mundo(), a = m.j.registrar('Uno', 'x', 'halcon'), b = m.j.registrar('Dos', 'x', 'halcon'), c = m.j.estado(a).mercado.gladiadores.sort((x, y) => x.prima - y.prima)[0];
-  assert.throws(() => m.j.acciones.contratar(a, { id: c.id }), /tres gladiadores/); m.j.acciones.despedir(a, { id: m.j.estado(a).gladiadores[0].id }); m.j.acciones.contratar(a, { id: c.id }); assert.equal(m.j.estado(a).ludus.dinero, 1200 - c.prima);
-  assert.throws(() => m.j.acciones.contratar(b, { id: c.id }), /otro ludus/); assert.throws(() => m.j.acciones.gladiador(b, { id: c.id, entrena: 'fuerza' }), /no es de tu ludus/);
+test('contratar cobra, hace falta una cama, y nadie toca lo ajeno', () => {
+  const m = mundo(), a = m.j.registrar('Uno', 'x', 'aire'), b = m.j.registrar('Dos', 'x', 'aire'), c = m.j.estado(a).voluntarios[0]; assert.equal(m.j.estado(a).voluntarios.length, 2); assert.equal(c.clase, 'novatoAire');
+  assert.throws(() => m.j.acciones.contratar(a, { id: c.id }), /camas/); m.j.acciones.despedir(a, { id: m.j.estado(a).gladiadores[0].id }); assert.throws(() => m.j.acciones.contratar(b, { id: c.id }), /no está en tu puerta/); m.j.acciones.contratar(a, { id: c.id }); assert.equal(m.j.estado(a).ludus.dinero, 1200 - c.prima);
+  assert.throws(() => m.j.acciones.gladiador(b, { id: c.id, entrena: 'fuerza' }), /no es de tu ludus/);
   assert.throws(() => m.j.acciones.gladiador(a, { id: c.id, tactica: 'constructor' }), /no existe/); m.j.acciones.gladiador(a, { id: c.id, clase: 'toro' }); assert.equal(m.j.uno('SELECT clase FROM gladiadores WHERE id = ?', c.id).clase, c.clase, 'nadie cambia de animal'); m.j.cerrar();
 });
 
 test('por HTTP: registro, pelea en vivo, acción del público y repetición idéntica', { timeout: 30000 }, async cx => {
   const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 15 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`;
   const post = (r, o, c) => fetch(U + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie: c ?? '' }, body: JSON.stringify(o) });
-  assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', clase: 'halcon' })).status, 400);
-  const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', clase: 'toro' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
+  assert.equal((await fetch(U + '/api/estado')).status, 401); assert.equal((await post('registro', { nombre: '<b>', clave: 'clave-larga', elemento: 'aire' })).status, 400); assert.equal((await post('registro', { nombre: 'Bien', clave: 'clave-larga', elemento: 'constructor' })).status, 400);
+  const r = await post('registro', { nombre: 'Ludus Real', clave: 'clave-larga', elemento: 'tierra' }), ck = r.headers.get('set-cookie').split(';')[0]; assert.equal(r.status, 200);
   assert.equal((await post('entrar', { nombre: 'Ludus Real', clave: 'otra-clave' })).status, 401); assert.equal((await post('entrar', { nombre: 'ludus real', clave: 'clave-larga' })).status, 200);
   assert.equal((await fetch(U + '/web/..%2fpackage.json')).status, 404); assert.equal((await fetch(U + '/')).status, 200);
   const e = await (await fetch(U + '/api/estado', { headers: { cookie: ck } })).json(), p = e.liga.find(x => x.a === e.ludus.id || x.b === e.ludus.id), lado = p.a === e.ludus.id ? 0 : 1;
@@ -88,7 +124,7 @@ test('la tabla suma bien', () => {
 });
 
 test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
-  const dir = mkdtempSync(tmpdir() + '/glad-'), o = { ruta: dir + '/j.db', previa: 1000 }, m = mundo(o), a = m.j.registrar('Los Firmes', 'x', 'halcon'), p = m.j.estado(a).liga.find(x => x.a === a || x.b === a), lado = p.a === a ? 0 : 1;
+  const dir = mkdtempSync(tmpdir() + '/glad-'), o = { ruta: dir + '/j.db', previa: 1000 }, m = mundo(o), a = m.j.registrar('Los Firmes', 'x', 'aire'), p = m.j.estado(a).liga.find(x => x.a === a || x.b === a), lado = p.a === a ? 0 : 1;
   m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 50; i++) avanzar(v.s);
   m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }); m.j.cerrar();
   const t = m.t, j = crearJuego({ ahora: () => t, ...o }); j.iniciar(); const r = j.repeticion(p.id); assert.deepEqual(r.acciones, [{ tick: 50, bando: lado, tipo: 'silla' }]);
@@ -97,7 +133,7 @@ test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
 
 test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta el final', { timeout: 30000 }, async cx => {
   const m = mundo({ previa: 0.2, voto: 0.2, ritmo: 30 }), srv = crearServidor(m.j); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const U = `http://localhost:${srv.address().port}`, ver = async r => { const x = await fetch(U + r); return [x.status, await x.json()]; };
-  const yo = m.j.registrar("L'Escuela", 'x', 'halcon'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
+  const yo = m.j.registrar("L'Escuela", 'x', 'aire'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
   let [, o] = await ver('/api/pelea/' + p.id); assert.equal(o.pelea.estado, 'pendiente'); assert.deepEqual(o.pelea.glad, [null, null]); assert.equal((await ver('/api/repeticion/' + p.id))[0], 400); assert.equal((await ver('/api/envivo/' + p.id))[0], 404);
   const pag = await (await fetch(U + '/pelea/' + p.id)).text(); assert.match(pag, /og:title" content="[^"]*L&#39;Escuela/); assert.match(pag, /og:image" content="http:\/\/localhost:\d+\/web\/tapa\.jpg"/); assert.equal((await fetch(U + '/web/tapa.jpg')).headers.get('content-type'), 'image/jpeg');
   assert.equal((await ver('/api/pelea/999999'))[0], 400); assert.equal((await ver('/api/estado'))[0], 401);
@@ -108,8 +144,8 @@ test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta
   assert.equal((await ver('/api/repeticion/' + p.id))[0], 200);
 });
 
-test('se empieza con uno de cada ambiente, y esquivar a mano queda guardado', () => {
-  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'toro'), ajeno = m.j.registrar('Los Mirones', 'x', 'pulpo'), gs = m.j.estado(a).gladiadores; assert.equal(gs[0].clase, 'toro'); assert.equal(new Set(gs.map(g => CLASES[g.clase].ambiente)).size, 3);
+test('se empieza con dos novatos del elemento, y esquivar a mano queda guardado', () => {
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Firmes', 'x', 'tierra'), ajeno = m.j.registrar('Los Mirones', 'x', 'agua'), gs = m.j.estado(a).gladiadores; assert.deepEqual(gs.map(g => g.clase), ['novatoTierra', 'novatoTierra']); m.j.hacer('UPDATE gladiadores SET maestria = ? WHERE ludus_id = ?', puntosDe(3), a);
   const p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== ajeno && x.b !== ajeno), lado = p.a === a ? 0 : 1; m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 10; i++) avanzar(v.s);
   assert.throws(() => m.j.acciones.esquivar(ajeno, { id: p.id, lado: 1 }), /no es tuyo/); assert.throws(() => m.j.acciones.esquivar(a, { id: p.id, lado: 5 }), /costado/);
   m.j.acciones.esquivar(a, { id: p.id, lado: -1 }); assert.throws(() => m.j.acciones.esquivar(a, { id: p.id, lado: 1 }), /Todavía/);
@@ -117,5 +153,5 @@ test('se empieza con uno de cada ambiente, y esquivar a mano queda guardado', ()
 });
 
 test('un ludus que se queda sin nadie recibe un voluntario', () => {
-  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'pulpo'); m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE ludus_id = ?', a); assert.equal(m.j.estado(a).elegido, null); pasar(m, 1); assert.equal(m.j.estado(a).gladiadores.length, 1); m.j.cerrar();
+  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'agua'); m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE ludus_id = ?', a); assert.equal(m.j.estado(a).elegido, null); pasar(m, 1); assert.equal(m.j.estado(a).gladiadores.length, 1); m.j.cerrar();
 });

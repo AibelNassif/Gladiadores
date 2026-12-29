@@ -1,6 +1,6 @@
 # Diseño
 
-**Idea:** seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
+**Idea:** novatos con casco que se convierten en seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
 
 ## Reglas
 - **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D (`web/bestia-*.webp`).
@@ -9,11 +9,14 @@
 - **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
 - **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
 - **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Ningún otro ícono, ni emojis.
+- **Niveles del 1 al 10** en diez tramos rectos. Las obras, igual, con los tramos que tengan.
 - **En la pelea, la arena primero.** El marcador va encima, en las esquinas, y los botones pegados abajo.
 
 ## 3D
 - Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
 - Luz en dos planos: color pleno y sombra violeta, con un rayado de tinta en el borde (`pinta`, en `web/bestias.js`).
+- El novato es una persona con casco liso. La cresta dice su elemento: ola, picos o plumas.
+- Los estados se ven en el cuerpo, sin íconos: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
 - Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
 - La arena guarda la pelea: huellas, arrastres y sangre. El sol baja a medida que pasa el tiempo.
 

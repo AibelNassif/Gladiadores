@@ -55,6 +55,8 @@ export class Coliseo {
       if (q.t === 'roce') { this.g[1 - q.de].sacude = 0.6; this.estalla(mx, 1.4, mz, 0.6); }
       if (q.t === 'bloqueo') { this.estalla(mx, 1.3, mz, q.pesado ? 1.1 : 0.7, BANDO[1 - q.de].b); this.larga('chispas', mx, 1.3, mz, q.pesado ? 12 : 6, 5); if (q.pesado) this.golpeCam = 0.6; }
       if (['parry', 'contraataque', 'anticipa', 'desarma'].includes(q.t)) { this.estalla(mx, 1.6, mz, 1.35, '#ffffff'); this.larga('chispas', mx, 1.6, mz, 16, 7); this.golpeCam = 0.8; this.fest[q.t === 'parry' ? 1 - q.de : q.de] = 1; }
+      if (q.t === 'tiembla') { this.golpeCam = 2.2; this.estalla(a.x + a.fx, 0.5, a.y + a.fy, 1.5); for (let i = 0; i < 10; i++) this.larga('nubes', a.x + Math.cos(i * 0.63) * 1.4, 0.15, a.y + Math.sin(i * 0.63) * 1.4, 2, 3, 0.6, 1.5); this.g[1 - q.de].sacude = 1; }
+      if (q.t === 'brama') { this.golpeCam = 1.2; this.fest[q.de] = 1.6; this.larga('nubes', a.x, 0.2, a.y, 14, 5, 0.4, 1.2); this.g[1 - q.de].sacude = 0.6; }
       if (q.t === 'esquive') this.fest[1 - q.de] = 1;
       if (q.t === 'sacude') { this.g[1 - q.de].sacude = 1; this.golpeCam = 0.9; }
       if (q.t === 'armadura') { this.estalla(b.x, 1.5, b.y, 1.4); this.larga('chispas', b.x, 1.5, b.y, 18, 6); this.golpeCam = 1; }

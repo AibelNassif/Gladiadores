@@ -1,8 +1,8 @@
 // Preguntas puntuales de balance: `npm run medir`. Reparte el trabajo entre los núcleos y tarda menos de un minuto.
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
-import { CLASES, TACTICAS, ESTILOS } from '../comun/clases.js';
+import { CLASES, BESTIAS, TACTICAS, ESTILOS } from '../comun/clases.js';
 import { simular, crearCombate, avanzar, accionJugador } from '../comun/combate.js';
-const C = Object.keys(CLASES), TA = Object.keys(TACTICAS), K = Object.values(ESTILOS).map(e => e.stat), HILOS = 4, N = +process.argv[2] || 8;
+const C = BESTIAS, TA = Object.keys(TACTICAS), K = Object.values(ESTILOS).map(e => e.stat), HILOS = 4, N = +process.argv[2] || 8;
 
 if (isMainThread) {
   const d = {}; await Promise.all(Array.from({ length: HILOS }, (_, h) => new Promise((ok, mal) => new Worker(new URL(import.meta.url), { workerData: { h, N } }).on('error', mal).on('message', m => { for (const k in m) { const o = d[k] ??= [0, 0]; o[0] += m[k][0]; o[1] += m[k][1]; } ok(); }))));

@@ -1,4 +1,4 @@
-// Saca los retratos de las bestias a partir de los modelos 3D: `node herramientas/figuras.cjs` (necesita Playwright).
+// Saca los retratos de las bestias y los novatos a partir de los modelos 3D: `node herramientas/figuras.cjs` (necesita Playwright).
 // Por clase salen dos WebP con fondo transparente en web/: bestia-X-rojo.webp y bestia-X-azul.webp.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const srv = http.createServer((q, r) => { const p = q.url === '/three.js' ? '/node_modules/three/build/three.min.js' : q.url; if (p === '/') { r.setHeader('content-type', 'text/html'); return r.end('<canvas></canvas><script src="/three.js"></script>'); } try { r.setHeader('content-type', 'text/javascript'); r.end(fs.readFileSync(R + p)); } catch { r.statusCode = 404; r.end(); } }).listen(4555);

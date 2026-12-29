@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { CLASES } from '../comun/clases.js';
+import { AMBIENTES } from '../comun/clases.js';
 import { ErrorJuego } from './juego.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), derivar = promisify(scrypt), DIAS = 30;
@@ -31,10 +31,10 @@ export function crearServidor(juego, { https = false } = {}) {
     const POST = req.method === 'POST';
     if (POST && (ruta === 'registro' || ruta === 'entrar')) {
       const ip = req.socket.remoteAddress, n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
-      const { nombre, clave, clase } = await cuerpo(req); if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.'); const nom = nombre.trim();
+      const { nombre, clave, elemento } = await cuerpo(req); if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.'); const nom = nombre.trim();
       if (ruta === 'registro') {
-        if (!/^[\p{L}\p{N} '.-]{3,24}$/u.test(nom)) throw mal('El nombre lleva de 3 a 24 letras o números.'); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.'); if (!Object.hasOwn(CLASES, clase)) throw mal('Elegí una clase.');
-        abrir(res, juego.registrar(nom, await cifrar(clave), clase));
+        if (!/^[\p{L}\p{N} '.-]{3,24}$/u.test(nom)) throw mal('El nombre lleva de 3 a 24 letras o números.'); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.'); if (typeof elemento !== 'string' || !Object.hasOwn(AMBIENTES, elemento)) throw mal('Elegí agua, tierra o aire.');
+        abrir(res, juego.registrar(nom, await cifrar(clave), elemento));
       } else { const l = juego.uno('SELECT id, clave FROM ludus WHERE nombre = ?', nom); if (clave.length > 200 || !await coincide(clave, l?.clave)) throw mal('Nombre o clave incorrectos.', 401); abrir(res, l.id); }
       return json(res, { ok: true });
     }
@@ -52,7 +52,7 @@ export function crearServidor(juego, { https = false } = {}) {
     if (POST) {
       const o = await cuerpo(req);
       if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(/sesion=([\w-]+)/.exec(req.headers.cookie)[1])); galleta(res, '', 0); return json(res, { ok: true }); }
-      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id)) throw mal('Falta el id.');
+      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento'].includes(ruta)) throw mal('Falta el id.');
       juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true } : juego.estado(yo));
     }
     if (ruta === 'estado') return json(res, juego.estado(yo));
