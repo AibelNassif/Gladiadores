@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Dirección de arte nueva**, desde cero. Los tres estilos en 2D se descartaron. A prueba: 3D a 45°, arena circular y seis clases en lugar de las ocho (pulpo, cangrejo, tatú, toro, halcón, avispa). Suma esquivar a mano hacia un costado. No tocar mientras tanto `comun/`, `web/arena3d.js`, `web/vista.js`, los css ni `DESIGN.md`.
+- **Seis bestias y estilo nuevo**, pasando al juego. Toca `comun/`, `servidor/juego.js`, `servidor/reglas.js`, casi todo `web/`, los tests, `herramientas/`, `DESIGN.md` y `README.md`. Mejor no tocar nada de eso hasta que esta línea desaparezca.
 
 ## Decidido
 
