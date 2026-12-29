@@ -42,7 +42,8 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     let n = LUDUS.find(x => !uno('SELECT 1 FROM ludus WHERE nombre = ?', x)); for (let i = 2; !n; i++) { const x = `${LUDUS[randomInt(LUDUS.length)]} ${i}`; if (!uno('SELECT 1 FROM ludus WHERE nombre = ?', x)) n = x; }
     const id = Number(hacer('INSERT INTO ludus (nombre, dinero, fama, division) VALUES (?, 0, ?, ?)', n, Math.max(5, 30 - division * 6 + randomInt(10)), division).lastInsertRowid); completarBot(id, division); return id;
   }
-  function completarBot(id, division) { while (plantel(id).length < REGLAS.maxGladiadores) agregarGlad(id, nuevoGladiador(lim(44 - division * 3, 34, 44)), { entrena: AREAS[randomInt(AREAS.length)], tactica: azarDe(TACTICAS) }); }
+  // Sin repetir bestia, para que haya algo que adivinar.
+  function completarBot(id, division) { for (let ya; (ya = plantel(id)).length < REGLAS.maxGladiadores;) agregarGlad(id, nuevoGladiador(lim(44 - division * 3, 34, 44), azarDe(Object.fromEntries(Object.entries(CLASES).filter(([c]) => !ya.some(g => g.clase === c))))), { entrena: AREAS[randomInt(AREAS.length)], tactica: azarDe(TACTICAS) }); }
   function nuevaDivision() { const d = (uno('SELECT MAX(division) m FROM ludus').m ?? 0) + 1; for (let i = 0; i < REGLAS.porDivision; i++) nuevoBot(d); return d; }
 
   // ---------- Calendario ----------
@@ -90,6 +91,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       for (const g of gs) { entrenarUnDia(g, es, g.baja_hasta < f); if (debe) g.moral = Math.max(0, g.moral - 10); guardar(g); }
       if (sueldos) pagar(l.id, -sueldos, debe ? 'Sueldos: no alcanzó la plata y baja la moral.' : 'Sueldos del día.', f);
       if (!l.clave) completarBot(l.id, l.division);
+      else if (!gs.length) pagar(l.id, 0, `${agregarGlad(l.id, nuevoGladiador(36)) && plantel(l.id)[0].nombre} se ofreció a pelear por tu ludus, que se había quedado sin nadie.`, f);
     }
     hacer('DELETE FROM sesiones WHERE vence < ?', ahora());
   }

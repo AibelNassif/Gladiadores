@@ -1,27 +1,30 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
-import { CLASES, ESTILOS } from '/comun/clases.js';
+import { CLASES, AMBIENTES, ESTILOS } from '/comun/clases.js';
 import { CONFIG, ZONAS, causaTexto } from '/comun/combate.js';
-import { Arena } from './arena3d.js';
+import { Coliseo } from './coliseo.js';
 
 const golpeDe = (c, id) => (CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h => h.id === id)?.golpe)?.nombre ?? 'un golpe';
+// Un dibujo por ambiente: gota, montaña y pluma.
+const TRAZO = { agua: 'M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13Z', tierra: 'M1 21 8 6l4 7 3-5 8 13Z', aire: 'M2 20C3 9 11 3 22 3c0 4-2 6-5 7 1 0 2 0 3 .5-2 3-5 4-8 4l3 1c-3 3-6 3-9 2l-2 4Z' };
+export const icono = (a, nombra) => `<svg class="ic" viewBox="0 0 24 24" fill="var(--${a})" ${nombra ? `role="img" aria-label="${AMBIENTES[a].nombre}"` : 'aria-hidden="true"'}><path d="${TRAZO[a]}"/></svg>`;
 const habDe = (c, id) => CLASES[c].habilidades.find(h => h.id === id);
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
   constructor(caja) {
-    caja.innerHTML = `<section aria-label="Arena"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div></div>`).join('')}</div>
-      <div class="pista"><canvas role="img" aria-label="Dos gladiadores peleando en la arena"></canvas><div class="flot" aria-hidden="true"></div><div class="cartel" aria-live="polite"></div></div></section>
-      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cada casillero es una herida que aguanta: si se llenan, pierde. Los golpes graves tachan dos y los brutales tres. Barra gruesa: guardia, si se vacía queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
+    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img"></div><div class="barra" title="Guardia"><i></i></div><div class="barra aire" title="Aire"><i></i></div></div>`).join('')}</div>
+      <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div><div class="cartel" aria-live="polite"></div></div></section>
+      <div class="tope leyenda" style="margin-top:20px;width:100%"><div class="fila"><p class="suave" style="flex:1 1 300px">Cada rombo es una herida que aguanta: si se apagan todos, pierde. Los golpes graves apagan dos y los brutales tres. Barra gruesa: guardia; si se vacía, queda vendido. Barra fina: aire.</p><button data-k="son" aria-pressed="false">Sonido</button><button data-k="san" aria-pressed="true">Sangre</button></div><ul class="relato"></ul></div>`;
     const q = x => caja.querySelector(x);
     this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')];
-    this.arena = new Arena(q('canvas'), { calmo }); this.s = null; this.antes = 0; this.vivo = true;
+    this.arena = new Coliseo(q('canvas'), { calmo }); this.s = null; this.antes = 0; this.vivo = true;
     const son = q('[data-k=son]'), san = q('[data-k=san]');
     son.onclick = () => son.setAttribute('aria-pressed', this.sonido());
     san.onclick = () => { this.arena.sangre = !this.arena.sangre; san.setAttribute('aria-pressed', this.arena.sangre); };
     requestAnimationFrame(t => this.cuadro(t));
   }
-  cerrar() { this.vivo = false; this.ac?.close(); this.arena.r.dispose(); this.arena.r.forceContextLoss(); }
+  cerrar() { this.vivo = false; this.ac?.close(); this.arena.cerrar(); }
   cuadro(t) {
     if (!this.vivo) return; requestAnimationFrame(x => this.cuadro(x));
     const dt = Math.min(0.1, (t - this.antes) / 1000 || 0); this.antes = t;
@@ -34,8 +37,8 @@ export class Vista {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
       const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
-      L.querySelector('b').textContent = g.nombre; L.querySelector('small').textContent = CLASES[g.clase].nombre + (g.estilo ? ` ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : '');
-      if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<svg viewBox="0 0 24 24" class="${k < g.puntos ? 'si' : ''}">${k < g.puntos ? '<path d="M4 3l16 18M21 4L3 20"/>' : ''}</svg>`).join(''); }
+      L.querySelector('b').textContent = g.nombre; const sm = L.querySelector('small'), tx = CLASES[g.clase].nombre + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(CLASES[g.clase].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
+      if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
     });
   }
@@ -71,7 +74,7 @@ export class Vista {
       case 'herida': this.cartel(`${e.brutal ? '¡Golpe brutal' : e.grave ? 'Herida grave' : 'Herida'} en ${ZONAS[e.zona]}${e.brutal ? '!' : ''}`, 1700, true); this.ruido(240, 0.3, 0.8); this.ola(1); this.decir(`${A} acierta ${G} en ${ZONAS[e.zona]} de ${B}.`); break;
       case 'nocaut': this.cartel('¡Nocaut!', 2200, true); this.ruido(160, 0.4, 0.9); this.ola(1); this.decir(`${A} lo duerme con ${G}.`); break;
       case 'derriba': this.cartel('¡Al piso!'); this.ruido(180, 0.3, 0.7); this.decir(`${A} voltea a ${B}.`); break;
-      case 'frena': this.flota(o, 'frenado', 'o'); this.decir(`${B} se topa con la punta de la lanza.`); break;
+      case 'frena': this.flota(o, 'frenado', 'o'); this.decir(`${B} se topa con el aguijón.`); break;
       case 'red': this.decir(`${A} tira la red.`); break;
       case 'enreda': this.cartel('¡Atrapado!'); break;
       case 'red-falla': this.flota(o, e.zafa ? 'zafa' : 'falla'); break;
@@ -90,16 +93,26 @@ export class Vista {
   ola(v) { if (this.ac?.state !== 'running') return; const g = this.trib.gain, t = this.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.03 + v * 0.13, t, 0.1); g.setTargetAtTime(0.03, t + 0.6 + v, 0.7); }
 }
 
-// Mando del gladiador propio: quién decide y sus habilidades. alUsar(hab), alMando(aMano). También con las teclas 1 a 4.
-export function botonesHabilidad(caja, alUsar, alMando) {
-  let hecho = ''; caja.className = 'mando'; caja.innerHTML = '<div class="fila quien" role="group" aria-label="Quién decide las habilidades"><button data-m="0">Decide él</button><button data-m="1">Decido yo</button><p class="suave"></p></div><div class="habilidades"></div>';
-  const [quien, habs] = caja.children;
-  caja.onclick = e => { const b = e.target.closest('button'); if (!b) return; b.dataset.m ? alMando(b.dataset.m === '1') : alUsar(b.dataset.h); };
-  const tecla = e => { if (!caja.isConnected) return removeEventListener('keydown', tecla); if (caja.closest('[hidden]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const b = habs.children[e.key - 1]; if (b && !b.disabled) { e.preventDefault(); alUsar(b.dataset.h); } }; addEventListener('keydown', tecla);
+// Mando del gladiador propio: quién decide, esquivar y sus habilidades. alUsar(hab), alSaltar(lado), alMando(aMano).
+// Teclas: flechas para saltar hacia ese costado, 1 a 4 para las habilidades.
+const FLECHA = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9-3H1V-9L10 0 1 9V3H-9Z" fill="currentColor"/></svg>';
+export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
+  let hecho = '', lado = null; caja.className = 'mando';
+  caja.innerHTML = `<div class="quien" role="group" aria-label="Quién decide"><button data-m="0">Pelea solo</button><button data-m="1">Lo manejo yo</button><p></p></div><div class="toques"><div class="saltos">${[1, -1].map(l => `<button data-l="${l}">${FLECHA}<b>Esquivar</b><i></i></button>`).join('')}</div><div class="habilidades"></div></div>`;
+  const quien = caja.firstChild, saltos = caja.querySelector('.saltos'), habs = caja.querySelector('.habilidades');
+  caja.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) alMando(b.dataset.m === '1'); else if (b.dataset.l) alSaltar(+b.dataset.l); else alUsar(b.dataset.h); };
+  const tecla = e => {
+    if (!caja.isConnected) return removeEventListener('keydown', tecla); if (caja.closest('[hidden]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const f = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (f && lado && !saltos.hidden) { e.preventDefault(); const p = lado(1); if (!saltos.firstChild.disabled) alSaltar(p[0] * f[0] + p[1] * f[1] >= 0 ? 1 : -1); return; }
+    const b = habs.children[e.key - 1]; if (b && !b.disabled) { e.preventDefault(); alUsar(b.dataset.h); }
+  }; addEventListener('keydown', tecla);
   return (s, bando) => {
     const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids; if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"><b>${h.nombre}</b><kbd>${i + 1}</kbd><small>${h.d}</small><i></i></button>`; }).join('') || '<p>Todavía no tiene habilidades para usar: la primera llega con maestría 10.</p>'; }
     for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
-    const t = g.manual ? 'Las habilidades salen solo cuando las tocás.' : 'Usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
+    const t = g.manual ? 'Camina y pega solo. Vos elegís cuándo saltar y cuándo usar las habilidades.' : 'Esquiva y usa las habilidades solo. Igual podés tocarlas.', p = quien.querySelector('p'); if (p.textContent !== t) p.textContent = t;
+    // Las flechas apuntan a donde va a caer en la pantalla.
+    const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const quieto = !!s.fin || g.paso > 0 || g.aire < CONFIG.dash.costo;
+    for (const b of saltos.children) { const [x, y] = lado(+b.dataset.l); b.firstChild.style.transform = `rotate(${Math.atan2(y, x)}rad)`; if (b.disabled !== quieto) b.disabled = quieto; b.lastChild.style.width = Math.min(100, 100 * g.paso / CONFIG.paso.espera) + '%'; b.setAttribute('aria-label', `Esquivar hacia ${Math.abs(x) > Math.abs(y) ? x > 0 ? 'la derecha' : 'la izquierda' : y > 0 ? 'abajo' : 'arriba'}`); }
     const viene = r.est === 'prepara' && (CLASES[r.clase].golpes[r.golpe] ?? habDe(r.clase, r.golpe)?.golpe)?.pesado, vendido = ['abierto', 'enredado', 'caido'].includes(r.est);
     for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0; if (b.disabled !== no) b.disabled = no; b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
   };

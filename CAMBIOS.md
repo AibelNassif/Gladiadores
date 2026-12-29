@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Seis bestias y estilo nuevo**, pasando al juego. Toca `comun/`, `servidor/juego.js`, `servidor/reglas.js`, casi todo `web/`, los tests, `herramientas/`, `DESIGN.md` y `README.md`. Mejor no tocar nada de eso hasta que esta línea desaparezca.
+Nada por ahora.
 
 ## Decidido
 
@@ -18,7 +18,8 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
-- Los gladiadores pelean solos. El público inclina poco: hay un test que lo controla.
+- Gana el mejor mánager. Los gladiadores pelean solos; manejar a mano da una ventaja chica y el público inclina poco. Hay tests que controlan las dos cosas.
+- Tres gladiadores por ludus. Del rival se ven los tres, pero no a cuál manda ni con qué táctica.
 - Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
@@ -33,6 +34,17 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Seis bestias y estilo nuevo
+- Se fueron las ocho clases romanas. Ahora son seis, mitad persona y mitad animal: tatú y toro (tierra), halcón y avispa (aire), pulpo y cangrejo (agua). Agua le gana a tierra, tierra a aire y aire a agua, cerca de 6 de cada 10. Con la táctica que complica al rival, el cruce se empareja.
+- Tres gladiadores por ludus (`REGLAS.maxGladiadores`). Se empieza con el que uno elige y uno de cada uno de los otros dos ambientes. Nadie cambia de animal: para tener otro hay que contratarlo.
+- La pantalla del ludus es una apuesta: a quién mandás y con qué táctica, contra los tres que puede mandar el rival. Los ludus de la computadora sortean a quién mandan.
+- Esquivar a mano, hacia un costado (botones o flechas). Tomar el mando da poco: alguien atento gana cerca del 56%, un robot con reflejos perfectos un 73% (antes 88%) y el que toca al voleo pierde más. Se ajusta en `CONFIG.paso`, `CONFIG.contraSaca` y `CONFIG.justo`.
+- El aguante por resistencia ahora sube en 75 y 95 (antes 65 y 85): con aguantes de 2 o 3, el salto en 65 hacía ganar el 75%.
+- Un ludus que se queda sin nadie recibe un voluntario al cerrar el día.
+- Arena circular vista a 45 grados, que guarda huellas y sangre, con el sol que baja durante la pelea. `web/arena3d.js` se dividió en `web/bestias.js` (modelos y poses) y `web/coliseo.js` (arena, efectos y cámara).
+- Todas las pantallas rehechas. Reglas en `DESIGN.md`. En la entrada pelean dos bestias al azar.
+- **Ojo:** el mundo empieza de cero. La base nueva es `datos/mundo2.db`; la vieja, `datos/juego.db`, queda sin tocar y sin usar. `VERSION` pasó a 6.
 
 ### Tácticas, maestría y habilidades a mano
 - Se sacó la inteligencia. Leer golpes y fintas ahora depende de la maestría propia y de la que se tiene en la clase del rival.

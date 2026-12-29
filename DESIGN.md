@@ -1,30 +1,38 @@
 # Diseño
 
-**Idea:** un afiche callejero de pelea. En Pompeya se pintaban los combates en la pared; en Buenos Aires se pegan afiches de box. Es el mismo objeto: quién contra quién, qué día, a qué hora.
+**Idea:** seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
 
 ## Reglas
-- **Rojo contra azul.** El primer ludus o gladiador es siempre rojo y el segundo azul: en la cartelera, el marcador, la ropa y el muro. No usar esos colores al revés.
-- **Amarillo** para lo de hoy y lo propio: próxima pelea, pestaña activa, tu fila en la tabla.
-- **Negro** para la pantalla de pelea, que se mira de noche. El resto va sobre blanco.
-- **Rojo en botones** solo para la acción principal de cada lugar.
-- **Bordes rectos y tinta plena.** Sin sombras, degradados, esquinas redondeadas, transparencias ni tarjetas flotantes. Se separa con líneas.
-- **Una sola clase de ilustración:** las figuras en trama (`web/fig-*.webp`), en un color más negro. Sin emojis ni íconos genéricos.
-- **Números grandes** cuando el dato importa (hora, stats, resultados).
+- **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D (`web/bestia-*.webp`).
+- **Rojo contra azul.** El primer ludus o gladiador es rojo y el segundo azul: en la cartelera, el marcador, la ropa y la tribuna. No invertirlos.
+- **Tinta.** Los contornos y los marcos son violeta casi negro, gruesos y rectos. Sin sombras difusas, vidrios ni esquinas redondeadas.
+- **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
+- **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
+- **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Ningún otro ícono, ni emojis.
+- **En la pelea, la arena primero.** El marcador va encima, en las esquinas, y los botones pegados abajo.
+
+## 3D
+- Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
+- Luz en dos planos: color pleno y sombra violeta, con un rayado de tinta en el borde (`pinta`, en `web/bestias.js`).
+- Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
+- La arena guarda la pelea: huellas, arrastres y sangre. El sol baja a medida que pasa el tiempo.
 
 ## Tipografía
-De Omnibus-Type, fundición de Buenos Aires.
-- **Truculenta** 900, angosta: títulos, nombres, números. Nunca en párrafos.
-- **Asap**: todo lo demás. Mínimo 13 px, párrafos de hasta 68 caracteres.
+- **Dela Gothic One:** títulos, nombres y números. Nunca en párrafos. Es ancha: probar los nombres largos en 390 px.
+- **Asap:** todo lo demás. Mínimo 13 px y párrafos de hasta 66 caracteres.
 - Sin mayúsculas sostenidas ni rótulos chicos encima de los títulos.
 
 ## Colores
 | Variable | Valor | Uso |
 |---|---|---|
-| `--amarillo` | `#ffcf1a` | Papel del afiche |
-| `--tinta` | `#161311` | Texto, líneas, pantalla de pelea |
-| `--rojo` | `#c91d15` | Primer rincón, acción principal. Sobre amarillo: `#b81410` |
-| `--azul` | `#17409c` | Segundo rincón, foco del teclado |
-| `--gris` | `#5d5852` | Texto secundario |
+| `--noche` | `#24123f` | Fondo |
+| `--tinta` | `#22123a` | Contornos, marcos, texto sobre claro |
+| `--violeta`, `--lila` | `#3a1a63`, `#5a2b94` | Tribuna, botones comunes |
+| `--hueso` | `#fff0cf` | Texto sobre oscuro, fichas |
+| `--arena` | `#ffd683` | Arena, la apuesta del día |
+| `--oro` | `#ffc02e` | Elegido, propio, listo para usar |
+| `--rojo`, `--azul` | `#dc2f18`, `#1f5fd6` | Los dos bandos. Como texto sobre claro: `#b3200c`, `#174ab0` |
+| `--agua`, `--tierra`, `--aire` | `#38c1d9`, `#ffa04a`, `#fffaf0` | Íconos de ambiente |
 
 ## Voz
-Rioplatense, corta, de relator: "se come la finta", "quedó vendido". Los botones dicen qué pasa ("Contratar por 530"). Si algo no se puede, el botón dice por qué ("te faltan 230").
+Rioplatense, corta, de relator: "se come la finta", "quedó vendido". Los botones dicen qué pasa ("Contratar por 530"). Si algo no se puede, se dice por qué ("te faltan 230").

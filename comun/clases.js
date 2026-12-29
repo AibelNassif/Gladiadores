@@ -149,7 +149,7 @@ export const ventajaDe = (mia, suya, clase, propia) => ambienteDe(propia, clase)
   + (CLASES[clase].conviene === mia ? 1 : CLASES[clase].evitar === mia ? -1 : 0) * VENTAJA.clase;
 
 export const STATS = {
-  fuerza: { nombre: 'Fuerza', d: 'Rompe la guardia rival y sus heridas valen más cruces.' },
+  fuerza: { nombre: 'Fuerza', d: 'Rompe la guardia rival y sus golpes lastiman más.' },
   agilidad: { nombre: 'Agilidad', d: 'Se mueve, ataca y esquiva más rápido.' },
   resistencia: { nombre: 'Resistencia', d: 'Aguanta más heridas, tiene más aire y recupera antes la guardia.' },
 };
@@ -167,6 +167,6 @@ export function estiloDe(g) {
   const v = CUERPO.map(k => [k, g[ESTILOS[k].stat]]).sort((a, b) => b[1] - a[1]);
   return v[0][1] - (v[1][1] + v[2][1]) / 2 >= MARGEN ? v[0][0] : g.maestria >= 40 ? 'tecnico' : null;
 }
-export const aguanteDe = g => Math.max(2, Math.min(6, CLASES[g.clase].aguante + (g.resistencia >= 85 ? 2 : g.resistencia >= 65 ? 1 : g.resistencia < 30 ? -1 : 0)));
+export const aguanteDe = g => Math.max(2, Math.min(6, CLASES[g.clase].aguante + (g.resistencia >= 95 ? 2 : g.resistencia >= 75 ? 1 : g.resistencia < 30 ? -1 : 0)));
 
 export const habilidadesDe = (clase, maestria) => CLASES[clase].habilidades.filter(h => maestria >= h.nivel);

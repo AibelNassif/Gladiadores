@@ -115,3 +115,7 @@ test('se empieza con uno de cada ambiente, y esquivar a mano queda guardado', ()
   m.j.acciones.esquivar(a, { id: p.id, lado: -1 }); assert.throws(() => m.j.acciones.esquivar(a, { id: p.id, lado: 1 }), /Todavía/);
   assert.deepEqual(JSON.parse(m.j.uno('SELECT acciones FROM peleas WHERE id = ?', p.id).acciones), [{ tick: 10, bando: lado, tipo: 'esquivar', valor: -1 }]); m.j.cerrar();
 });
+
+test('un ludus que se queda sin nadie recibe un voluntario', () => {
+  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'pulpo'); m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE ludus_id = ?', a); assert.equal(m.j.estado(a).elegido, null); pasar(m, 1); assert.equal(m.j.estado(a).gladiadores.length, 1); m.j.cerrar();
+});

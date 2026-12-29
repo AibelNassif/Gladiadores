@@ -1,6 +1,6 @@
 # Gladiadores
 
-Juego manager multijugador: administrás un ludus, entrenás gladiadores voluntarios y mirás sus peleas todas las noches a la misma hora.
+Juego manager multijugador: administrás un ludus, entrenás gladiadores mitad persona y mitad animal y mirás sus peleas todas las noches a la misma hora.
 
 **Antes de tocar algo, leé [CAMBIOS.md](CAMBIOS.md).**
 
@@ -33,14 +33,25 @@ npm start          # http://localhost:3000
 | `servidor/reglas.js` | Economía, entrenamiento, generación de gladiadores |
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
-| `web/arena3d.js` | Escena 3D: poses, efectos, cámara |
-| `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna |
+| `web/bestias.js` | Las seis bestias en 3D: modelos, tinta y poses |
+| `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
+| `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |
-| `web/fig-*.webp` | Figuras de los afiches. Se regeneran con `herramientas/figuras.cjs` si cambian los modelos |
+| `web/bestia-*.webp` | Retratos de cada bestia, en rojo y en azul. Se regeneran con `herramientas/figuras.cjs` si cambian los modelos |
 
 Para compartir una pelea: `/pelea/ID`, sirve antes, durante y después, sin cuenta. El servidor tiene que estar publicado para que otros lo abran.
 
 El aspecto visual está explicado en [DESIGN.md](DESIGN.md).
+
+## Las seis bestias
+
+| Ambiente | Le gana a | Bestias |
+|---|---|---|
+| Agua: estrategas, con mucho aire | Tierra | Pulpo (red y tridente), cangrejo (pinza y espada) |
+| Tierra: pesadas y lentas | Aire | Tatú (escudo enorme, mucha vida), toro (espadón a dos manos) |
+| Aire: ágiles, aguantan poco | Agua | Halcón (dos espadas), avispa (lanza aguijón) |
+
+El ambiente ayuda pero no decide: gana cerca de 6 de cada 10. Cada ludus tiene tres gladiadores. Del próximo rival se ven los tres, no a cuál manda ni con qué táctica.
 
 ## Cómo funciona una pelea
 
@@ -61,7 +72,9 @@ Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la re
 
 **Tácticas:** ir al frente le gana a moverse, moverse le gana a esperar y esperar le gana a ir al frente. Además, cada clase tiene una táctica que la complica (`conviene`) y otra que le hace el juego (`evitar`).
 
-**Habilidades:** el dueño puede tocarlas en vivo ("Decido yo") o dejar que el gladiador decida. El contraataque frena cualquier golpe y lo devuelve; clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
+**A mano:** el dueño puede tomar el mando en vivo ("Lo manejo yo"): saltar a un costado y usar las habilidades. Da una ventaja chica a quien está atento, y tocar al voleo perjudica.
+
+**Habilidades:** las toca el dueño o las decide el gladiador. El contraataque frena cualquier golpe y lo devuelve; a mano y clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
 
 La pelea alterna estudio, cruce y pausa, y dura unos 25 segundos y 70 como máximo. Con la presentación y la votación, siempre menos de 2 minutos.
 
