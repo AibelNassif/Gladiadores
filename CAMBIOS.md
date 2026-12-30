@@ -10,6 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
+- Domingo a la tarde: los cuatro a la vez. Toca `comun/combate.js` (exporta la ayuda en el dos contra uno; el 1 contra 1 no cambia), `comun/cuatro.js` (nuevo), `servidor/juego.js` (cerrar y armar esa pelea), `web/coliseo.js`, `web/vista.js` y `web/app.js` (dibujar cuatro), `test/`.
 - Sucesos del día. Todo lo que se pueda en `servidor/sucesos.js` (nuevo). Toca poco de `servidor/juego.js` (cierre del día, `estado`, una acción), `web/app.js` (pantalla Entrenar o Pelea), `web/app.css` y `test/`. No toca horarios, duelos ni `comun/`.
 
 ## Decidido
