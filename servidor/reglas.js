@@ -105,5 +105,5 @@ export const puedeGraduarse = g => CLASES[g.clase].novato && nivelDe(g.maestria)
 // Lo que entra al motor de combate. fecha: mientras aprende otra habilidad, ese nivel no cuenta.
 export function ficha(g, fecha = '') {
   const n = niveles(g), elige = { ...g.elige }; if (g.estudia_hasta > fecha) delete elige[g.estudia];
-  return { id: g.id, nombre: g.nombre, clase: g.clase, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
+  return { id: g.id, nombre: g.nombre, clase: g.clase, aspecto: g.aspecto, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
 }

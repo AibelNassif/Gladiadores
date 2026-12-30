@@ -46,7 +46,7 @@ export class Coliseo {
   }
   larga(k, x, y, z, n, f, sube = 1, tam = 1) { for (let i = 0; i < n; i++) { const L = this[k], p = L[this.ix[k]++ % L.length]; p.visible = true; p.position.set(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3); p.v.set((Math.random() - 0.5) * f, (0.3 + Math.random()) * f * 0.5 * sube, (Math.random() - 0.5) * f); p.vida = p.tot = 0.35 + Math.random() * 0.4; p.tam = tam * (0.5 + Math.random()); p.rotation.set(Math.random() * 6, Math.random() * 6, 0); } }
   estalla(x, y, z, tam, c = '#ffc02e') { const g = this.golpes[this.gi++ % 5]; g.visible = true; g.position.set(x, y, z); g.k = 0; g.tam = tam; g.c.material.color.set(c); g.giro = Math.random() * 6; }
-  preparar(s) { this.rastrillar(); for (const g of this.g) { this.e.remove(g.raiz); g.raiz.traverse(x => x.geometry?.dispose()); } for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, i)); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); }
+  preparar(s, asp = []) { this.rastrillar(); for (const g of this.g) { this.e.remove(g.raiz); g.raiz.traverse(x => x.geometry?.dispose()); } for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, i, asp[i])); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); }
   eventos(s, ev) {
     for (const q of ev) {
       const a = s.g[q.de], b = s.g[1 - q.de]; if (!a) continue; const dx = b.x - a.x, dz = b.y - a.y, l = Math.sqrt(dx * dx + dz * dz) || 1, mx = a.x + dx * 0.62, mz = a.y + dz * 0.62;

@@ -1,6 +1,7 @@
 // Los cuatro minijuegos de entrenamiento, a pantalla completa. Las reglas y la nota están en comun/entreno.js;
 // acá se dibuja y se juntan los toques, que después puntúa el servidor.
 import { JUEGOS, CARRILES, PASO, reto, franjaEn, pasoRoca } from '/comun/entreno.js';
+import { retrato } from './retrato.js';
 const C = { tinta: '#22123a', noche: '#24123f', lila: '#5a2b94', hueso: '#fff0cf', arena: '#ffd683', surco: '#f0b95a', oro: '#ffc02e', rojo: '#dc2f18', agua: '#38c1d9', verde: '#2f8f46', claro: '#8fd14f', madera: '#a8622c', piedra: '#9a8bb5' };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -8,7 +9,7 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function jugar(caja, datos, suena, listo) {
   const R = reto(datos.area, datos.nivel, datos.semilla, datos.tranquilo), J = JUEGOS[R.area];
   caja.innerHTML = `<canvas role="img" aria-label="${J.nombre}. ${J.d}"></canvas>${J.boton ? `<button type="button" class="golpe fuerte">${J.boton}</button>` : ''}`;
-  const cv = caja.firstChild, x = cv.getContext('2d'), fig = new Image(); fig.src = `/web/bestia-${datos.clase}-rojo.webp`;
+  const cv = caja.firstChild, x = cv.getContext('2d'), fig = new Image(); fig.src = `/web/bestia-${datos.clase}-rojo.webp`; if (Number.isFinite(datos.aspecto)) retrato(datos.clase, 'rojo', datos.aspecto).then(u => { if (u) fig.src = u; });
   let W = 0, H = 0, u = 1, t0 = 0, vivo = true, golpe = 0, antes = 0, sono = 0, dicho = '', dichoT = -9, roca = { y: 0.45, v: 0 }, pasos = 0, toco = false, bien = 0; const marcas = [], cortes = new Map(), restos = [];
   const ahora = () => (performance.now() - t0) / 1000, decir = t => { dicho = t; dichoT = ahora(); };
   // Sonido, hecho en el momento.

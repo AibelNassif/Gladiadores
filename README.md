@@ -51,7 +51,9 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
 | `servidor/google.js` | Ida y vuelta para entrar con Google |
-| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta y poses |
+| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta, dibujos del pelaje y poses |
+| `web/aspecto.js` | El aspecto de cada gladiador: color, dibujo, piel y rarezas, a partir de su número |
+| `web/retrato.js` | El retrato propio de cada gladiador, sacado del modelo 3D en el navegador |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |

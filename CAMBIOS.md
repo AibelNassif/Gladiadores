@@ -40,6 +40,16 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## Hecho
 
+### Cada bestia con su aspecto propio
+- **Aspecto:** cada gladiador tiene un número (`aspecto` en la base), sorteado una vez al llegar. Los que ya estaban reciben el suyo al arrancar el servidor. De ese número salen el color, el dibujo (liso, rayas, manchas, anillos, moteado, red o barcino) y la piel de la mitad persona: `web/aspecto.js`.
+- **Por especie**, cada una con sus colores y dibujos. **Una de cada 50 es rara** (pulpo de anillos azules, cangrejo albino, tatú rosado, overo azul, gerifalte, avispa azul metálico...). Es solo de lujo: pelea igual y cuesta igual.
+- **El bando pasa a la ropa:** pecho, paños, brazales, casco del novato y escudos siguen rojo o azul. Lo animal ya no.
+- Los dibujos se pintan en el shader de `pinta`, sin texturas: `pinta(color, { dib })`. Casi no cuesta nada.
+- El número va en la ficha (`ficha`), en `verPelea`, en el rival, en el ejercicio y en el `hola` del vivo (`aspectos`). **No entra al combate:** `comun/combate.js` no cambió y VERSION sigue igual. Peleas viejas sin número toman uno del nombre.
+- **Retratos propios:** `fig(clase, color, aspecto)` marca la imagen y `web/retrato.js` la cambia por el retrato de ese gladiador, armado en el navegador uno por vez. Mientras tanto se ve el de la clase.
+- El laboratorio sortea aspectos nuevos en cada muestra.
+- Test nuevo: `test/aspecto.test.js`.
+
 ### El juez y las tarjetas. VERSION 11
 - Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).
 - **Tarjetas:** la primera trampa vista es amarilla; la segunda, roja, y quien la hizo queda afuera del estadio el resto de esa pelea: no puede usar la tribuna, y si es el dueño su gladiador pasa a pelear solo. La tarjeta es para el ludus que hizo la trampa, nunca para el gladiador que apoya, así nadie puede hacer sancionar a otro. Sin multas.

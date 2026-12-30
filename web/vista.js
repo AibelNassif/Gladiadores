@@ -34,7 +34,7 @@ export class Vista {
     const P = this.caja.closest('.pelea') ?? this.caja, H = P.clientHeight, alto = P.clientWidth < H, ve = q => { const e = P.querySelector(q); return e?.getClientRects().length ? e.getBoundingClientRect() : null; }, m = ve('.marcador')?.bottom ?? 0, f = ve('.final'), c = ve('.mandos');
     P.style.setProperty('--marc', Math.round(m) + 'px'); this.arena.margen = [alto ? m : m * 0.5, f && alto ? Math.min(H * 0.5, H - f.top) : alto && c ? Math.max(0, H - Math.min(...[...P.querySelector('.mandos').querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().top), H)) : 40, f && !alto ? f.width : 0];
   }
-  preparar(s) { this.s = s; this.arena.preparar(s); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(`${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
+  preparar(s, asp) { this.s = s; this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(`${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
   // Muestra una foto. Los eventos se cuentan una sola vez.
   mostrar(s) { this.s = s; if (s.ev.length) { this.arena.eventos(s, s.ev); for (const e of s.ev) this.contar(s, e); } this.marcar(); }
   marcar() {
