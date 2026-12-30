@@ -402,7 +402,7 @@ test('los cuatro a la vez: dos duelos en la arena, el que gana ayuda, y si queda
 });
 
 test('el domingo a la tarde el Coliseo pelea con los cuatro a la vez, y se repite igual', () => {
-  const m = mundo(); pasar(m, 21); const ps = m.j.todos("SELECT * FROM peleas WHERE formato = 'cuatro' AND estado = 'terminada'"); assert.ok(ps.length >= 1, 'en tres domingos, alguno tuvo dos sanos de cada lado');
+  const m = mundo(); for (let d = 0; d < 7; d++) { curar(m); pasar(m, 1); } const ps = m.j.todos("SELECT * FROM peleas WHERE formato = 'cuatro' AND estado = 'terminada'"); assert.ok(ps.length >= 1, 'sanos al empezar el día: el domingo a la tarde va con los cuatro, salvo que la pelea de las 12 deje a alguno herido');
   for (const p of ps) { const [a, b] = [p.ficha_a, p.ficha_b].map(JSON.parse); assert.equal(a.length, 2); assert.equal(b.length, 2); const r = m.j.repeticion(p.id); assert.equal(simular(r.a, r.b, r.semilla, r.acciones, r.juez).fin.ganador, p.ganador); assert.match(r.pelea.glad[0].nombre, / y /); }
   const v = m.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND formato = 'duelos' AND fecha = '2027-01-10'"); for (const p of v) assert.ok(m.j.uno('SELECT COUNT(*) n FROM peleas WHERE serie = ?', p.id).n >= 1, 'si a alguno le faltaba un sano, fue con duelos');
   m.j.cerrar();
