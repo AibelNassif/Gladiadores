@@ -1,0 +1,169 @@
+# Cambios
+
+Leer antes de tocar algo. Lo más nuevo va arriba.
+
+**Cómo usarlo**
+1. `git pull` y leer lo nuevo de acá.
+2. Anotarse en "En curso", con los archivos que se van a tocar, y subirlo enseguida.
+3. Trabajar en una rama propia.
+4. Al terminar, borrar la línea de "En curso" y agregar una entrada en "Hecho": qué cambió, por qué y qué tiene que saber el otro.
+
+## En curso
+
+- Peleas a las 12 y a las 19, duelos con final y monitor de ludus de la computadora. Toca `servidor/juego.js`, `servidor/reglas.js`, `servidor/web.js`, `comun/combate.js` (arrancar con daño), `web/` (cartelera y vivo), `test/`.
+- Sucesos del día. Todo lo que se pueda en `servidor/sucesos.js` (nuevo). Toca poco de `servidor/juego.js` (cierre del día, `estado`, una acción), `web/app.js` (pantalla Entrenar o Pelea), `web/app.css` y `test/`. No toca horarios, duelos ni `comun/`.
+
+## Decidido
+
+- Se entra con la cuenta de Google, pidiendo los datos mínimos, o como invitado, que pierde todo al cerrar sesión.
+- Gladiadores voluntarios contratados. No se compran personas.
+- Liga, más invitaciones a eventos por fama.
+- Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
+- Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
+- Gana el mejor mánager. Los gladiadores pelean solos; manejar a mano da una ventaja chica y el público inclina poco. Hay tests que controlan las dos cosas.
+- El ludus es de un elemento para siempre. Todos empiezan de novatos y se gradúan en maestría 4 (`docs/diseno-v2.md`).
+- Dos gladiadores por ludus, tres con la tercera cama. Del rival se ven todos, pero no a cuál manda ni con qué táctica.
+- Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
+- La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
+- Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
+- Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días.
+- La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
+- Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
+
+- Todo el juego entra en una pantalla, sin deslizar. En la pelea, los botones van sobre la arena, en las esquinas.
+
+## Por decidir
+
+- Hora de las peleas: hoy 21:00 de Buenos Aires.
+- Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
+- Qué ideas de [docs/investigacion-juegos.md](docs/investigacion-juegos.md) se hacen primero.
+- Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
+
+## Hecho
+
+### El juez y las tarjetas. VERSION 11
+- Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).
+- **Tarjetas:** la primera trampa vista es amarilla; la segunda, roja, y quien la hizo queda afuera del estadio el resto de esa pelea: no puede usar la tribuna, y si es el dueño su gladiador pasa a pelear solo. La tarjeta es para el ludus que hizo la trampa, nunca para el gladiador que apoya, así nadie puede hacer sancionar a otro. Sin multas.
+- **Jueces** (`CONFIG.jueces`, en `comun/combate.js`): el Caracol en liga y eventos, que tarda 2 segundos en darse vuelta; la Lechuza en el Coliseo, que gira en medio segundo. El giro es el aviso. Cuánto se queda de cada lado varía y no se manda al navegador: hay que mirarlo.
+- La silla ya no es una sola por pelea: espera 20 segundos, y con 7 de influencia alcanza para dos. Es la única trampa por ahora (`trampa: true`); las que se destraben en el ludus se agregan igual.
+- El giro corre con el reloj real y la tirada es del motor: la repetición sale idéntica. `crearCombate` y `simular` reciben el juez al final; sin juez nadie ve nada (práctica, `npm run balance`).
+- La pelea guarda su juez (columna `juez`, se agrega sola). Las tarjetas viven solo durante la pelea en vivo.
+- Peso medido (4.000 peleas, stats 50): dos sillas con el juez de espaldas suman unos 3 puntos de cada 100; tiradas sin mirar, 1 con el Caracol y nada con la Lechuza. Toda la tribuna de espaldas, unos 5. El test de tribuna a pleno sigue por debajo de 59.
+- En la tribuna se ve el juez y hacia dónde mira; el botón de la silla se ilumina cuando está de espaldas. Falta dibujarlo en la arena 3D.
+
+### Todo en una pantalla y minijuegos de entrenamiento
+- **Nada se desliza.** La pelea ocupa toda la pantalla y los controles van en las esquinas. En el resto, lo que no entra se reparte en páginas: `paginar` (`web/hojas.js`) sobre cualquier caja con clase `pag`. Un título con `data-junto` no queda solo al final de una página.
+- **Cinco pestañas:** Pelea, Entrenar, Ludus (obras, puerta, entrenadores, cuentas), Liga (tabla, fechas, Coliseo) y Bestias. El primer día no se muestra Ludus.
+- **Minijuegos** (`comun/entreno.js` las reglas, `web/entreno.js` el dibujo): partir el poste, sandías, sostener la roca y seguir el tambor. Uno por gladiador y por día. Suman hasta 30% a ese entrenamiento durante tres noches, y se ponen más difíciles con el nivel. No jugar no resta nada.
+- El navegador manda los toques y **el servidor pone la nota**. Un modo más tranquilo llega a 70, para quien no puede tocar rápido.
+- **Ritmo:** suave, normal o fuerte. Fuerte rinde una vez y media, cansa y, con menos de 60 de energía, puede lastimar un día. Los ludus de la computadora entrenan normal.
+- **Sin gladiadores sanos en ninguno de los dos ludus**, la pelea no se hace: `ganador` queda en `NULL` y no cuenta en la tabla.
+- El laboratorio también es a pantalla completa, con un panel para armar la pelea.
+- También: archivo para el calendario ("Recordármelo"), archivos comprimidos y con caché, y las habilidades de los ludus de la computadora.
+- El motor no cambió: sigue VERSION 10. La base agrega sola las columnas nuevas.
+
+### Pelea de práctica, final propio y qué pasó anoche. VERSION 10
+- **Práctica** (`#practica/ID`): tu gladiador contra uno parejo, con la táctica elegida. El servidor arma las dos fichas (`practica`) y la pelea corre en el navegador. No da premio, heridas ni maestría, y no guarda nada.
+- **Final propio:** dice si ganaste, cuánto cobraste, qué aprendió, si quedó herido y un consejo para tu gladiador. Quien mira de afuera ve el final de siempre.
+- **Al volver**, arriba de todo va la última pelea y lo que cambió desde entonces. Se va con "Listo", y no aparece si ya viste el final y no hubo novedades.
+- Lo que dejó cada pelea va en `resumen.saldo`. `verPelea` lo saca y le da a cada uno solo lo suyo (`mio`): no mandar `saldo` entero.
+- Las subidas de nivel por entrenamiento ahora son novedades.
+- VERSION sube porque `explicar` da un consejo para cada uno. Las reglas no cambiaron y el balance es idéntico.
+
+### Errores de la revisión previa a publicar. VERSION 9
+- **Coliseo:** nadie pelea sin aceptar. Quien se registra recibe la invitación sin aceptar, y si no hay suplente la pelea se suspende.
+- **Liga:** si el servidor estuvo apagado un lunes, al volver se juegan todas las fechas.
+- **Divisiones:** a primera se llega solo subiendo. Si se llena la de novatos, se abre otra debajo.
+- **Fintas:** `foto` ya no manda el tiempo exacto del golpe ni el aire gastado mientras se prepara. No agregar nada que lo delate: hay test.
+- **Red y sillazo** cortan el contraataque. El balance quedó igual: clases entre 47,9 y 51,8.
+- **Modo manual:** salir antes de que empiece la pelea cancela el mando.
+- **Ludus:** se sigue actualizando después de elegir táctica o entrenamiento.
+- En "Elegí una", la habilidad que no alcanza se ve distinta y dice qué pide.
+
+### Jugar como invitado
+- Se avisa antes de empezar, en todas las pantallas del ludus y al cerrar sesión: si salís, se pierde todo.
+- Al salir, o a los 30 días sin entrar, `liberar` borra lo del invitado y el ludus pasa a la computadora. La liga sigue.
+- "Guardar mi ludus con Google" conserva el progreso. Si esa cuenta ya tiene ludus, no se toca ninguno.
+- La sesión se renueva sola mientras se juega, para todos.
+- `IP_REAL`: detrás de un proxy, el tope de intentos se cuenta por persona. Ponerla al publicar.
+
+### Entrar con Google
+- Con `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` y `DIRECCION`, se entra con Google o como invitado. Sin ellas sigue nombre y clave, para probar en tu máquina. Los pasos están en `README.md`.
+- Se pide solo `openid`: **no agregar correo ni perfil**. En `ludus.clave` queda `google:` y un hash del número de cuenta.
+- Un ludus por cuenta. La primera vez se eligen nombre y elemento después de entrar.
+- Falta probarlo con credenciales reales: los tests usan un Google falso.
+
+### Estados y cuadritos de ayuda
+- Siete estados y 14 de las 24 habilidades nuevas que los dejan: [docs/estados.md](docs/estados.md). `VERSION` pasa a 8: las repeticiones viejas dejan de valer, pero no hace falta reiniciar la base.
+- La interfaz está en `web/pista.js`. Una habilidad nueva necesita `d` (qué hace, hasta 60 caracteres) y `c` (cómo se contrarresta, hasta 32). Si deja un estado, `deja: 'sangrando'`.
+- Los textos largos de habilidades salieron de las fichas, de Bestias y de la pelea: ahora van en el cuadrito.
+- El evento `desarma` ya no existe: es `estado`, con `estado: 'desarmado'`.
+- **Balance:** cada bestia gana entre 47,9% y 51,8% por categoría, y el elemento favorable entre 58,1% y 61,0%. Entre las dos opciones de un nivel, cuatro quedan apenas fuera de 45–55: Muralla, Mudanza y Pinza de hierro ganan 43–45%; Camuflaje, 56%.
+
+### Diseño v2 en el juego
+- Novatos que se gradúan en maestría 4, stats del 1 al 10, ludus de un elemento, Puerta de reclutas, un espacio de entrenamiento por stat, mejoras que dejan plata, 48 habilidades (una de dos por nivel, con requisitos y rangos) y eventos en arenas propias. Todo está en [docs/diseno-v2.md](docs/diseno-v2.md); la sección 9 dice qué cambió al implementarlo.
+- Los gladiadores eligen cuándo tirar los golpes especiales: `momento()`, en `comun/combate.js`.
+- **Balance medido con el motor real:** cada bestia gana entre 47% y 52,5% en cada categoría, y el elemento favorable entre 58,5% y 61,3%. Se mide con `node herramientas/simulacion/simular.mjs 40000 4000`.
+- Stats y maestría se guardan en **puntos** (0 a 1.680). El nivel sale de `nivelDe(puntos)` y el motor usa `interno(nivel)`, de 15 a 90. No mezclarlos.
+- La última división es la de novatos. Los precios y sueldos están en `REGLAS` y `MEJORAS`, en `servidor/reglas.js`.
+- Pantallas nuevas: Obras y Puerta (reemplaza al mercado). La ficha muestra cómo graduarse y qué habilidad elegir. El laboratorio deja elegir niveles, novatos y las dos opciones de cada habilidad.
+- Modelo 3D del novato, con una cresta según su elemento, y poses para bramido, muralla, furia y camuflaje.
+- **Ojo:** el mundo empieza de cero otra vez, en `datos/mundo3.db`. Las bases anteriores quedan sin tocar y sin usar. `VERSION` pasó a 7.
+
+### Diseño v2 para implementar (solo documentos)
+- [docs/diseno-v2.md](docs/diseno-v2.md): novatos que se gradúan en maestría 4, stats del 1 al 10 (+70% por nivel), ludus de un elemento con Puerta de reclutas y mejoras, un espacio de entrenamiento por stat, dos habilidades por nivel (48 en total) con requisitos y rangos, peso del elemento por nivel y ajuste de clases. Decidido por Aibel el 29/12/2026.
+- `herramientas/simulacion/`: simulador que mide ese diseño sobre una copia de `comun/`. Ver su LEEME.
+- No se tocó el código del juego. **Ojo:** lo más urgente para el balance es que el gladiador elija cuándo tirar los golpes especiales (sección 9 del diseño).
+
+### Seis bestias y estilo nuevo
+- Se fueron las ocho clases romanas. Ahora son seis, mitad persona y mitad animal: tatú y toro (tierra), halcón y avispa (aire), pulpo y cangrejo (agua). Agua le gana a tierra, tierra a aire y aire a agua, cerca de 6 de cada 10. Con la táctica que complica al rival, el cruce se empareja.
+- Tres gladiadores por ludus (`REGLAS.maxGladiadores`). Se empieza con el que uno elige y uno de cada uno de los otros dos ambientes. Nadie cambia de animal: para tener otro hay que contratarlo.
+- La pantalla del ludus es una apuesta: a quién mandás y con qué táctica, contra los tres que puede mandar el rival. Los ludus de la computadora sortean a quién mandan.
+- Esquivar a mano, hacia un costado (botones o flechas). Tomar el mando da poco: alguien atento gana cerca del 56%, un robot con reflejos perfectos un 73% (antes 88%) y el que toca al voleo pierde más. Se ajusta en `CONFIG.paso`, `CONFIG.contraSaca` y `CONFIG.justo`.
+- El aguante por resistencia ahora sube en 75 y 95 (antes 65 y 85): con aguantes de 2 o 3, el salto en 65 hacía ganar el 75%.
+- Un ludus que se queda sin nadie recibe un voluntario al cerrar el día.
+- Arena circular vista a 45 grados, que guarda huellas y sangre, con el sol que baja durante la pelea. `web/arena3d.js` se dividió en `web/bestias.js` (modelos y poses) y `web/coliseo.js` (arena, efectos y cámara).
+- Todas las pantallas rehechas. Reglas en `DESIGN.md`. En la entrada pelean dos bestias al azar.
+- **Ojo:** el mundo empieza de cero. La base nueva es `datos/mundo2.db`; la vieja, `datos/juego.db`, queda sin tocar y sin usar. `VERSION` pasó a 6.
+
+### Tácticas, maestría y habilidades a mano
+- Se sacó la inteligencia. Leer golpes y fintas ahora depende de la maestría propia y de la que se tiene en la clase del rival.
+- Tácticas en piedra, papel o tijera, y cada clase con una que la complica y otra que la favorece. El peso está en `VENTAJA`, en `comun/clases.js`.
+- La maestría sube mucho más peleando que entrenando (`REGLAS.oficio`). Se puede entrenar la de otra clase para aprender a enfrentarla.
+- Cada clase tiene un contraataque desde maestría 10 y golpes especiales después. Se tocan en vivo (botones o teclas 1 a 4) o los decide el gladiador. Si el dueño se desconecta, sigue solo.
+- La pantalla del ludus muestra a quién mandaría el próximo rival y qué táctica conviene.
+- Nadie recibe si un golpe es finta: `foto` no lo dice, porque a mano sería hacer trampa.
+- `npm run medir`: stats al máximo, tácticas, clases y a mano contra automático.
+- Las bases viejas se adaptan solas. `VERSION` pasó a 4.
+
+### Mirar sin cuenta y compartir
+- Cada pelea tiene un enlace, `/pelea/ID`. Antes muestra la cuenta regresiva, durante la pelea en vivo y después la repetición. No pide cuenta.
+- Para alentar, abuchear, votar o tirar sillas sigue haciendo falta un ludus.
+- La vista previa del enlace nunca dice quién ganó. La imagen es `web/tapa.jpg` (se regenera con `herramientas/tapa.cjs`).
+- La entrada ofrece mirar una pelea antes de registrarse, y al terminar una se ofrece otra.
+- Tope de 500 espectadores por pelea (`MIRONES`, en `servidor/juego.js`).
+- **Ojo:** lo que devuelven `/api/pelea` y `/api/cartelera` lo ve cualquiera. No agregar ahí ganador, resumen ni semilla: hay un test que lo controla.
+
+### Peleas más cortas y únicas
+- Pedido: que no sean siempre tres heridas, tres parries y cuatro esquives, y que haya varias formas de pelear.
+- Duración típica: de unos 43 a unos 25 segundos. Máximo: de 100 a 70. Casi la mitad de ataques.
+- El aguante ya no es fijo: de dos a seis heridas, según clase y resistencia. Los golpes valen una, dos o tres.
+- Cinco estilos según la mejor stat, cada uno con una jugada propia. Se tocan en `ESTILOS`, en `comun/clases.js`.
+- Agilidad y maestría deciden de verdad cuánto se esquiva y cuánto se desvía.
+- Los gladiadores nuevos nacen con una stat fuerte y una floja.
+- En la base, las heridas de cada pelea se guardan de 0 a 3 en proporción al aguante, para que la tabla sea justa.
+- `npm run balance` ahora compara también los estilos. `VERSION` pasó a 3.
+
+### Identidad visual y consejo
+- Rediseño completo: afiche de pelea, rincón rojo contra rincón azul. Reglas en `DESIGN.md`.
+- El anuncio de cada pelea va pintado en el muro de la arena. Las figuras salen de los modelos 3D.
+- Pantalla de entrada que explica el juego en tres pasos. La tribuna muestra cuánta influencia queda y cuánto cuesta cada acción.
+- Arreglo: si el servidor se caía en plena pelea, se recalculaba sin las acciones del público. Ahora se guardan al momento.
+- El barrido del retiarius ahora siempre hiere en la pierna. `VERSION` pasó a 2.
+
+### Primera versión jugable
+- Motor de combate nuevo, a partir del prototipo "Pelea en la arena": guardia, aperturas y heridas en vez de vida.
+- Ocho clases con ventajas propias y tres habilidades cada una, que se destraban con maestría 25, 50 y 75.
+- Stats: fuerza, agilidad, inteligencia, resistencia y maestría por clase. Se entrena una por día por gladiador.
+- Servidor con cuentas, mercado compartido, entrenadores, sueldos, liga, Coliseo, peleas en vivo con público y repeticiones.
+- **Ojo:** si cambia cualquier regla o número de `comun/`, hay que subir `VERSION` en `comun/combate.js`. Si no, las repeticiones viejas muestran otra pelea.

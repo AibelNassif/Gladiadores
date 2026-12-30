@@ -1,0 +1,236 @@
+{
+ "clases": {
+  "cangrejo": {
+   "def": {
+    "parry": 4.6
+   },
+   "mod": {
+    "castigo": 0.45,
+    "contra": 0.1
+   }
+  },
+  "avispa": {
+   "mod": {
+    "esquive": 0.26
+   }
+  },
+  "pulpo": {
+   "mod": {
+    "aire": 0.0
+   },
+   "def": {
+    "esquive": 2.2
+   }
+  },
+  "tatu": {
+   "mod": {
+    "temple": 0.55
+   },
+   "vel": 2.75
+  },
+  "toro": {
+   "mod": {
+    "temple": 0.05
+   }
+  },
+  "halcon": {
+   "mod": {
+    "parry": 0.0
+   }
+  }
+ },
+ "habA": {
+  "toro": {
+   "contra": {
+    "activa": {
+     "ventana": 0.85
+    }
+   },
+   "bravura": {
+    "mod": {
+     "rompe": 0.22
+    }
+   },
+   "embestida": {
+    "activa": {
+     "espera": 16
+    },
+    "golpe": {
+     "filo": 0
+    }
+   },
+   "partir": {
+    "activa": {
+     "espera": 22
+    }
+   }
+  },
+  "tatu": {
+   "coraza": {
+    "mod": {
+     "bloqueo": 0.35
+    }
+   },
+   "rodada": {
+    "golpe": {
+     "postura": 52,
+     "tira": 1.0
+    }
+   }
+  },
+  "halcon": {
+   "contra": {
+    "activa": {
+     "ventana": 0.55
+    }
+   },
+   "tormenta": {
+    "mod": {
+     "cadena": 0.08
+    }
+   },
+   "vista": {
+    "mod": {
+     "leer": 0.15
+    }
+   }
+  },
+  "avispa": {
+   "contra": {
+    "activa": {
+     "ventana": 0.6
+    }
+   },
+   "zumbido": {
+    "mod": {
+     "finta": 0.05
+    }
+   },
+   "enjambre": {
+    "golpe": {
+     "postura": 30,
+     "filo": 0.42
+    }
+   },
+   "vuelo": {
+    "mod": {
+     "esquive": 0.4
+    }
+   }
+  },
+  "pulpo": {
+   "contra": {
+    "activa": {
+     "ventana": 0.95
+    }
+   },
+   "ventosa": {
+    "golpe": {
+     "filo": 0.35,
+     "engancha": 0.45
+    }
+   },
+   "tinta": {
+    "mod": {
+     "creible": 0.06,
+     "finta": 0.03
+    }
+   },
+   "redRapida": {
+    "mod": {
+     "red": 0.1
+    }
+   }
+  },
+  "cangrejo": {
+   "tenaza": {
+    "mod": {
+     "parry": 0.1
+    }
+   },
+   "triturar": {
+    "golpe": {
+     "filo": 0.75
+    }
+   }
+  }
+ },
+ "habB": {
+  "tatu": {
+   "terremoto": {
+    "activa": {
+     "espera": 9
+    },
+    "golpe": {
+     "prep": 0.6,
+     "tira": 0.9,
+     "postura": 45,
+     "filo": 0.35
+    }
+   }
+  },
+  "halcon": {
+   "remolino": {
+    "golpe": {
+     "filo": 0.26
+    }
+   }
+  },
+  "pulpo": {
+   "contra": {
+    "activa": {
+     "ventana": 0.9
+    },
+    "mod": {
+     "esquive": 0
+    }
+   },
+   "chorro": {
+    "mod": {
+     "zafa": 0.4,
+     "dash": -0.15
+    }
+   },
+   "camuflaje": {
+    "mod": {
+     "creible": 0.08,
+     "finta": 0.06,
+     "esquive": 0
+    }
+   },
+   "abrazo": {
+    "mod": {
+     "red": 0.1
+    }
+   }
+  },
+  "toro": {
+   "bramido": {
+    "mod": {
+     "aire": 0.05,
+     "leer": 0.0
+    }
+   },
+   "furia": {
+    "mod": {
+     "temple": 0.1,
+     "rompe": 0.03
+    }
+   }
+  },
+  "avispa": {
+   "aguijon": {
+    "golpe": {
+     "filo": 0.36
+    }
+   }
+  },
+  "cangrejo": {
+   "pinzaHierro": {
+    "golpe": {
+     "filo": 0.55
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+# Diseño
+
+**Idea:** novatos con casco que se convierten en seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
+
+## Reglas
+- **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D (`web/bestia-*.webp`).
+- **Rojo contra azul.** El primer ludus o gladiador es rojo y el segundo azul: en la cartelera, el marcador, la ropa y la tribuna. No invertirlos.
+- **Tinta.** Los contornos y los marcos son violeta casi negro, gruesos y rectos. Sin sombras difusas, vidrios ni esquinas redondeadas.
+- **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
+- **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
+- **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los únicos otros íconos son los de estado (`iconoEstado`, en `web/pista.js`): figura llena de un color con contorno de tinta. Ni emojis ni librerías.
+- **Niveles del 1 al 10** en diez tramos rectos. Las obras, igual, con los tramos que tengan.
+- **Nada se desliza.** Cada pantalla entra entera. Lo que no entra pasa de página con botones, rueda o dedo; nunca con barra de desplazamiento. Probar en 360×640, 390×700, 844×390, 1280×720 y 1920×1080.
+- **Al entrar al ludus:** primero qué pasó, en pantalla propia, y después qué se decide hoy.
+- **En la pelea, la arena primero.** Llena la pantalla. Arriba se lee (marcador y reloj); abajo se toca: esquivar a la izquierda, habilidades a la derecha. La tribuna va a la derecha, y en celular vertical, sobre las habilidades. El centro queda libre.
+- **Botones de 44 px o más.** La navegación va arriba en computadora y abajo en celular vertical.
+
+## 3D
+- Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
+- Luz en dos planos: color pleno y sombra violeta, con un rayado de tinta en el borde (`pinta`, en `web/bestias.js`).
+- El novato es una persona con casco liso. La cresta dice su elemento: ola, picos o plumas.
+- **Cuadrito de ayuda:** fondo hueso, borde de tinta, título y una o dos líneas, al lado de lo que explica. Lo que hace una habilidad va ahí, no en la pantalla. En celular, durante la pelea, va debajo del marcador.
+- Los estados que deja el rival van en íconos al pie, con cuenta regresiva. Los propios se ven además en el cuerpo: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
+- Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
+- La arena guarda la pelea: huellas, arrastres y sangre. El sol baja a medida que pasa el tiempo.
+
+## Tipografía
+- **Dela Gothic One:** títulos, nombres y números. Nunca en párrafos. Es ancha: probar los nombres largos en 390 px.
+- **Asap:** todo lo demás. Mínimo 15 px y párrafos de hasta 66 caracteres.
+- Sin mayúsculas sostenidas ni rótulos chicos encima de los títulos.
+
+## Colores
+| Variable | Valor | Uso |
+|---|---|---|
+| `--noche` | `#24123f` | Fondo |
+| `--tinta` | `#22123a` | Contornos, marcos, texto sobre claro |
+| `--violeta`, `--lila` | `#3a1a63`, `#5a2b94` | Tribuna, botones comunes |
+| `--hueso` | `#fff0cf` | Texto sobre oscuro, fichas |
+| `--arena` | `#ffd683` | Arena, la apuesta del día |
+| `--oro` | `#ffc02e` | Elegido, propio, listo para usar |
+| `--rojo`, `--azul` | `#dc2f18`, `#1f5fd6` | Los dos bandos. Como texto sobre claro: `#b3200c`, `#174ab0` |
+| `--agua`, `--tierra`, `--aire` | `#38c1d9`, `#ffa04a`, `#fffaf0` | Íconos de ambiente |
+
+## Voz
+Rioplatense, corta, de relator: "se come la finta", "quedó vendido". Los botones dicen qué pasa ("Contratar por 530"). Si algo no se puede, se dice por qué ("te faltan 230").
