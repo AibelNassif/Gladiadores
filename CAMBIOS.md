@@ -26,7 +26,7 @@ Nada por ahora.
 - Pocos golpes decisivos, sin barra de vida. Peleas cortas y todas distintas: se puede ganar por daño, velocidad, aguante o técnica.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
-- Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días.
+- Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días; si no queda nadie sano, sale el menos lastimado con la herida encima.
 - La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
 - Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
 
@@ -49,6 +49,14 @@ Nada por ahora.
 - **Medidor:** `?medir` muestra cuadros por segundo, dibujos y triángulos arriba a la izquierda. Queda prendido en ese navegador hasta `?medir=no`.
 - **Para seguir bajando:** cada bestia todavía son unas 45 mallas porque cada articulación se mueve aparte. Bajar más pide esqueleto (una malla por bestia), y es otro trabajo.
 - No toca `comun/` ni las reglas.
+
+### Si no queda nadie sano, sale el menos lastimado
+- Pedido: que no se pierdan peleas por las heridas. Aibel dijo que avance con la recomendación; **se puede volver atrás** si prefiere heridas más cortas o dejarlo como estaba (todo está en `porHerida` y `fichaDe`, en `servidor/juego.js`).
+- Si a un ludus no le queda ningún sano, sale el que vuelve antes (y, si empatan, el mejor). Lo mismo para el segundo de los duelos y de los cuatro a la vez. Pelea con la herida encima: 1 punto de daño si vuelve hoy, 2 si le falta más (`arrastra` en la ficha).
+- Lo que ya traía no vuelve a contar para la próxima baja: solo cuenta el daño nuevo de esa pelea. Eso también arregla la final de los duelos, que antes sumaba dos veces el daño del primer duelo.
+- Antes de esto, en 28 días y 4 mundos, se quedaban sin pelear 40 de cada 100 peleas de las 12 y 64 de cada 100 series de las 19. Ahora, ninguna. Los domingos con los cuatro a la vez pasaron de 17 a 32 de 32, y hay cruce final en 42 de cada 100 series.
+- A cambio, hay más heridos: el día promedio tiene heridos a 57 de cada 100 gladiadores (antes 42), y hubo 12 muertes en el Coliseo en vez de 7. El herido le gana a uno sano 39 de cada 100 veces.
+- Una pelea sin nadie se da solo si el ludus no tiene ningún gladiador vivo.
 
 ### Domingo a la tarde: los cuatro a la vez. VERSION 12
 - Pedido: el domingo a las 19, en el Coliseo, los dos gladiadores de cada ludus pelean juntos en la arena. **Cómo funciona** (`comun/cuatro.js`): arrancan dos duelos, cada uno en su mitad de la arena (lugares 0 contra 1 y 2 contra 3; 0 y 2 son del primer ludus). El que gana el suyo camina hasta la espalda del que quedó solo en el otro duelo y le pega cada tanto: dos contra uno. Si cada duelo lo gana un ludus distinto, los dos que quedan en pie se cruzan en el medio con las heridas y el aire que traen. Toda la pelea dura como mucho 100 segundos.
