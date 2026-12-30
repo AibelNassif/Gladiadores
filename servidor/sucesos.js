@@ -75,7 +75,7 @@ export function crearSucesos({ uno, todos, hacer, tx, hoy, sumarDias, plantel, g
     if (desde(yo) >= hoy()) return null; const r = fila(yo) ?? tx(() => sortear(yo)), S = r && SUCESOS[r.tipo]; if (!S) return null;
     if (r.elegida !== null) return { titulo: S.n, elegida: r.elegida, ...JSON.parse(r.resultado) };
     const gs = quienes(r, yo), l = ludusDe(yo); if (!gs) return null;
-    return { titulo: S.n, texto: S.d(gs[0].nombre, gs[1]?.nombre, r.bestia && CLASES[r.bestia].nombre.toLowerCase()), quienes: gs.map(g => ({ nombre: g.nombre, clase: g.clase })), bestia: r.bestia, elegida: null, opciones: S.ops.map(x => { const o = salida(x, l, gs[0]), A = o.azar; return { n: o.n, seguro: contar(o.ef, r.bestia, S.quien === 'herido'), azar: A ? [[A.p, A.bien], [1 - A.p, A.mal]].map(([p, e]) => ({ p: Math.round(p * 100), que: contar(e, r.bestia, S.quien === 'herido') })).filter(x => x.que.length) : [], traba: traba(o, l, gs) }; }) };
+    return { titulo: S.n, texto: S.d(gs[0].nombre, gs[1]?.nombre, r.bestia && CLASES[r.bestia].nombre.toLowerCase()), quienes: gs.map(g => ({ nombre: g.nombre, clase: g.clase, aspecto: g.aspecto })), bestia: r.bestia, elegida: null, opciones: S.ops.map(x => { const o = salida(x, l, gs[0]), A = o.azar; return { n: o.n, seguro: contar(o.ef, r.bestia, S.quien === 'herido'), azar: A ? [[A.p, A.bien], [1 - A.p, A.mal]].map(([p, e]) => ({ p: Math.round(p * 100), que: contar(e, r.bestia, S.quien === 'herido') })).filter(x => x.que.length) : [], traba: traba(o, l, gs) }; }) };
   }
   function elegir(yo, { opcion }) {
     const r = desde(yo) < hoy() && fila(yo) || falla('Hoy no hay nada que decidir.'); if (r.elegida !== null) falla('Ya lo decidiste.'); const gs = quienes(r, yo) ?? falla('Ya pasó la oportunidad.'), S = SUCESOS[r.tipo], l = ludusDe(yo);
@@ -95,7 +95,7 @@ export function crearSucesos({ uno, todos, hacer, tx, hoy, sumarDias, plantel, g
     if (fama) hacer('UPDATE ludus SET fama = MAX(0, fama + ?) WHERE id = ?', fama, yo);
     const que = [...contar(o.ef, r.bestia), ...contar({ ...partes[1], herida: 0 }, r.bestia)];
     pagar(yo, plata, `${S.n}: ${lista([o.n.toLowerCase(), ...que.filter(([t]) => !/sestercios/.test(t)).map(([t]) => t)])}.`); for (const n of notas) pagar(yo, 0, n);
-    hacer('UPDATE sucesos SET elegida = ?, resultado = ? WHERE ludus_id = ? AND fecha = ?', opcion, JSON.stringify({ opcion: o.n, quienes: gs.map(g => ({ nombre: g.nombre, clase: g.clase })), bien: o.azar ? bien : null, que, notas }), yo, r.fecha);
+    hacer('UPDATE sucesos SET elegida = ?, resultado = ? WHERE ludus_id = ? AND fecha = ?', opcion, JSON.stringify({ opcion: o.n, quienes: gs.map(g => ({ nombre: g.nombre, clase: g.clase, aspecto: g.aspecto })), bien: o.azar ? bien : null, que, notas }), yo, r.fecha);
   }
   return { ver, elegir, olvidar: id => hacer('DELETE FROM sucesos WHERE ludus_id = ?', id) };
 }

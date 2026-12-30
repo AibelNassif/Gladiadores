@@ -1,6 +1,6 @@
 # Gladiadores
 
-Juego manager multijugador: administrás un ludus, entrenás gladiadores mitad persona y mitad animal y mirás sus peleas todas las noches a la misma hora.
+Juego manager multijugador: administrás un ludus, entrenás gladiadores mitad persona y mitad animal y mirás sus peleas todos los días a las 12 y a las 19.
 
 **Antes de tocar algo, leé [CAMBIOS.md](CAMBIOS.md).**
 
@@ -18,7 +18,9 @@ npm start          # http://localhost:3000
 
 | Variable | Por defecto | Qué es |
 |---|---|---|
-| `HORA` | `21:00` | Hora de las peleas. Para probar en vivo, poné dentro de un par de minutos y borrá `datos/`. |
+| `HORA` | `12:00` | Hora de la pelea de la mañana, 1 contra 1. Para probar en vivo, poné dentro de un par de minutos y borrá `datos/`. |
+| `TARDE` | `19:00` | Hora de la pelea de la tarde: duelos con final. Tiene que ser después de `HORA` |
+| `MONITOR_CLAVE` | | Clave del monitor, de 16 caracteres o más: `/monitor?clave=...` muestra los ludus de la computadora y los jugadores, las peleas de hoy y cuánto gana cada clase. Sin clave, esa página no existe |
 | `ZONA` | `America/Argentina/Buenos_Aires` | Zona horaria del juego |
 | `PUERTO` | `3000` | |
 | `DATOS` | `datos` | Carpeta de la base (SQLite) |
@@ -52,7 +54,9 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
 | `servidor/google.js` | Ida y vuelta para entrar con Google |
-| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta y poses |
+| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta, dibujos del pelaje y poses |
+| `web/aspecto.js` | El aspecto de cada gladiador: color, dibujo, piel y rarezas, a partir de su número |
+| `web/retrato.js` | El retrato propio de cada gladiador, sacado del modelo 3D en el navegador |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |

@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- Peleas a las 12 y a las 19, duelos con final y monitor de ludus de la computadora. Toca `servidor/juego.js`, `servidor/reglas.js`, `servidor/web.js`, `comun/combate.js` (arrancar con daño), `web/` (cartelera y vivo), `test/`.
+Nada por ahora.
 
 ## Decidido
 
@@ -18,7 +18,8 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Gladiadores voluntarios contratados. No se compran personas.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
-- Peleas diarias a hora fija, de 2 minutos como máximo. Sábados y domingos, Coliseo.
+- Peleas todos los días a las 12 (1 contra 1) y a las 19 (dos contra dos), de 2 minutos como máximo cada una. De lunes a viernes, liga; sábados y domingos, Coliseo.
+- Dos contra dos: de lunes a sábado, duelos con final; el domingo, los cuatro a la vez en la arena (todavía no está: hasta entonces el domingo también va con duelos).
 - Gana el mejor mánager. Los gladiadores pelean solos; manejar a mano da una ventaja chica y el público inclina poco. Hay tests que controlan las dos cosas.
 - El ludus es de un elemento para siempre. Todos empiezan de novatos y se gradúan en maestría 4 (`docs/diseno-v2.md`).
 - Dos gladiadores por ludus, tres con la tercera cama. Del rival se ven todos, pero no a cuál manda ni con qué táctica.
@@ -33,7 +34,6 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## Por decidir
 
-- Hora de las peleas: hoy 21:00 de Buenos Aires.
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
 - Qué ideas de [docs/investigacion-juegos.md](docs/investigacion-juegos.md) se hacen primero.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
@@ -48,6 +48,30 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Aparece al entrar a Pelea, después de lo de anoche. "Decidir después" lo deja en Entrenar, botón rojo "Hoy".
 - Medido en 28 días, 30 ludus por forma de elegir: suma entre 7 y 12% de puntos. La primera salida da más fama y cansa; la segunda conserva energía y plata.
 - De paso: una acción propia ya no vuelve a abrir "Anoche ganaste"; Pelea y Entrenar entran en celular con tres gladiadores.
+- **Arreglado:** después de los duelos de las 19 el ludus no abría (`vAnoche` buscaba un gladiador que la serie no tiene). Ahora `vAnocheSerie` cuenta duelo por duelo. En medio de una serie no se puede decidir el suceso.
+
+### Cada bestia con su aspecto propio
+- **Aspecto:** cada gladiador tiene un número (`aspecto` en la base), sorteado una vez al llegar. Los que ya estaban reciben el suyo al arrancar el servidor. De ese número salen el color, el dibujo (liso, rayas, manchas, anillos, moteado, red o barcino) y la piel de la mitad persona: `web/aspecto.js`.
+- **Por especie**, cada una con sus colores y dibujos. **Una de cada 50 es rara** (pulpo de anillos azules, cangrejo albino, tatú rosado, overo azul, gerifalte, avispa azul metálico...). Es solo de lujo: pelea igual y cuesta igual.
+- **El bando pasa a la ropa:** pecho, paños, brazales, casco del novato y escudos siguen rojo o azul. Lo animal ya no.
+- Los dibujos se pintan en el shader de `pinta`, sin texturas: `pinta(color, { dib })`. Casi no cuesta nada.
+- El número va en la ficha (`ficha`), en `verPelea`, en el rival, en el ejercicio y en el `hola` del vivo (`aspectos`). **No entra al combate:** `comun/combate.js` no cambió y VERSION sigue igual. Peleas viejas sin número toman uno del nombre.
+- **Retratos propios:** `fig(clase, color, aspecto)` marca la imagen y `web/retrato.js` la cambia por el retrato de ese gladiador, armado en el navegador uno por vez. Mientras tanto se ve el de la clase.
+- El laboratorio sortea aspectos nuevos en cada muestra.
+- Test nuevo: `test/aspecto.test.js`.
+
+### Peleas a las 12 y a las 19, duelos con final y monitor. VERSION 12
+- Pedido: más peleas por día, también entre semana, con dos contra dos. **Todos los días hay dos turnos:** a las 12 (`HORA`) uno contra uno y a las 19 (`TARDE`) duelos con final, contra el mismo rival. Vale para la liga y para el Coliseo. Se sacaron las 21.
+- **Duelos con final** (`formato: 'duelos'` en `peleas`): la fila de la serie no tiene gladiadores. Al empezar se arman los duelos (`formato: 'duelo'`, con `serie`, `orden` y `gl_a`/`gl_b` ya elegidos): primero los titulares, dos minutos y medio después los otros dos. Si un ludus gana los dos, gana la serie. Si ganó uno cada uno, a los cinco minutos se pelea la **final entre los dos ganadores**, con las heridas que trajeron (`arrastra` en la ficha) y el cansancio que les quedó.
+- Con un solo gladiador sano, el segundo duelo es del rival sin pelear: el que quedó solo tiene que ganar el suyo y la final.
+- Solo la serie cuenta en la tabla y paga premio y fama; los duelos dejan maestría, heridas y, en el Coliseo, se puede morir en cualquiera. Al volver, "anoche" muestra la serie con todo sumado.
+- **Economía:** con dos peleas por día, cada pelea paga la mitad (liga y Coliseo), cansa 15 en vez de 30, y en la liga enseña 9 y 6,5 de maestría. Cada duelo de la tarde enseña la mitad de eso y cansa 10 (`REGLAS.duelos`), porque uno puede pelear dos en la misma tarde.
+- El Coliseo se acepta para el día entero: aceptar una invitación acepta la de las 12 y la de las 19.
+- **Motor:** `preparar` acepta `arrastra: { puntos, heridas }`, y nunca arranca vencido. Es lo único que cambió en `comun/`. El balance sale igual.
+- En la página de la pelea, una serie muestra el duelo que está en vivo, y entre duelo y duelo espera el siguiente. En la liga y el Coliseo la serie va en una fila con sus duelos abajo.
+- **Monitor** (`/monitor?clave=`, con `MONITOR_CLAVE`): ludus de la computadora y jugadores por división, gladiadores con energía y heridas, las peleas de hoy con sus duelos y cuánto gana cada clase en la semana. Se recarga cada 15 segundos. No muestra plata ni claves.
+- Medido en 4 semanas simuladas: hay final en 46 de cada 100 series, y cuando los dos llegan con distinto daño gana el menos lastimado 74 de cada 100.
+- Falta: el domingo con los cuatro a la vez (motor y vista para cuatro). Las bases que ya existen siguen con las fechas de esta semana a las 21 hasta el lunes, cuando se arma la semana nueva.
 
 ### El juez y las tarjetas. VERSION 11
 - Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).

@@ -3,7 +3,7 @@
 **Idea:** novatos con casco que se convierten en seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
 
 ## Reglas
-- **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D (`web/bestia-*.webp`).
+- **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D: el retrato propio de cada gladiador (`fig` con su `aspecto`) o, para hablar de la clase, `web/bestia-*.webp`.
 - **Rojo contra azul.** El primer ludus o gladiador es rojo y el segundo azul: en la cartelera, el marcador, la ropa y la tribuna. No invertirlos.
 - **Tinta.** Los contornos y los marcos son violeta casi negro, gruesos y rectos. Sin sombras difusas, vidrios ni esquinas redondeadas.
 - **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
@@ -19,6 +19,7 @@
 - Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
 - Luz en dos planos: color pleno y sombra violeta, con un rayado de tinta en el borde (`pinta`, en `web/bestias.js`).
 - El novato es una persona con casco liso. La cresta dice su elemento: ola, picos o plumas.
+- **Cada bestia es única.** Lo animal (cabeza, caparazón, alas, cola, tentáculos) lleva el color y el dibujo de su `aspecto` (`web/aspecto.js`). El bando va en la ropa y el equipo: pecho, paños, brazales, casco del novato y escudos. Una de cada 50 sale rara, y pelea igual.
 - **Cuadrito de ayuda:** fondo hueso, borde de tinta, título y una o dos líneas, al lado de lo que explica. Lo que hace una habilidad va ahí, no en la pantalla. En celular, durante la pelea, va debajo del marcador.
 - Los estados que deja el rival van en íconos al pie, con cuenta regresiva. Los propios se ven además en el cuerpo: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
 - Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
