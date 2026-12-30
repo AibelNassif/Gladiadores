@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Práctica, final propio y resumen de anoche:** toca `servidor/juego.js`, `servidor/web.js`, `comun/combate.js`, `web/app.js` y `web/app.css`.
 
 ## Decidido
 
