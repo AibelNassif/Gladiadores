@@ -23,7 +23,8 @@ async function cuerpo(req) {
 
 // google: lo que devuelve crearGoogle. Si está, reemplaza a nombre y clave. Como invitado se puede siempre.
 // ipReal: encabezado donde el proxy pone la dirección de cada persona, en minúsculas.
-export function crearServidor(juego, { https = false, google = null, ipReal = '' } = {}) {
+// monitor: clave del monitor (/monitor?clave=...). Sin clave, esa página no existe.
+export function crearServidor(juego, { https = false, google = null, ipReal = '', monitor = '' } = {}) {
   const altas = new Map(); // quien ya entró con Google y todavía no eligió nombre ni elemento
   const leer = (req, n) => new RegExp(`(?:^|; )${n}=([\\w.-]+)`).exec(req.headers.cookie ?? '')?.[1], poner = (n, t, edad) => `${n}=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`;
   const alta = req => { const a = altas.get(leer(req, 'alta')); return a?.vence > Date.now() ? a.cuenta : null; };
@@ -115,12 +116,29 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(d);
   }
 
+  // Monitor del dueño del servidor: /monitor?clave=... Sin MONITOR_CLAVE no existe. Se recarga solo cada 15 segundos.
+  const igual = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest());
+  function paginaMonitor(req, res) {
+    if (!monitor || !igual(new URL(req.url, 'http://x').searchParams.get('clave') ?? '', monitor)) throw mal('No existe.', 404);
+    const m = juego.monitor(), h = ms => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: m.zona }), pct = (g, n) => n ? Math.round(100 * g / n) + '%' : '-';
+    const DUELO = { 1: 'Duelo 1', 2: 'Duelo 2', 3: 'Final' }, estado = p => p.estado === 'terminada' ? (p.ganador ? `ganó ${html(p.ganador)}` : 'no se hizo') : { envivo: 'EN VIVO', serie: 'en curso', pendiente: 'pendiente', cancelada: 'cancelada' }[p.estado] ?? p.estado;
+    const peleas = m.peleas.map(p => `<tr><td>${h(p.inicio)}</td><td>${p.tipo}${p.formato === 'duelos' ? ', duelos' : ''}</td><td><a href="/pelea/${p.id}">${html(p.ludus.join(' contra '))}</a></td><td>${estado(p)}</td></tr>${p.duelos.map(d => `<tr class="sub"><td></td><td>${DUELO[d.orden]}</td><td><a href="/pelea/${d.id}">${d.glad.map(g => g ? html(g.nombre) : '?').join(' contra ')}</a></td><td>${d.ausente ? 'sin pelear, ' : ''}${estado(d)}</td></tr>`).join('')}`).join('');
+    const divs = m.divisiones.map(d => `<h2>División ${d.division}</h2><table><tr><th>Ludus</th><th>Quién</th><th>Fama</th><th>Semana</th><th>Gladiadores</th></tr>${d.ludus.map(l => `<tr><td>${html(l.nombre)}</td><td>${l.bot ? 'computadora' : '<b>jugador</b>'}</td><td>${Math.round(l.fama)}</td><td>${l.g} de ${l.pj}</td><td>${l.gladiadores.map(g => `${html(g.nombre)} (${g.clase}, maestría ${g.n.maestria}, energía ${g.energia}${g.herido ? ', herido' : ''})`).join('<br>')}</td></tr>`).join('')}</table>`).join('');
+    const clases = Object.entries(m.clases).sort((a, b) => b[1].peleas - a[1].peleas).map(([c, x]) => `<tr><td>${c}</td><td>${x.peleas}</td><td>${pct(x.ganadas, x.peleas)}</td></tr>`).join('');
+    const t = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15"><meta name="robots" content="noindex"><title>Monitor de Gladiadores</title>
+<style>body{font:15px/1.4 system-ui,sans-serif;margin:16px;background:#f4e9c8;color:#241433}table{border-collapse:collapse;width:100%;margin-bottom:18px}td,th{border-bottom:1px solid #c9b78a;padding:4px 6px;text-align:left;vertical-align:top}.sub td{font-size:13px;color:#5c4470}a{color:#174ab0}</style></head><body>
+<h1>Monitor</h1><p>${m.hoy}, ${h(m.ahora)}. Peleas a las ${m.hora} y a las ${m.tarde}. Ludus de la computadora: ${m.bots}. Jugadores: ${m.jugadores}. En vivo ahora: ${m.enVivo.length}. Peleas terminadas esta semana: ${m.terminadasSemana}.</p>
+<h2>Hoy</h2><table><tr><th>Hora</th><th>Qué</th><th>Quiénes</th><th>Cómo va</th></tr>${peleas || '<tr><td colspan="4">Hoy no hay peleas.</td></tr>'}</table>${divs}<h2>Clases esta semana</h2><table><tr><th>Clase</th><th>Peleas</th><th>Ganadas</th></tr>${clases}</table></body></html>`;
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(t);
+  }
+
   return http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     try {
       const ruta = new URL(req.url, 'http://x').pathname; if (ruta.startsWith('/api/')) return await api(req, res, ruta.slice(5));
       if (google && req.method === 'GET' && /^\/entrar\/google(\/vuelta)?$/.test(ruta)) return await conGoogle(req, res, ruta.endsWith('vuelta'));
       const pelea = /^\/pelea\/(\d{1,12})$/.exec(ruta); if (pelea) return await paginaPelea(req, res, +pelea[1]);
+      if (ruta === '/monitor' && req.method === 'GET') return paginaMonitor(req, res);
       const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp|jpg)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
       return await archivo(req, res, f);
     } catch (e) { if (!(e instanceof ErrorJuego)) console.error(e); if (res.headersSent) return res.end(); json(res, { error: e instanceof ErrorJuego ? e.message : 'Algo falló en el servidor.' }, e.codigo ?? (e instanceof ErrorJuego ? 400 : 500)); }

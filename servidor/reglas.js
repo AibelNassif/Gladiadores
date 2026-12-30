@@ -4,8 +4,9 @@ import { CLASES, BESTIAS, STATS, GRADUA, NIVELES_HAB, TOPE, nivelDe, puntosDe, i
 
 export const REGLAS = {
   dineroInicial: 1200, famaInicial: 10, camas: 2, maxEntrenadores: 2, porDivision: 6,
-  liga: { gana: [260, 3], pierde: [110, -1] },       // [sestercios, fama]
-  coliseo: { gana: [800, 10], pierde: [300, 2], muerte: 1500 },
+  // Dos peleas por día (12 y 19): cada una paga la mitad que cuando había una sola. Los duelos con final pagan una vez, al terminar.
+  liga: { gana: [130, 1.5], pierde: [55, -0.5] },       // [sestercios, fama]
+  coliseo: { gana: [400, 5], pierde: [150, 1], muerte: 1500 },
   evento: { gana: [300, 4], pierde: [150, 1] },      // peleas en la arena propia; el dueño cobra además la taquilla
   // Un espacio por stat. Mientras dura la obra se entrena al nivel anterior.
   espacios: { puntos: [6, 7.5, 9, 10.5, 12], costo: [0, 600, 1500, 3500, 8000], dias: [0, 1, 2, 3, 5] },
@@ -13,7 +14,9 @@ export const REGLAS = {
   // ritmos: cuánto rinde, cuánto cansa y si puede lastimar. Fuerte y con menos energía que seguro, el riesgo sube 1% por punto.
   entrenar: { ayuda: 0.3, juego: 0.3, noches: 3, seguro: 60, ritmos: { suave: { nombre: 'Suave', x: 0.7, cansa: 0 }, normal: { nombre: 'Normal', x: 1, cansa: 8 }, fuerte: { nombre: 'Fuerte', x: 1.5, cansa: 26, lastima: true } } },
   // La maestría se gana sobre todo peleando, y más donde se arriesga la vida. rival: lo que aprende del animal de enfrente.
-  oficio: { liga: { gana: 16, pierde: 11 }, evento: { gana: 12, pierde: 9 }, coliseo: { gana: 36, pierde: 24 }, rival: 0.4 }, noche: 12, descanso: 28, energiaPelea: 30,
+  oficio: { liga: { gana: 9, pierde: 6.5 }, evento: { gana: 12, pierde: 9 }, coliseo: { gana: 18, pierde: 12 }, rival: 0.4 }, noche: 12, descanso: 28, energiaPelea: 15,
+  // Duelos con final: cada duelo enseña y cansa menos, porque uno puede pelear dos en la misma tarde.
+  duelos: { oficio: 0.5, energia: 10 },
   mercado: { entrenadores: 4 },
   // Voluntarios de cada lunes según la Puerta: cuántos y con cuántos puntos extra. Ninguno nace con más de 5 en una stat.
   puerta: { cuantos: [2, 3, 3, 4, 5], extra: [2, 3, 3, 4, 5] },
@@ -76,8 +79,8 @@ export function nuevoEntrenador() {
 // Qué se puede entrenar: una stat, 'maestria' (la propia), 'maestria:halcon' (para saber enfrentarla) o 'descanso'.
 export const entrenable = e => e === 'descanso' || AREAS.includes(e) || /^maestria:/.test(e) && BESTIAS.includes(e.slice(9));
 // Lo que aprende en una pelea: de su oficio, y algo del animal de enfrente.
-export function aprenderPeleando(g, tipo, gana, claseRival) {
-  const O = REGLAS.oficio, n = O[tipo][gana ? 'gana' : 'pierde']; g.maestria = Math.min(TOPE, g.maestria + n);
+export function aprenderPeleando(g, tipo, gana, claseRival, x = 1) {
+  const O = REGLAS.oficio, n = O[tipo][gana ? 'gana' : 'pierde'] * x; g.maestria = Math.min(TOPE, g.maestria + n);
   if (claseRival !== g.clase && BESTIAS.includes(claseRival)) g.maestrias[claseRival] = Math.min(TOPE, (g.maestrias[claseRival] ?? 0) + n * O.rival);
 }
 

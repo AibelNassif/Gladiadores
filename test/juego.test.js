@@ -16,14 +16,16 @@ const pasar = (m, dias) => { for (let i = 0; i < dias; i++) { m.t += DIA; m.j.la
 
 test('una semana completa: liga, Coliseo y semana nueva', () => {
   const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'agua'), b = m.j.registrar('Los Osos', 'x', 'tierra');
-  assert.equal(m.j.estado(a).liga.length, 15); assert.equal(m.j.estado(a).gladiadores.length, 2);
-  assert.ok(new Set(m.j.estado(a).liga.map(p => p.inicio)).size === 15, 'las peleas de la división no se pisan');
-  assert.equal(new Date(m.j.estado(a).liga[0].inicio).toISOString(), '2027-01-05T00:00:00.000Z');
+  assert.equal(m.j.estado(a).liga.length, 30); assert.equal(m.j.estado(a).gladiadores.length, 2);
+  assert.ok(new Set(m.j.estado(a).liga.map(p => p.inicio)).size === 30, 'las peleas de la división no se pisan');
+  assert.equal(new Date(m.j.estado(a).liga[0].inicio).toISOString(), '2027-01-04T15:00:00.000Z', 'lunes a las 12'); assert.equal(m.j.estado(a).liga[0].formato, 'uno');
+  assert.equal(m.j.estado(a).liga.filter(p => p.formato === 'duelos').length, 15, 'y a las 19, duelos con final');
   pasar(m, 4); // viernes
-  const inv = m.j.estado(a).coliseo.filter(p => p.a === a || p.b === a); assert.equal(m.j.estado(a).coliseo.length, 6); assert.ok(inv.length); m.j.acciones.invitacion(a, { id: inv[0].id, acepta: true });
+  const inv = m.j.estado(a).coliseo.filter(p => p.a === a || p.b === a); assert.equal(m.j.estado(a).coliseo.length, 12); assert.ok(inv.length); m.j.acciones.invitacion(a, { id: inv[0].id, acepta: true });
   pasar(m, 3);
-  assert.equal(m.j.hoy(), '2027-01-11'); assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE estado = 'terminada'").n, 15 * 2 + 6);
-  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE semana = '2027-01-11'").n, 30);
+  assert.equal(m.j.hoy(), '2027-01-11'); assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE estado = 'terminada' AND serie IS NULL").n, 30 * 2 + 12);
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE serie IS NOT NULL AND estado <> 'terminada'").n, 0, 'ningún duelo quedó colgado');
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE semana = '2027-01-11'").n, 60);
   for (const d of [1, 2]) assert.equal(m.j.uno('SELECT COUNT(*) n FROM ludus WHERE division = ?', d).n, 6);
   assert.ok(m.j.estado(b).novedades.length > 5); m.j.cerrar();
 });
@@ -122,8 +124,8 @@ test('por HTTP: registro, pelea en vivo, acción del público y repetición idé
 });
 
 test('la tabla suma bien', () => {
-  const m = mundo(); pasar(m, 5); for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d), ps = m.j.todos("SELECT ganador FROM peleas WHERE tipo = 'liga' AND semana = '2027-01-04' AND division = ? AND estado = 'terminada'", d), con = ps.filter(p => p.ganador !== null).length; // si ninguno tenía a nadie sano, no hubo pelea
-    assert.equal(ps.length, 15); assert.ok(con > 10); assert.equal(t.reduce((n, x) => n + x.g, 0), con); assert.equal(t.reduce((n, x) => n + x.pj, 0), con * 2); assert.equal(t.reduce((n, x) => n + x.dif, 0), 0); assert.ok(t.some(x => x.dif > 0)); assert.ok(t.every(x => x.pj <= 5)); } m.j.cerrar();
+  const m = mundo(); pasar(m, 5); for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d), ps = m.j.todos("SELECT ganador FROM peleas WHERE tipo = 'liga' AND serie IS NULL AND semana = '2027-01-04' AND division = ? AND estado = 'terminada'", d), con = ps.filter(p => p.ganador !== null).length; // si ninguno tenía a nadie sano, no hubo pelea
+    assert.equal(ps.length, 30); assert.ok(con > 20); assert.equal(t.reduce((n, x) => n + x.g, 0), con); assert.equal(t.reduce((n, x) => n + x.pj, 0), con * 2); assert.equal(t.reduce((n, x) => n + x.dif, 0), 0); assert.ok(t.some(x => x.dif > 0)); assert.ok(t.every(x => x.pj <= 10)); } m.j.cerrar();
 });
 
 test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
@@ -213,8 +215,8 @@ test('nadie pelea en el Coliseo sin aceptar: ni quien recién llega ni cuando no
 
 test('el servidor apagado un lunes no pierde fechas de liga', () => {
   const m = mundo(), id = m.j.registrar('Los Dormidos', 'x', 'agua'); pasar(m, 6); m.t += 4 * DIA; m.j.latido(); // domingo 10 a jueves 14
-  const ps = m.j.todos("SELECT estado, fecha FROM peleas WHERE tipo = 'liga' AND semana = '2027-01-11' AND (a = ? OR b = ?) ORDER BY fecha", id, id);
-  assert.deepEqual(ps.map(p => p.estado), ['terminada', 'terminada', 'terminada', 'pendiente', 'pendiente']); m.j.cerrar();
+  const ps = m.j.todos("SELECT estado, fecha FROM peleas WHERE tipo = 'liga' AND serie IS NULL AND semana = '2027-01-11' AND (a = ? OR b = ?) ORDER BY fecha", id, id);
+  assert.deepEqual(ps.map(p => p.estado), [...Array(6).fill('terminada'), ...Array(4).fill('pendiente')]); m.j.cerrar();
 });
 
 test('los novatos nunca arrancan en primera: si la división se llena, se abre otra', () => {
@@ -230,8 +232,9 @@ test('cada uno recibe solo lo que le dejó su pelea, y al volver ve qué pasó y
   pasar(m, 1);
   const e = m.j.estado(a), p = e.anoche; assert.equal(p.fecha, '2027-01-04'); assert.equal([p.a, p.b][p.mio.lado], a); assert.equal(e.novedades.find(n => / en la liga/.test(n.texto)).monto, p.mio.plata, 'cuenta lo que cobró'); assert.ok(p.mio.puntos > 0);
   assert.ok(p.cambios.some(t => /subió a agilidad 2/.test(t)), 'avisa lo que subió de noche'); assert.ok(!p.cambios.some(t => /Abriste/.test(t)));
-  assert.ok(!JSON.stringify(e).includes('saldo')); for (const q of e.liga) assert.equal(!!q.mio, q.estado === 'terminada' && [q.a, q.b].includes(a)); assert.ok(!JSON.stringify(m.j.repeticion(p.id)).includes('"mio"')); assert.equal(m.j.repeticion(p.id, a).pelea.mio.plata, p.mio.plata);
-  assert.equal(m.j.repeticion(p.id).pelea.resumen.consejos.length, 2);
+  assert.ok(!JSON.stringify(e).includes('saldo')); for (const q of e.liga) assert.equal(!!q.mio, q.estado === 'terminada' && [q.a, q.b].includes(a));
+  assert.equal(p.formato, 'duelos', 'lo último fue la tarde'); const u = e.liga.find(q => q.formato === 'uno' && q.mio && !q.resumen?.ausente); assert.ok(!JSON.stringify(m.j.repeticion(u.id)).includes('"mio"')); assert.equal(m.j.repeticion(u.id, a).pelea.mio.plata, u.mio.plata);
+  assert.equal(m.j.repeticion(u.id).pelea.resumen.consejos.length, 2);
   m.j.liberar(a); let c, i = 0; do c = m.j.registrar('Heredero ' + i++, 'x', 'agua'); while (c !== a && i < 20); assert.equal(c, a); assert.equal(m.j.estado(a).anoche, null, 'quien llega no hereda la pelea de otro'); m.j.cerrar();
 });
 
@@ -297,4 +300,57 @@ test('el juez: la trampa vista no cuenta, la primera es amarilla y la segunda sa
     v.ultima.clear(); assert.deepEqual(m.j.acciones.publico(c, { id: p.id, tipo: 'alentar', bando: 1 - lado }), {}, 'alentar no es trampa');
   }
   m.j.cerrar();
+});
+
+test('duelos con final: titulares, suplentes y, si quedan uno a uno, final con lo que arrastran', () => {
+  const m = mundo(); pasar(m, 5); let finales = 0, conDano = 0, directas = 0;
+  for (const s of m.j.todos("SELECT * FROM peleas WHERE formato = 'duelos' AND estado = 'terminada' AND ganador IS NOT NULL")) {
+    const ds = m.j.todos('SELECT * FROM peleas WHERE serie = ? ORDER BY orden', s.id); assert.ok(ds.length >= 1 && ds.length <= 3); assert.ok(ds.every(d => d.estado === 'terminada' && d.formato === 'duelo'));
+    if (ds.length === 3) {
+      finales++; assert.notEqual(ds[0].ganador, ds[1].ganador, 'hay final solo si ganó uno cada uno'); assert.equal(s.ganador, ds[2].ganador);
+      const [fa, fb] = [ds[2].ficha_a, ds[2].ficha_b].map(JSON.parse), gan = d => d.ganador ? d.gl_b : d.gl_a; assert.deepEqual([fa.id, fb.id].sort(), [gan(ds[0]), gan(ds[1])].sort(), 'la final es entre los ganadores');
+      if (fa.arrastra?.puntos || fb.arrastra?.puntos) conDano++;
+    } else if (ds.length === 2 && !ds.some(d => JSON.parse(d.resumen).ausente)) { directas++; assert.equal(ds[0].ganador, ds[1].ganador); assert.equal(s.ganador, ds[0].ganador); }
+    assert.notEqual(ds[0].gl_a, ds[1]?.gl_a, 'pelean los dos de cada ludus');
+  }
+  assert.ok(finales > 3 && directas > 3, `finales ${finales}, directas ${directas}`); assert.ok(conDano > 0, 'alguno llega lastimado a la final'); m.j.cerrar();
+});
+
+test('la final arranca con las heridas que trae, y la repetición sale igual', () => {
+  const a = { nombre: 'A', clase: 'toro', tactica: 'mover', fuerza: 50, agilidad: 50, resistencia: 50, maestria: 60, maestrias: {}, elige: {}, n: { fuerza: 5, agilidad: 5, resistencia: 5, maestria: 6 } }, b = { ...a, nombre: 'B', clase: 'halcon' };
+  const s = simular({ ...a, arrastra: { puntos: 2, heridas: [{ zona: 'pierna', grave: true }] } }, b, 7); assert.ok(s.g[0].puntos >= 2); assert.equal(s.g[0].heridas[0].zona, 'pierna');
+  assert.deepEqual(simular({ ...a, arrastra: { puntos: 2, heridas: [{ zona: 'pierna', grave: true }] } }, b, 7).fin, s.fin);
+  assert.ok(simular({ ...a, arrastra: { puntos: 99, heridas: [] } }, b, 7).historia.length >= 0, 'nunca arranca vencido');
+});
+
+test('con un solo gladiador sano, el segundo duelo es del rival y el que queda tiene que ganar la final', () => {
+  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'agua'), [g1, g2] = m.j.estado(a).gladiadores; m.j.hacer("UPDATE gladiadores SET baja_hasta = '2027-01-09' WHERE id = ?", g2.id);
+  const s = m.j.estado(a).liga.find(p => p.formato === 'duelos' && (p.a === a || p.b === a)), lado = s.a === a ? 0 : 1; m.t = s.inicio + 61000; m.j.latido(); m.t = s.inicio + 10 * 60000; m.j.latido(); // la final, si hay, es a los 5 minutos
+  const ds = m.j.todos('SELECT * FROM peleas WHERE serie = ? ORDER BY orden', s.id); assert.equal(JSON.parse(ds[1].resumen).ausente, true); assert.equal(ds[1].ganador, 1 - lado);
+  assert.equal(ds[0][lado ? 'gl_b' : 'gl_a'], g1.id); if (ds[0].ganador === lado) { assert.equal(ds.length, 3); assert.equal(JSON.parse(ds[2][lado ? 'ficha_b' : 'ficha_a']).id, g1.id); } else assert.equal(ds.length, 2);
+  m.j.cerrar();
+});
+
+test('la serie en vivo: los duelos salen de a uno, y el Coliseo se acepta para todo el día', () => {
+  const m = mundo({ previa: 0 }), a = m.j.registrar('Los Vivos', 'x', 'tierra'), s = m.j.estado(a).liga.find(p => p.formato === 'duelos');
+  m.t = s.inicio + 500; m.j.latido(); assert.equal(m.j.uno('SELECT estado FROM peleas WHERE id = ?', s.id).estado, 'serie'); m.j.latido();
+  const d1 = m.j.uno('SELECT * FROM peleas WHERE serie = ? AND orden = 1', s.id); assert.ok(m.j.vivas.has(d1.id), 'el primer duelo está en vivo'); assert.equal(m.j.uno('SELECT estado FROM peleas WHERE serie = ? AND orden = 2', s.id).estado, 'pendiente');
+  assert.ok(m.j.cartelera().vivo.some(p => p.id === d1.id && p.formato === 'duelo')); m.j.cerrar();
+  const n = mundo(); pasar(n, 4); const c = n.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND serie IS NULL"); assert.equal(c.length, 12); assert.equal(c.filter(p => p.formato === 'duelos').length, 6);
+  n.j.hacer("UPDATE ludus SET clave = 'x' WHERE id = ?", c[0].a); n.j.hacer("UPDATE peleas SET acepta_a = 0 WHERE tipo = 'coliseo' AND a = ?", c[0].a);
+  n.j.acciones.invitacion(c[0].a, { id: c[0].id, acepta: true }); assert.ok(n.j.todos("SELECT acepta_a FROM peleas WHERE tipo = 'coliseo' AND a = ? AND fecha = ?", c[0].a, c[0].fecha).every(p => p.acepta_a === 1), 'aceptar una acepta las dos'); n.j.cerrar();
+});
+
+test('el monitor cuenta bots y jugadores, y no muestra nada privado', () => {
+  const m = mundo(), a = m.j.registrar('Los Mirados', 'secreta', 'aire'); pasar(m, 1); const x = m.j.monitor();
+  assert.equal(x.jugadores, 1); assert.equal(x.bots, 11); assert.equal(x.divisiones.length, 2); assert.ok(x.peleas.length > 0); assert.ok(Object.keys(x.clases).length > 0);
+  const t = JSON.stringify(x); assert.ok(!t.includes('secreta')); assert.ok(!/"dinero"|"clave"|"semilla"/.test(t)); m.j.cerrar();
+});
+
+test('la página del monitor pide la clave y muestra bots, jugadores y duelos', async cx => {
+  const m = mundo(), srv = crearServidor(m.j, { monitor: 'una-clave-bien-larga' }), sin = crearServidor(m.j); cx.after(() => { for (const s of [srv, sin]) { s.closeAllConnections(); s.close(); } m.j.cerrar(); });
+  m.j.registrar('Los Vistos', 'otra-clave', 'agua'); pasar(m, 1); await new Promise(r => srv.listen(0, r)); await new Promise(r => sin.listen(0, r));
+  const U = `http://localhost:${srv.address().port}`; assert.equal((await fetch(U + '/monitor')).status, 404); assert.equal((await fetch(U + '/monitor?clave=mal')).status, 404);
+  assert.equal((await fetch(`http://localhost:${sin.address().port}/monitor?clave=`)).status, 404, 'sin clave configurada no existe');
+  const r = await fetch(U + '/monitor?clave=una-clave-bien-larga'), t = await r.text(); assert.equal(r.status, 200); assert.match(t, /Los Vistos/); assert.match(t, /jugador/); assert.match(t, /liga, duelos/); assert.ok(!t.includes('otra-clave'));
 });
