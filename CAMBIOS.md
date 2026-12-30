@@ -10,10 +10,11 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Entrar con Google:** toca `servidor/web.js`, `servidor/index.js`, `web/app.js` y `web/app.css`.
+Nada por ahora.
 
 ## Decidido
 
+- Se entra con la cuenta de Google, pidiendo los datos mínimos.
 - Gladiadores voluntarios contratados. No se compran personas.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
@@ -35,6 +36,12 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Entrar con Google
+- Con `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` y `DIRECCION`, la única forma de entrar es Google. Sin ellas sigue nombre y clave, para probar en tu máquina. Los pasos están en `README.md`.
+- Se pide solo `openid`: **no agregar correo ni perfil**. En `ludus.clave` queda `google:` y un hash del número de cuenta.
+- Un ludus por cuenta. La primera vez se eligen nombre y elemento después de entrar.
+- Falta probarlo con credenciales reales: los tests usan un Google falso.
 
 ### Estados y cuadritos de ayuda
 - Siete estados y 14 de las 24 habilidades nuevas que los dejan: [docs/estados.md](docs/estados.md). `VERSION` pasa a 8: las repeticiones viejas dejan de valer, pero no hace falta reiniciar la base.

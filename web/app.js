@@ -12,7 +12,7 @@ const op = (o, x) => Object.entries(o).map(([k, c]) => `<option value="${k}" ${k
 const opEntrena = g => op(AREAS, g.entrena) + `<optgroup label="Aprender a enfrentar">${op(Object.fromEntries(BESTIAS.filter(k => k !== g.clase).map(k => [`maestria:${k}`, { nombre: CLASES[k].nombre }])), g.entrena)}</optgroup>`;
 const dia = f => new Date(f + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 const horaDe = ms => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: Z.zona });
-let E = null, Z = null, desfase = 0, cerrarPelea = null, cerrarMuestra = null;
+let E = null, Z = null, I = {}, /* cómo se entra: { google, alta } */ desfase = 0, cerrarPelea = null, cerrarMuestra = null;
 
 function avisar(t) { const a = document.getElementById('aviso'); a.textContent = t; a.classList.add('si'); clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove('si'), 3500); }
 async function api(ruta, datos) {
@@ -30,18 +30,20 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const cuando = f => { const n = Math.round((Date.parse(f) - Date.parse(Z.hoy)) / 864e5); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : (d => d[0].toUpperCase() + d.slice(1))(DIAS[new Date(f + 'T12:00:00Z').getUTCDay()]); };
 
 // ---------- Entrada ----------
+const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
 function entrada(modo = 'registro') {
-  const nuevo = modo === 'registro';
+  const alta = I.google && I.alta, puerta = I.google && !alta, nuevo = !puerta && (alta || modo === 'registro');
   app.innerHTML = `<div class="entrada"><div class="escena"><canvas aria-hidden="true"></canvas><h1>Gladiadores</h1></div>
     <div class="tope dos"><div><p class="lema">Mitad persona, mitad bestia. Vos los entrenás, ellos pelean.</p>
       <ol><li>Abrís un ludus, una escuela de gladiadores, de agua, de tierra o de aire. Empezás con dos novatos.</li><li>Cada día elegís qué entrena cada uno, quién sale a pelear y con qué táctica. Cuando un novato aprende el oficio, se gradúa y elegís en qué bestia se convierte.</li><li>A la noche, siempre a la misma hora, pelean. Dura menos de dos minutos y se mira en vivo.</li></ol><div class="mirar" hidden></div></div>
-    <form><div class="solapas"><button type="button" data-m="registro" aria-pressed="${nuevo}">Abrir un ludus</button><button type="button" data-m="entrar" aria-pressed="${!nuevo}">Ya tengo uno</button></div>
-      <label>Nombre del ludus<input id="nombre" name="nombre" required minlength="3" maxlength="24" autocomplete="username"></label><label>Clave${nuevo ? ', de 8 caracteres o más' : ''}<input id="clave" name="clave" type="password" required minlength="8" autocomplete="${nuevo ? 'new' : 'current'}-password"></label>
+    ${puerta ? `<form action="/entrar/google"><h2>Entrá a tu ludus</h2><p>Si es tu primera vez, después elegís el nombre y el elemento.</p><button class="google">${G}Continuar con Google</button><p>Google solo nos confirma que sos vos, con un código. No le pedimos tu nombre, tu correo ni tus contactos.</p></form>` : `<form>${alta ? '<h2>Abrí tu ludus</h2>' : `<div class="solapas"><button type="button" data-m="registro" aria-pressed="${nuevo}">Abrir un ludus</button><button type="button" data-m="entrar" aria-pressed="${!nuevo}">Ya tengo uno</button></div>`}
+      <label>Nombre del ludus<input id="nombre" name="nombre" required minlength="3" maxlength="24" autocomplete="${alta ? 'off' : 'username'}"></label>${alta ? '' : `<label>Clave${nuevo ? ', de 8 caracteres o más' : ''}<input id="clave" name="clave" type="password" required minlength="8" autocomplete="${nuevo ? 'new' : 'current'}-password"></label>`}
       ${nuevo ? `<fieldset class="eleg"><legend>El elemento de tu ludus, para siempre</legend><div>${Object.entries(AMBIENTES).map(([k, a], i) => `<label>${fig(novatoDe(k), 'rojo')}<input type="radio" name="elemento" value="${k}" ${i === 0 ? 'checked' : ''}><span>${icono(k)}${a.nombre}</span></label>`).join('')}</div></fieldset><p class="info" aria-live="polite"></p>` : ''}
-      <button class="fuerte">${nuevo ? 'Abrir el ludus' : 'Entrar'}</button></form></div></div>`;
-  muestra($('.escena canvas')); invitarAMirar(); const f = $('form'), info = () => { if (!nuevo) return; const a = AMBIENTES[f.elemento.value]; $('.info').innerHTML = `${a.d} Tus gladiadores se gradúan de <strong>${bestiasDe(f.elemento.value).map(c => min(CLASES[c].nombre)).join(' o ')}</strong>. Le gana a ${min(AMBIENTES[a.vence].nombre)}.`; }; f.onchange = info; info();
-  $('.solapas').onclick = e => { const m = e.target.dataset.m; if (m && m !== modo) { const n = f.nombre.value; entrada(m); $('#nombre').value = n; $(`[data-m=${m}]`).focus({ preventScroll: true }); } };
-  f.onsubmit = async e => { e.preventDefault(); try { await api(modo, { nombre: f.nombre.value, clave: f.clave.value, elemento: f.elemento?.value }); await cargar(); } catch (x) { avisar(x.message); } };
+      <button class="fuerte">${nuevo ? 'Abrir el ludus' : 'Entrar'}</button>${alta ? '<p><a href="/entrar/google">Usar otra cuenta de Google</a></p>' : ''}</form>`}</div></div>`;
+  muestra($('.escena canvas')); invitarAMirar(); const q = { '#ingreso-cancelado': 'No entraste: se canceló en Google.', '#ingreso-fallo': 'No se pudo entrar con Google. Probá de nuevo.' }[location.hash]; if (q) { avisar(q); history.replaceState(null, '', '/'); }
+  if (puerta) return; const f = $('form'), info = () => { if (!nuevo) return; const a = AMBIENTES[f.elemento.value]; $('.info').innerHTML = `${a.d} Tus gladiadores se gradúan de <strong>${bestiasDe(f.elemento.value).map(c => min(CLASES[c].nombre)).join(' o ')}</strong>. Le gana a ${min(AMBIENTES[a.vence].nombre)}.`; }; f.onchange = info; info();
+  if (!alta) $('.solapas').onclick = e => { const m = e.target.dataset.m; if (m && m !== modo) { const n = f.nombre.value; entrada(m); $('#nombre').value = n; $(`[data-m=${m}]`).focus({ preventScroll: true }); } };
+  f.onsubmit = async e => { e.preventDefault(); try { await api(modo, { nombre: f.nombre.value, clave: f.clave?.value, elemento: f.elemento?.value }); await cargar(); } catch (x) { avisar(x.message); if (alta && x.codigo === 401) { I.alta = false; entrada(); } } };
 }
 // Detrás del título pelean dos al azar, una pelea tras otra. No cuenta para nada.
 function muestra(cv) {
@@ -167,7 +169,7 @@ app.addEventListener('submit', e => { if (e.target.id === 'evento') { e.preventD
 app.addEventListener('change', e => { const d = e.target.dataset; if (d.c) hacer('gladiador', { id: +d.id, [d.c]: e.target.value }); });
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; const a = b.dataset.a, id = +b.dataset.id;
-  if (a === 'salir') return api('salir', {}).then(() => { E = null; location.hash = ''; entrada(); }).catch(x => avisar(x.message));
+  if (a === 'salir') return api('salir', {}).then(() => { E = null; location.hash = ''; I.alta = false; entrada(); }).catch(x => avisar(x.message));
   if (a === 'compartir') return compartir(id, b.dataset.n);
   if (a === 'titular') return hacer('gladiador', { id, titular: true }); if (a === 'invitacion') return hacer(a, { id, acepta: b.dataset.v === '1' });
   if (a === 'obra') return hacer(a, { espacio: b.dataset.k }, 'Empezó la obra.'); if (a === 'mejorar') return hacer(a, { mejora: b.dataset.k }, 'Listo.');
@@ -236,7 +238,7 @@ async function ruta() {
   if (E && t === 'vivo') return void (cerrarPelea = enVivo(+id)); if (E && t === 'ver') return void (cerrarPelea = repetir(+id));
   if (E) try { recibir(await api('estado')); } catch { } dibujar();
 }
-async function cargar() { try { recibir(await api('estado')); await ruta(); } catch (e) { if (e.codigo === 401) { E = null; enlazada ? ruta() : entrada(); } else avisar('No se pudo conectar con el servidor.'); } }
+async function cargar() { try { recibir(await api('estado')); await ruta(); } catch (e) { if (e.codigo === 401) { E = null; try { I = await api('ingreso'); } catch { } enlazada ? ruta() : entrada(); } else avisar('No se pudo conectar con el servidor.'); } }
 addEventListener('hashchange', ruta);
 let ultima = Date.now();
 setInterval(async () => { // cuenta regresiva, y estado fresco cada 30 s o cuando arranca una pelea

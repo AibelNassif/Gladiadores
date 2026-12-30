@@ -23,6 +23,17 @@ npm start          # http://localhost:3000
 | `PUERTO` | `3000` | |
 | `DATOS` | `datos` | Carpeta de la base (SQLite) |
 | `HTTPS` | | `1` si está detrás de HTTPS: marca la cookie como segura |
+| `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` | | Credenciales para entrar con Google. Sin ellas se entra con nombre y clave, que alcanza para probar en tu máquina |
+| `DIRECCION` | | Dirección pública del juego, como `https://ejemplo.com`. Hace falta con Google |
+
+### Entrar con Google
+
+1. En [Google Cloud](https://console.cloud.google.com/auth/clients), crear un proyecto y un cliente OAuth de tipo **Aplicación web**.
+2. URI de redirección autorizada: `DIRECCION` seguida de `/entrar/google/vuelta`.
+3. Permisos (alcances): solo `openid`. No agregar correo ni perfil.
+4. Poner las tres variables en el servidor. El secreto no va nunca al repositorio.
+
+Se guarda un hash del número de cuenta que da Google. Ni nombre, ni correo, ni foto.
 
 ## Dónde está cada cosa
 
@@ -33,6 +44,7 @@ npm start          # http://localhost:3000
 | `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
+| `servidor/google.js` | Ida y vuelta para entrar con Google |
 | `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta y poses |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |

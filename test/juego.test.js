@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
+import { crearGoogle } from '../servidor/google.js';
 import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas } from '../servidor/reglas.js';
 import { simular, avanzar } from '../comun/combate.js';
 import { CLASES, puntosDe, nivelDe } from '../comun/clases.js';
@@ -154,4 +155,27 @@ test('se empieza con dos novatos del elemento, y esquivar a mano queda guardado'
 
 test('un ludus que se queda sin nadie recibe un voluntario', () => {
   const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'agua'); m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE ludus_id = ?', a); assert.equal(m.j.estado(a).elegido, null); pasar(m, 1); assert.equal(m.j.estado(a).gladiadores.length, 1); m.j.cerrar();
+});
+
+test('entrar con Google: pide solo openid, un ludus por cuenta y nada de datos personales guardados', async cx => {
+  const m = mundo(); let sub = '1122334455', cambia = {}, pedido, nonce; const U = 'http://localhost';
+  const pedir = async (u, o) => { pedido = o.body; const t = { iss: 'https://accounts.google.com', aud: 'cliente', exp: Date.now() / 1000 + 600, sub, nonce, email: 'alguien@ejemplo.com', name: 'Alguien', ...cambia }; return { ok: true, json: async () => ({ id_token: `x.${Buffer.from(JSON.stringify(t)).toString('base64url')}.x` }) }; };
+  const srv = crearServidor(m.j, { google: crearGoogle({ cliente: 'cliente', secreto: 'secreto', direccion: U, pedir }) }); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const B = `${U}:${srv.address().port}`;
+  const ver = (r, h = {}) => fetch(B + r, { redirect: 'manual', headers: h }), post = (r, o, ck = '') => fetch(B + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie: ck }, body: JSON.stringify(o) });
+  const galletas = r => Object.fromEntries(r.headers.getSetCookie().map(c => c.split(';')[0].split(/=(.*)/s))), ck = o => Object.entries(o).map(([k, v]) => `${k}=${v}`).join('; ');
+  const ida = async () => { const r = await ver('/entrar/google'), q = new URL(r.headers.get('location')).searchParams; nonce = q.get('nonce'); return { q, ida: galletas(r).ida }; };
+  const entrar = async () => { const i = await ida(), r = await ver(`/entrar/google/vuelta?code=abc&state=${i.q.get('state')}`, { cookie: `ida=${i.ida}` }); return { a: r.headers.get('location'), g: galletas(r) }; };
+
+  const i = await ida(); assert.equal(i.q.get('scope'), 'openid'); assert.equal(i.q.get('redirect_uri'), U + '/entrar/google/vuelta');
+  assert.equal((await ver('/entrar/google/vuelta?code=abc&state=otro', { cookie: `ida=${i.ida}` })).headers.get('location'), '/#ingreso-fallo'); assert.equal((await ver(`/entrar/google/vuelta?code=abc&state=${i.q.get('state')}`)).headers.get('location'), '/#ingreso-fallo'); // otro navegador
+  assert.equal((await ver('/entrar/google/vuelta?error=access_denied')).headers.get('location'), '/#ingreso-cancelado');
+  for (const c of [{ aud: 'otra-app' }, { iss: 'https://malo.com' }, { exp: 1 }, { nonce: 'x' }, { sub: '' }]) { cambia = c; const r = await entrar(); assert.equal(r.a, '/#ingreso-fallo', JSON.stringify(c)); assert.ok(!r.g.sesion && !r.g.alta); } cambia = {};
+
+  assert.equal((await post('registro', { nombre: 'Sin Google', clave: 'clave-larga', elemento: 'agua' })).status, 401); assert.equal((await post('entrar', { nombre: 'x', clave: 'clave-larga' })).status, 400);
+  const uno = await entrar(); assert.equal(uno.a, '/'); assert.ok(uno.g.alta && !uno.g.sesion); assert.ok(pedido.get('code_verifier')); assert.deepEqual(await (await ver('/api/ingreso', { cookie: ck({ alta: uno.g.alta }) })).json(), { google: true, alta: true });
+  const r = await post('registro', { nombre: 'Los Nuevos', elemento: 'aire' }, ck({ alta: uno.g.alta })); assert.equal(r.status, 200); assert.equal((await ver('/api/estado', { cookie: ck(galletas(r)) })).status, 200);
+  assert.equal((await post('registro', { nombre: 'Otro Mas', elemento: 'aire' }, ck({ alta: uno.g.alta }))).status, 401); // el alta sirve una sola vez
+  const dos = await entrar(); assert.ok(dos.g.sesion && !dos.g.alta); const e = await (await ver('/api/estado', { cookie: ck({ sesion: dos.g.sesion }) })).json(); assert.equal(e.ludus.nombre, 'Los Nuevos'); assert.ok(!JSON.stringify(e).includes('google:'));
+  sub = '999'; assert.ok((await entrar()).g.alta); // otra cuenta, otro ludus
+  const base = JSON.stringify(m.j.todos('SELECT * FROM ludus')); assert.ok(!base.includes('1122334455') && !base.includes('ejemplo.com') && !base.includes('Alguien'));
 });

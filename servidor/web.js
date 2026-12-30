@@ -20,25 +20,51 @@ async function cuerpo(req) {
   let o; try { o = JSON.parse(t); } catch { throw mal('JSON inválido.'); } if (!o || typeof o !== 'object') throw mal('JSON inválido.'); return o;
 }
 
-export function crearServidor(juego, { https = false } = {}) {
+// google: lo que devuelve crearGoogle. Si está, es la única forma de entrar; si no, nombre y clave.
+export function crearServidor(juego, { https = false, google = null } = {}) {
+  const altas = new Map(); // quien ya entró con Google y todavía no eligió nombre ni elemento
+  const leer = (req, n) => new RegExp(`(?:^|; )${n}=([\\w.-]+)`).exec(req.headers.cookie ?? '')?.[1], poner = (n, t, edad) => `${n}=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`;
+  const alta = req => { const a = altas.get(leer(req, 'alta')); return a?.vence > Date.now() ? a.cuenta : null; };
   const intentos = new Map(); setInterval(() => intentos.clear(), 60000).unref();
-  const quien = req => { const t = /(?:^|; )sesion=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]; return t ? juego.uno('SELECT ludus_id FROM sesiones WHERE token = ? AND vence > ?', sha(t), Date.now())?.ludus_id : undefined; };
-  const galleta = (res, t, edad) => res.setHeader('set-cookie', `sesion=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`);
+  const quien = req => { const t = leer(req, 'sesion'); return t ? juego.uno('SELECT ludus_id FROM sesiones WHERE token = ? AND vence > ?', sha(t), Date.now())?.ludus_id : undefined; };
+  const galleta = (res, t, edad) => res.setHeader('set-cookie', poner('sesion', t, edad));
   const abrir = (res, id) => { const t = randomBytes(32).toString('base64url'); juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); galleta(res, t, DIAS * 86400); };
   const json = (res, o, c = 200) => { res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
 
+  function datosLudus(nombre, elemento) {
+    const nom = typeof nombre === 'string' ? nombre.trim() : ''; if (!/^[\p{L}\p{N} '.-]{3,24}$/u.test(nom)) throw mal('El nombre lleva de 3 a 24 letras o números.');
+    if (typeof elemento !== 'string' || !Object.hasOwn(AMBIENTES, elemento)) throw mal('Elegí agua, tierra o aire.'); return nom;
+  }
+  // Ida y vuelta de Google. La primera vez falta elegir nombre y elemento: eso queda pendiente 30 minutos.
+  async function conGoogle(req, res, vuelta) {
+    const ir = (a, ...g) => { res.writeHead(302, { location: a, 'set-cookie': g, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); };
+    if (!vuelta) { const { url, galleta: g } = google.ida(); return ir(url, poner('ida', g, 600)); }
+    const q = new URL(req.url, 'http://x').searchParams, fuera = poner('ida', '', 0); if (q.get('error')) return ir('/#ingreso-cancelado', fuera);
+    let cuenta; try { cuenta = await google.cuenta({ galleta: leer(req, 'ida'), estado: q.get('state'), codigo: q.get('code') }); } catch (e) { console.error('No se pudo entrar con Google:', e.message); return ir('/#ingreso-fallo', fuera); }
+    const t = randomBytes(32).toString('base64url'), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id;
+    if (id) { juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); return ir('/', fuera, poner('sesion', t, DIAS * 86400)); }
+    for (const [k, a] of altas) if (a.vence < Date.now()) altas.delete(k); altas.set(t, { cuenta, vence: Date.now() + 18e5 }); ir('/', fuera, poner('alta', t, 1800));
+  }
+
   async function api(req, res, ruta) {
     const POST = req.method === 'POST';
+    if (google && POST && ruta === 'entrar') throw mal('Se entra con Google.');
+    if (google && POST && ruta === 'registro') {
+      const { nombre, elemento } = await cuerpo(req), cuenta = alta(req); if (!cuenta) throw mal('Volvé a entrar con Google.', 401);
+      const nom = datosLudus(nombre, elemento), ya = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id, id = ya ?? juego.registrar(nom, cuenta, elemento);
+      altas.delete(leer(req, 'alta')); abrir(res, id); return json(res, { ok: true });
+    }
     if (POST && (ruta === 'registro' || ruta === 'entrar')) {
       const ip = req.socket.remoteAddress, n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
-      const { nombre, clave, elemento } = await cuerpo(req); if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.'); const nom = nombre.trim();
+      const { nombre, clave, elemento } = await cuerpo(req); if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.');
       if (ruta === 'registro') {
-        if (!/^[\p{L}\p{N} '.-]{3,24}$/u.test(nom)) throw mal('El nombre lleva de 3 a 24 letras o números.'); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.'); if (typeof elemento !== 'string' || !Object.hasOwn(AMBIENTES, elemento)) throw mal('Elegí agua, tierra o aire.');
+        const nom = datosLudus(nombre, elemento); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.');
         abrir(res, juego.registrar(nom, await cifrar(clave), elemento));
-      } else { const l = juego.uno('SELECT id, clave FROM ludus WHERE nombre = ?', nom); if (clave.length > 200 || !await coincide(clave, l?.clave)) throw mal('Nombre o clave incorrectos.', 401); abrir(res, l.id); }
+      } else { const l = juego.uno('SELECT id, clave FROM ludus WHERE nombre = ?', nombre.trim()); if (clave.length > 200 || !await coincide(clave, l?.clave)) throw mal('Nombre o clave incorrectos.', 401); abrir(res, l.id); }
       return json(res, { ok: true });
     }
     if (!POST) { // mirar es libre: no hace falta cuenta
+      if (ruta === 'ingreso') return json(res, { google: !!google, alta: !!(google && alta(req)) });
       if (ruta === 'cartelera') return json(res, juego.cartelera());
       const m = /^(envivo|repeticion|pelea)\/(\d{1,12})$/.exec(ruta), id = +m?.[2];
       if (m?.[1] === 'pelea') return json(res, juego.peleaPublica(id));
@@ -51,7 +77,7 @@ export function crearServidor(juego, { https = false } = {}) {
     const yo = quien(req); if (!yo) throw mal('Entrá a tu ludus.', 401);
     if (POST) {
       const o = await cuerpo(req);
-      if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(/sesion=([\w-]+)/.exec(req.headers.cookie)[1])); galleta(res, '', 0); return json(res, { ok: true }); }
+      if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(leer(req, 'sesion'))); galleta(res, '', 0); return json(res, { ok: true }); }
       if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento'].includes(ruta)) throw mal('Falta el id.');
       juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true } : juego.estado(yo));
     }
@@ -72,6 +98,7 @@ export function crearServidor(juego, { https = false } = {}) {
     res.setHeader('x-content-type-options', 'nosniff');
     try {
       const ruta = new URL(req.url, 'http://x').pathname; if (ruta.startsWith('/api/')) return await api(req, res, ruta.slice(5));
+      if (google && req.method === 'GET' && /^\/entrar\/google(\/vuelta)?$/.test(ruta)) return await conGoogle(req, res, ruta.endsWith('vuelta'));
       const pelea = /^\/pelea\/(\d{1,12})$/.exec(ruta); if (pelea) return await paginaPelea(req, res, +pelea[1]);
       const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp|jpg)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
       const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); const ext = f.split('.').pop(); res.writeHead(200, { 'content-type': TIPOS[ext] + (['webp', 'jpg'].includes(ext) ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || ['webp', 'jpg'].includes(ext) ? 'max-age=86400' : 'no-cache' }); res.end(d);
