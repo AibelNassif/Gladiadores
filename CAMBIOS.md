@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Errores de la revisión y experiencia de juego:** toca `servidor/`, `comun/combate.js`, `web/app.js`, `web/vista.js` y `web/app.css`.
 
 ## Decidido
 
