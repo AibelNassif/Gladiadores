@@ -125,7 +125,7 @@ test('por HTTP: registro, pelea en vivo, acción del público y repetición idé
 });
 
 test('la tabla suma bien', () => {
-  const m = mundo(); pasar(m, 5); for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d), ps = m.j.todos("SELECT ganador FROM peleas WHERE tipo = 'liga' AND serie IS NULL AND semana = '2027-01-04' AND division = ? AND estado = 'terminada'", d), con = ps.filter(p => p.ganador !== null).length; // si ninguno tenía a nadie sano, no hubo pelea
+  const m = mundo(); for (let i = 0; i < 5; i++) { pasar(m, 1); curar(m); } for (const d of [1, 2]) { const t = m.j.tabla('2027-01-04', d), ps = m.j.todos("SELECT ganador FROM peleas WHERE tipo = 'liga' AND serie IS NULL AND semana = '2027-01-04' AND division = ? AND estado = 'terminada'", d), con = ps.filter(p => p.ganador !== null).length; // si ninguno tenía a nadie sano, no hubo pelea
     assert.equal(ps.length, 30); assert.ok(con > 20); assert.equal(t.reduce((n, x) => n + x.g, 0), con); assert.equal(t.reduce((n, x) => n + x.pj, 0), con * 2); assert.equal(t.reduce((n, x) => n + x.dif, 0), 0); assert.ok(t.some(x => x.dif > 0)); assert.ok(t.every(x => x.pj <= 10)); } m.j.cerrar();
 });
 
