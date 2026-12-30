@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Experiencia de juego y minijuegos de entrenamiento:** toca `servidor/`, `comun/entreno.js` (nuevo) y `web/`.
 
 ## Decidido
 
