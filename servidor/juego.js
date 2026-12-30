@@ -7,7 +7,7 @@ import { comoQuedo } from '../comun/cuatro.js';
 import { JEFES, jefeDeSemana, fichaJefe, comoQuedoJefe } from '../comun/jefe.js';
 import { reloj, sumarDias, diaSemana, lunesDe } from './tiempo.js';
 import { JUEGOS, areaDe, nota, reto } from '../comun/entreno.js';
-import { REGLAS, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, usarHabilidades, ficha } from './reglas.js';
+import { REGLAS, diasDeHerida, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, usarHabilidades, ficha } from './reglas.js';
 import { crearSucesos } from './sucesos.js';
 
 export class ErrorJuego extends Error {}
@@ -32,7 +32,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     CREATE TABLE IF NOT EXISTS novedades (id INTEGER PRIMARY KEY, ludus_id INTEGER REFERENCES ludus(id), fecha TEXT, texto TEXT, monto REAL);`);
   // Columnas que llegaron después: se agregan a las bases que ya existen.
   const tiene = new Set(db.prepare('PRAGMA table_info(gladiadores)').all().map(c => c.name));
-  for (const [c, t] of Object.entries({ ritmo: "TEXT DEFAULT 'normal'", marca: 'INTEGER DEFAULT 0', marca_area: "TEXT DEFAULT ''", marca_hasta: "TEXT DEFAULT ''", jugo: "TEXT DEFAULT ''", ultima: 'INTEGER DEFAULT 0', aspecto: 'INTEGER', especie: 'TEXT', dominio: "TEXT DEFAULT '{}'" })) if (!tiene.has(c)) db.exec(`ALTER TABLE gladiadores ADD COLUMN ${c} ${t}`);
+  for (const [c, t] of Object.entries({ ritmo: "TEXT DEFAULT 'normal'", marca: 'INTEGER DEFAULT 0', marca_area: "TEXT DEFAULT ''", marca_hasta: "TEXT DEFAULT ''", jugo: "TEXT DEFAULT ''", ultima: 'INTEGER DEFAULT 0', aspecto: 'INTEGER', especie: 'TEXT', dominio: "TEXT DEFAULT '{}'", secuela: "TEXT DEFAULT '{}'" })) if (!tiene.has(c)) db.exec(`ALTER TABLE gladiadores ADD COLUMN ${c} ${t}`);
   // El aspecto (web/aspecto.js) se sortea una vez. Los que ya estaban reciben el suyo ahora.
   db.exec('UPDATE gladiadores SET aspecto = abs(random() % 2147483647) WHERE aspecto IS NULL');
   if (!db.prepare('PRAGMA table_info(peleas)').all().some(c => c.name === 'juez')) db.exec('ALTER TABLE peleas ADD COLUMN juez TEXT');
@@ -46,11 +46,17 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   const hoy = () => R.fecha(ahora());
 
   // Los puntos van en la base; n son los niveles del 1 al 10 y sueldo sale de ellos.
-  const glad = f => { if (!f) return f; const g = { ...f, maestrias: JSON.parse(f.maestrias), elige: JSON.parse(f.elige), dominio: JSON.parse(f.dominio ?? '{}') }; return { ...g, n: niveles(g), sueldo: sueldoDe(g) }; };
+  const glad = f => { if (!f) return f; const g = { ...f, maestrias: JSON.parse(f.maestrias), elige: JSON.parse(f.elige), dominio: JSON.parse(f.dominio ?? '{}'), secuela: JSON.parse(f.secuela ?? '{}') }; return { ...g, n: menos(niveles(g), g), sueldo: sueldoDe(g) }; };
+  // Mientras está herido le faltan los niveles que perdió por los golpes (secuela): pelea con menos y pierde las habilidades que ya no le dan.
+  const menos = (n, g) => { if (!(g.baja_hasta >= hoy())) return n; for (const [k, v] of Object.entries(g.secuela)) n[k] = Math.max(1, n[k] - v); return n; };
   const casa = l => l && { ...l, mejoras: JSON.parse(l.mejoras), espacios: JSON.parse(l.espacios) }, ludusDe = id => casa(uno('SELECT * FROM ludus WHERE id = ?', id));
   const camas = l => REGLAS.camas + l.mejoras.cama;
+  // golpes: puntos de aguante que perdió en esta pelea. sd: el saldo de la pelea, para contarle al dueño.
+  const lastimar = (g, golpes, fecha, ludus, sd) => { const dias = diasDeHerida(golpes, ludusDe(ludus)?.mejoras.enfermeria); if (!dias) return; if (!(g.baja_hasta >= fecha)) g.secuela = {};
+    const h = sumarDias(fecha, dias); g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; if (!(sd.herido > h)) sd.herido = h;
+    for (let k = 0; k < golpes - 1; k++) { const s = ['fuerza', 'agilidad', 'resistencia'][randomInt(3)]; g.secuela[s] = (g.secuela[s] ?? 0) + 1; (sd.pierde ??= {})[s] = (sd.pierde[s] ?? 0) + 1; } };
   const plantel = id => todos('SELECT * FROM gladiadores WHERE ludus_id = ? AND muerto = 0 ORDER BY id', id).map(glad);
-  const guardar = g => hacer('UPDATE gladiadores SET clase=?, especie=?, dominio=?, fuerza=?, agilidad=?, resistencia=?, maestria=?, maestrias=?, elige=?, estudia=?, estudia_hasta=?, energia=?, moral=?, baja_hasta=?, muerto=?, victorias=?, derrotas=? WHERE id=?', g.clase, g.especie ?? null, JSON.stringify(g.dominio ?? {}), g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.estudia, g.estudia_hasta, g.energia, g.moral, g.baja_hasta, g.muerto, g.victorias, g.derrotas, g.id);
+  const guardar = g => hacer('UPDATE gladiadores SET clase=?, especie=?, dominio=?, fuerza=?, agilidad=?, resistencia=?, maestria=?, maestrias=?, elige=?, estudia=?, estudia_hasta=?, energia=?, moral=?, baja_hasta=?, secuela=?, muerto=?, victorias=?, derrotas=? WHERE id=?', g.clase, g.especie ?? null, JSON.stringify(g.dominio ?? {}), g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.estudia, g.estudia_hasta, g.energia, g.moral, g.baja_hasta, JSON.stringify(g.secuela ?? {}), g.muerto, g.victorias, g.derrotas, g.id);
   const agregarGlad = (ludus, g, extra = {}) => Number(hacer('INSERT INTO gladiadores (ludus_id, espera_en, nombre, clase, especie, fuerza, agilidad, resistencia, maestria, maestrias, elige, orientado, arma, prima, entrena, tactica, aspecto) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', ludus, extra.espera ?? null, g.nombre, g.clase, g.especie ?? null, g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.orientado, g.arma, g.prima, extra.entrena ?? 'maestria', extra.tactica ?? 'mover', randomInt(2 ** 31)).lastInsertRowid);
   const pagar = (id, monto, texto, fecha = hoy()) => { if (monto) hacer('UPDATE ludus SET dinero = dinero + ? WHERE id = ?', monto, id); hacer('INSERT INTO novedades (ludus_id, fecha, texto, monto) VALUES (?,?,?,?)', id, fecha, texto, monto || null); };
   const azarDe = o => { const k = Object.keys(o); return k[randomInt(k.length)]; };
@@ -153,7 +159,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   const apto = g => g.n.fuerza + g.n.agilidad + g.n.resistencia + g.n.maestria * 1.5 + g.energia * 0.06;
   // Si no queda nadie sano, sale el menos lastimado, con la herida encima (fichaDe): la pelea se hace igual.
   const porHerida = id => plantel(id).sort((x, y) => (x.baja_hasta > y.baja_hasta) - (x.baja_hasta < y.baja_hasta) || apto(y) - apto(x));
-  const fichaDe = (g, fecha) => { const f = ficha(g, fecha); if (g.baja_hasta >= fecha) { const grave = g.baja_hasta > fecha; f.arrastra = { puntos: grave ? 2 : 1, heridas: [{ zona: 'torso', grave }] }; } return f; };
+  const fichaDe = (g, fecha) => { const f = ficha(g, fecha); if (g.baja_hasta >= fecha) { const grave = g.baja_hasta > fecha && (ludusDe(g.ludus_id)?.mejoras.enfermeria ?? 0) < 2; f.arrastra = { puntos: grave ? 2 : 1, heridas: [{ zona: 'torso', grave }] }; } return f; };
   const disponible = (id, fecha, sortea) => { const l = uno('SELECT * FROM ludus WHERE id = ?', id), ap = apto, gs = plantel(id).filter(g => g.baja_hasta < fecha); if (!gs.length) return porHerida(id)[0]; if (sortea && !l.clave && gs.length) return gs[randomInt(gs.length)]; return gs.find(g => g.id === l.titular) ?? gs.sort((x, y) => ap(y) - ap(x))[0]; };
   function presentar(p) { // invitaciones: devuelve null si la pelea no se hace
     if (p.tipo === 'evento' && !p.acepta_b) { hacer("UPDATE peleas SET estado = 'cancelada' WHERE id = ?", p.id); pagar(p.a, 0, 'El ludus que invitaste a tu arena no contestó.', p.fecha); return null; }
@@ -198,7 +204,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       const g = glad(uno('SELECT * FROM gladiadores WHERE id = ?', fs[i].id)); if (!g) continue; const gana = i === w, dano = sobre3({ puntos: s.g[i].puntos - (fs[i].arrastra?.puntos ?? 0), aguante: s.g[i].aguante }); // lo que ya traía no vuelve a contar
       g.energia = Math.max(0, g.energia - (p.serie ? REGLAS.duelos.energia : REGLAS.energiaPelea)); g.moral = lim(g.moral + (gana ? 8 : -8), 0, 100); gana ? g.victorias++ : g.derrotas++;
       const m = g.maestria, nm = niveles(g).maestria; aprenderPeleando(g, p.tipo, gana, fs[1 - i].clase, p.serie ? REGLAS.duelos.oficio : 1); saldo[i] = { puntos: Math.round(g.maestria - m), sube: niveles(g).maestria > nm ? niveles(g).maestria : 0, gradua: nm < GRADUA && puedeGraduarse(g) }; dominar(g, s.g[i].usos, i ? p.b : p.a, p.fecha);
-      const baja = dano - 1 - (p.tipo === 'liga' && ludusDe(i ? p.b : p.a).mejoras.enfermeria ? 1 : 0); if (baja > 0) { const h = sumarDias(p.fecha, baja); saldo[i].herido = g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; } /* en la final puede venir herido del duelo */ if (!gana && !vive) saldo[i].murio = g.muerto = 1; guardar(g);
+      lastimar(g, s.g[i].puntos - (fs[i].arrastra?.puntos ?? 0), p.fecha, i ? p.b : p.a, saldo[i]); /* en la final puede venir herido del duelo */ if (!gana && !vive) saldo[i].murio = g.muerto = 1; guardar(g);
       if (g.muerto) pagar(i ? p.b : p.a, REGLAS.coliseo.muerte, `${g.nombre} murió en el Coliseo. El organizador compensa.`, p.fecha);
     }
     hacer("UPDATE peleas SET estado = 'terminada', ganador = ?, heridas_a = ?, heridas_b = ?, acciones = ?, resumen = ? WHERE id = ?", w, sobre3(s.g[0]), sobre3(s.g[1]), JSON.stringify(acciones), JSON.stringify({ ...ex, motivo: s.fin.motivo, vive, ...(p.serie && { arrastra: [0, 1].map(i => ({ id: fs[i].id, puntos: s.g[i].puntos, heridas: s.g[i].heridas })) }) }), p.id);
@@ -224,7 +230,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       const g = glad(uno('SELECT * FROM gladiadores WHERE id = ?', x.id)); if (!g) continue; const gana = x.bando === w, dano = Math.round(3 * x.puntos / x.aguante), sd = saldo[x.bando]; heridas[x.bando] += dano;
       g.energia = Math.max(0, g.energia - REGLAS.energiaPelea); g.moral = lim(g.moral + (gana ? 8 : -8), 0, 100); gana ? g.victorias++ : g.derrotas++;
       const m = g.maestria, nm = niveles(g).maestria; aprenderPeleando(g, p.tipo, gana, x.rival); dominar(g, x.usos, x.bando ? p.b : p.a, p.fecha); sd.puntos += Math.round(g.maestria - m); sd.sube = Math.max(sd.sube, niveles(g).maestria > nm ? niveles(g).maestria : 0); sd.gradua ||= nm < GRADUA && puedeGraduarse(g);
-      if (dano - 1 > 0) { const h = sumarDias(p.fecha, dano - 1); g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; if (!(sd.herido > h)) sd.herido = h; }
+      lastimar(g, x.puntos, p.fecha, x.bando ? p.b : p.a, sd);
       if (!gana && x.cayo && x.cayo !== 'tiempo' && p.tipo === 'coliseo' && randomInt(1000) / 1000 >= lim(0.88 + fama * 0.001 + voto * 0.07, 0.75, 0.99)) { g.muerto = 1; sd.murio = 1; muertos[x.bando]++; vive = false; }
       guardar(g); if (g.muerto) pagar(x.bando ? p.b : p.a, REGLAS.coliseo.muerte, `${g.nombre} murió en el Coliseo. El organizador compensa.`, p.fecha);
     }
@@ -249,7 +255,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       const g = glad(uno('SELECT * FROM gladiadores WHERE id = ?', x.id)); if (!g) continue; const gana = w === 0, dano = Math.round(3 * x.puntos / x.aguante); heridas += dano;
       g.energia = Math.max(0, g.energia - REGLAS.energiaPelea); g.moral = lim(g.moral + (gana ? 10 : -6), 0, 100); gana ? g.victorias++ : g.derrotas++;
       const m = g.maestria, nm = niveles(g).maestria; aprenderPeleando(g, 'jefe', gana, J.clase); dominar(g, x.usos, p.a, p.fecha); saldo.puntos += Math.round(g.maestria - m); saldo.sube = Math.max(saldo.sube, niveles(g).maestria > nm ? niveles(g).maestria : 0);
-      if (dano - 1 > 0) { const h = sumarDias(p.fecha, dano - 1); g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; if (!(saldo.herido > h)) saldo.herido = h; }
+      lastimar(g, x.puntos, p.fecha, p.a, saldo);
       guardar(g);
     }
     const [plata, fama] = REGLAS.jefe[w === 0 ? 'gana' : 'pierde']; hacer('UPDATE ludus SET fama = MAX(0, fama + ?) WHERE id = ?', fama, p.a);

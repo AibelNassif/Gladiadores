@@ -41,6 +41,13 @@ Nada por ahora.
 
 ## Hecho
 
+### Heridas por golpes y enfermería con tres niveles
+- Pedido de Aibel (por voz): que la herida dependa de cuántos golpes recibió, que pierda atributos hasta curarse y que la enfermería se pueda mejorar para curar más rápido.
+- Un golpe es un punto de aguante perdido en esa pelea. Con uno no queda herido. Desde el segundo, un día de baja y un nivel menos de fuerza, agilidad o resistencia (al azar) por cada golpe (`diasDeHerida` y `ENFERMERIA` en `servidor/reglas.js`, `lastimar` en `servidor/juego.js`).
+- Lo perdido se guarda en `secuela` y solo pesa mientras está herido: pelea con esos niveles menos (`ficha`), así que puede perder habilidades que pedían ese nivel. Al curarse vuelve todo. Si lo vuelven a lastimar estando herido, se suma.
+- Enfermería: 2000, 5000 y 10000 sestercios. Cada nivel cura cada día de baja con chance 1/4, casi 1/2 y 6/10; si los cura todos, no queda herido ni pierde nada. En nivel 2, el que sale herido porque no hay nadie sano entra con la herida leve. Vale para todas las peleas (antes, solo la liga).
+- Medido en 4 mundos de 28 días, con todos los ludus en el mismo nivel: heridos por día 48, 40, 33 y 27 de cada 100 en los niveles 0 a 3. Ninguna pelea queda sin hacerse. El 1 contra 1 del motor no cambia (huella igual) y pasan los 81 tests.
+
 ### Halcón y tatú con silueta propia, y dibujos de clase al día
 - **Por qué:** mirado desde arriba y en chico, el halcón de espaldas era una mancha: las alas iban plegadas atrás. Aibel pidió bocetos a Gemini y elegimos la primera fila (colores planos y contorno oscuro).
 - **Halcón:** alas más grandes y abiertas a los costados, que se abren más en el dash y al recibir; cresta parada de cuatro plumas de punta a nuca; pico más grande. Solo la especie halcón: el águila jefe sigue igual.

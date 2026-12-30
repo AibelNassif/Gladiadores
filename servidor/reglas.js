@@ -37,9 +37,15 @@ export const MEJORAS = {
   puestos: { nombre: 'Puestos de comida y vino', costo: [1500], pide: 'arena', d: ['Medio sestercio más por cada espectador de tu arena.'] },
   toldo: { nombre: 'Toldo', costo: [2500], pide: 'arena', d: ['Diez de cada cien lugares más, ocupados todos los días.'] },
   taller: { nombre: 'Taller de recuerdos', costo: [1800], d: ['2 sestercios por día por cada victoria de tus gladiadores vivos, hasta 150.'] },
-  enfermeria: { nombre: 'Enfermería', costo: [2000], d: ['Los heridos de la liga descansan un día menos.'] },
+  enfermeria: { nombre: 'Enfermería', costo: [2000, 5000, 10000], d: ['Cura uno de cada cuatro días de baja.', 'Cura casi la mitad de los días de baja. Si uno tiene que pelear herido, sale con la herida leve.', 'Cura seis de cada diez días de baja.'] },
   casa: { nombre: 'Casa de entrenadores', costo: [3000], d: ['Lugar para un entrenador más.'] },
 };
+// Días de baja que ahorra la enfermería según su nivel (0 a 3) y el tipo de pelea.
+// Heridas: con un golpe (un punto de aguante) no pasa nada. Desde el segundo, un día de baja y un nivel menos de fuerza,
+// agilidad o resistencia (al azar) por cada golpe, hasta que se cure. La enfermería cura cada día de baja con la chance de
+// su nivel (ENFERMERIA); si los cura todos, no queda herido ni pierde nada. azar: de 0 a 1.
+export const ENFERMERIA = [0, 0.25, 0.45, 0.6];
+export const diasDeHerida = (golpes, enfermeria = 0, azar = Math.random) => { let d = 0; for (let i = 1; i < golpes; i++) if (azar() >= ENFERMERIA[enfermeria]) d++; return d; };
 export const mejorasNuevas = () => ({ ...Object.fromEntries(Object.keys(MEJORAS).map(k => [k, 0])), puerta: 1 });
 export const AREAS = [...Object.keys(STATS), 'maestria'];
 export const espaciosNuevos = (n = 1) => Object.fromEntries(AREAS.map(a => [a, { n, hasta: '' }]));
@@ -122,6 +128,7 @@ export function usarHabilidades(g, usos = {}) {
 // Lo que entra al motor de combate. fecha: mientras aprende otra habilidad, ese nivel no cuenta.
 export function ficha(g, fecha = '') {
   const n = niveles(g), elige = { ...g.elige }; if (g.estudia_hasta > fecha) delete elige[g.estudia];
+  if (fecha && g.baja_hasta >= fecha) for (const [k, v] of Object.entries(g.secuela ?? {})) n[k] = Math.max(1, n[k] - v); // herido: pelea sin lo que perdió
   const dominio = Object.fromEntries(Object.entries(g.dominio ?? {}).map(([k, v]) => [k, dominioDe(v)]).filter(([, d]) => d > 0));
   return { id: g.id, nombre: g.nombre, clase: g.clase, ...(g.especie && { especie: g.especie }), ...(Object.keys(dominio).length && { dominio }), aspecto: g.aspecto, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
 }

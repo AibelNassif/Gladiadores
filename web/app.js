@@ -116,7 +116,7 @@ function proxima() {
 const dejo = (p, nombre) => { const m = p.mio, L = []; if (m.plata) L.push(`<strong class="mas">+${$$(m.plata)} sestercios</strong>${m.murio ? ', con la compensación del organizador' : ''}`);
   if (m.murio) return [...L, `<strong class="menos">${esc(nombre)} murió en la arena.</strong>`];
   if (m.puntos) L.push(`${m.sube ? `<strong>Subió a maestría ${m.sube}</strong>` : 'Maestría'}: sumó ${m.puntos} ${m.puntos === 1 ? 'punto' : 'puntos'}${m.gradua ? '. <strong>Ya puede graduarse</strong>' : ''}`);
-  if (m.herido) L.push(`<strong class="menos">Herido hasta el ${dia(m.herido)}</strong>`); return L; };
+  if (m.herido) L.push(`<strong class="menos">Herido hasta el ${dia(m.herido)}${m.pierde ? `: pierde ${Object.entries(m.pierde).map(([k, v]) => `${v} de ${k}`).join(' y ')} hasta curarse` : ''}</strong>`); return L; };
 const verla = p => `${p.id}:${p.cambios.length}`;
 // Al volver, primero qué pasó. El primer día, en cambio, invita a practicar.
 function vAnoche() {

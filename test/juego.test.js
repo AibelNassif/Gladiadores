@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
 import { crearGoogle } from '../servidor/google.js';
-import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas } from '../servidor/reglas.js';
+import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas, diasDeHerida, ficha, ENFERMERIA } from '../servidor/reglas.js';
 import { simular, avanzar, foto, CONFIG } from '../comun/combate.js';
 import { TACTICAS } from '../comun/clases.js';
 import { CLASES, ESPECIES, puntosDe, nivelDe } from '../comun/clases.js';
@@ -410,4 +410,15 @@ test('el domingo a la tarde el Coliseo pelea con los cuatro a la vez, y se repit
   for (const p of ps) { const [a, b] = [p.ficha_a, p.ficha_b].map(JSON.parse); assert.equal(a.length, 2); assert.equal(b.length, 2); const r = m.j.repeticion(p.id); assert.equal(simular(r.a, r.b, r.semilla, r.acciones, r.juez).fin.ganador, p.ganador); assert.match(r.pelea.glad[0].nombre, / y /); }
   const v = m.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND formato = 'duelos' AND fecha = '2027-01-10'"); for (const p of v) assert.ok(m.j.uno('SELECT COUNT(*) n FROM peleas WHERE serie = ?', p.id).n >= 1, 'si a alguno le faltaba un sano, fue con duelos');
   m.j.cerrar();
+});
+
+test('heridas por golpes: con uno no pasa nada; desde el segundo, baja y un nivel menos por golpe hasta curarse; la enfermería cura días', () => {
+  assert.equal(diasDeHerida(0), 0); assert.equal(diasDeHerida(1), 0); assert.equal(diasDeHerida(3, 0), 2); assert.equal(diasDeHerida(4, 0), 3);
+  assert.equal(diasDeHerida(3, 3, () => 0.5), 0, 'nivel 3: el azar bajo la chance cura'); assert.equal(diasDeHerida(3, 1, () => 0.5), 2);
+  assert.ok(ENFERMERIA.every((c, i) => !i || c > ENFERMERIA[i - 1]), 'cada nivel cura más');
+  const g = { ...nuevoNovato('agua'), id: 1, nombre: 'x', fuerza: 60, maestrias: {}, elige: {}, secuela: { fuerza: 2 }, baja_hasta: '2027-01-05' }, sano = niveles(g).fuerza;
+  assert.equal(ficha(g, '2027-01-05').n.fuerza, Math.max(1, sano - 2), 'herido: pelea con menos fuerza'); assert.equal(ficha(g, '2027-01-06').n.fuerza, sano, 'curado: vuelve lo que perdió');
+  const m = mundo(), a = m.j.registrar('Los Golpeados', 'x', 'agua'); pasar(m, 6); const gs = m.j.todos('SELECT secuela, baja_hasta FROM gladiadores WHERE muerto = 0 AND ludus_id IS NOT NULL');
+  for (const x of gs) { const s = Object.values(JSON.parse(x.secuela)).reduce((p, q) => p + q, 0); if (s) assert.ok(x.baja_hasta, 'el que pierde niveles queda herido'); }
+  assert.ok(gs.some(x => x.secuela !== '{}'), 'en seis días alguno perdió niveles'); m.j.cerrar();
 });
