@@ -75,3 +75,4 @@ table{border-collapse:collapse;width:100%;margin-top:16px}th{font-size:15px;font
 .google{background:#fff;color:#1f1f1f;border:1px solid #747775;padding:12px;gap:10px;font-weight:600}.entrada .google:hover:not(:disabled){background:#f2f2f2;color:#1f1f1f}.entrada form h2{font-size:28px}
 .sinCuenta{display:grid;gap:8px;border-top:3px solid var(--arena);padding-top:16px}form .ojo{background:var(--oro);padding:11px 14px}
 .cab+.ojo{max-width:none;background:var(--oro);color:var(--tinta);padding-block:9px}.cab+.ojo .tope{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.cab+.ojo a{font-weight:700;padding-block:10px}
+.elige .falta,.elige .falta:hover{background:none;color:inherit;border:2px dashed currentColor;cursor:help}.elige .falta small{display:block;font-weight:400}

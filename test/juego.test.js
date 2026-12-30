@@ -34,7 +34,7 @@ test('si el servidor estuvo apagado, se pone al día', () => {
 
 test('entran más jugadores que lugares', () => {
   const m = mundo(); for (let i = 0; i < 14; i++) m.j.registrar('Ludus nuevo ' + i, 'x', 'aire');
-  assert.equal(m.j.uno('SELECT MAX(division) d FROM ludus').d, 3); pasar(m, 8); m.j.cerrar();
+  assert.equal(m.j.uno('SELECT MAX(division) d FROM ludus').d, 4); pasar(m, 8); m.j.cerrar();
 });
 
 const NOV = () => ({ clase: 'novatoAire', fuerza: 0, agilidad: 0, resistencia: 0, maestria: 0, maestrias: {}, energia: 100, moral: 50, entrena: 'agilidad' }), UNO = { fuerza: 1, agilidad: 1, resistencia: 1, maestria: 1 };
@@ -198,4 +198,26 @@ test('invitado: juega sin cuenta, al salir pierde todo y la liga sigue; con Goog
 
   m.j.hacer('UPDATE sesiones SET vence = 0'); pasar(m, 1); assert.equal(m.j.uno("SELECT COUNT(*) n FROM ludus WHERE clave LIKE 'invitado:%'").n, 0); // el que no vuelve también libera el lugar
   let ult; for (let i = 0; i < 21; i++) ult = await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '2'); assert.equal(ult.status, 429); assert.equal((await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '3')).status, 400); // el tope es por persona
+});
+
+test('nadie pelea en el Coliseo sin aceptar: ni quien recién llega ni cuando no hay suplentes', () => {
+  const m = mundo(); m.t += 5 * DIA; for (let i = 0; i < 6; i++) m.j.latido(); // sábado
+  const ids = []; for (let i = 0; i < 6; i++) ids.push(m.j.registrar('Tarde ' + i, 'x', 'agua'));
+  for (const p of m.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND estado = 'pendiente'")) for (const k of ['a', 'b']) if (ids.includes(p[k])) assert.equal(p['acepta_' + k], 0);
+  const n = mundo(); n.j.hacer("UPDATE ludus SET clave = 'x'"); pasar(n, 7); // todos personas, nadie acepta
+  const c = n.j.todos("SELECT estado FROM peleas WHERE tipo = 'coliseo'"); assert.ok(c.length); assert.ok(c.every(p => p.estado === 'cancelada')); assert.equal(n.j.uno('SELECT COUNT(*) n FROM gladiadores WHERE muerto = 1').n, 0);
+  m.j.cerrar(); n.j.cerrar();
+});
+
+test('el servidor apagado un lunes no pierde fechas de liga', () => {
+  const m = mundo(), id = m.j.registrar('Los Dormidos', 'x', 'agua'); pasar(m, 6); m.t += 4 * DIA; m.j.latido(); // domingo 10 a jueves 14
+  const ps = m.j.todos("SELECT estado, fecha FROM peleas WHERE tipo = 'liga' AND semana = '2027-01-11' AND (a = ? OR b = ?) ORDER BY fecha", id, id);
+  assert.deepEqual(ps.map(p => p.estado), ['terminada', 'terminada', 'terminada', 'pendiente', 'pendiente']); m.j.cerrar();
+});
+
+test('los novatos nunca arrancan en primera: si la división se llena, se abre otra', () => {
+  const m = mundo(), ds = []; for (let i = 0; i < 14; i++) { const id = m.j.registrar('Nuevo ' + i, 'x', 'agua'); ds.push(m.j.uno('SELECT division d FROM ludus WHERE id = ?', id).d); }
+  assert.deepEqual(ds, [2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4]);
+  const id = m.j.uno("SELECT id FROM ludus WHERE nombre = 'Nuevo 0'").id; m.j.liberar(id); assert.ok(m.j.todos('SELECT clase FROM gladiadores WHERE ludus_id = ?', id).every(g => g.clase.startsWith('novato')), 'el reemplazo está a la altura');
+  pasar(m, 9); m.j.cerrar();
 });

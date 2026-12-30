@@ -212,3 +212,13 @@ test('la foto trae los estados con su cuenta regresiva', () => {
   const f = foto(crearCombate(g('pulpo'), g('toro'), 1)).g[0]; assert.equal(f.publico, CONFIG.presupuestoPublico); assert.ok(Number.isFinite(f.red));
   let n = 0; for (let i = 0; i < 40; i++) seguir(con('avispa', CLASES.avispa.habilidades.find(h => h.id === 'veneno')), g('toro'), i * 31 + 1, s => { for (const [t, total] of Object.values(foto(s).g[1].estados)) { n++; assert.ok(t >= 0 && t <= total + 0.01 && total <= 7); } }); assert.ok(n > 100);
 });
+
+test('la pantalla no delata la finta: mismo tiempo y mismo aire que un golpe', () => {
+  let fintas = 0;
+  for (let i = 0; i < 60; i++) { const s = crearCombate(g(C[i % 6]), g(C[(i / 6 | 0) % 6]), i * 7919 + 3); let antes = foto(s); while (!s.fin) { avanzar(s); const f = foto(s); for (const e of s.ev) if (e.t === 'prepara') { const x = f.g[e.de]; if (x.est !== 'prepara') continue; fintas += !!e.finta; assert.equal(x.te, 1); if (antes.g[e.de].est === 'libre' && !s.ev.some(h => h.t === 'habilidad')) assert.ok(Math.abs(x.aire - antes.g[e.de].aire) <= 1, 'el aire no baja al preparar (el costo de una habilidad sí se ve)'); } antes = f; } }
+  assert.ok(fintas > 20);
+});
+
+test('atrapado en la red no se contraataca', () => {
+  let n = 0; for (let i = 0; i < 400; i++) { const s = crearCombate(g('pulpo'), g(C[i % 6]), i * 104729 + 1); while (!s.fin) { avanzar(s); if (s.ev.some(e => e.t === 'enreda' && e.de === 0)) { n++; assert.equal(s.g[1].ventana, 0); } } } assert.ok(n > 50);
+});

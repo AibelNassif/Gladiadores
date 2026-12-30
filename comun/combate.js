@@ -9,7 +9,7 @@
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
 
-export const VERSION = 8; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 9; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -207,7 +207,7 @@ function atacar(s, g, id, finta) {
   const r = s.g[1 - ind(s, g)], a = g.golpes[id];
   g.filosa = !finta && g.rapido > 0; g.est = 'prepara'; g.golpe = id; g.finta = finta;
   g.te = a.prep * (finta ? 0.7 : 1) * (1.16 - g.agilidad * 0.0032) * (herido(g, 'brazo') ? 1.12 : 1) * (g.impulso > 0 ? 0.7 : 1) * (g.rapido > 0 && !finta ? 1 - g.apura : 1);
-  g.leido = false; g.encadena = false; if (!finta) g.rapido = 0; g.aire = Math.max(0, g.aire - (finta ? 2 : 4 + a.postura * 0.2));
+  g.leido = false; g.encadena = false; if (!finta) g.rapido = 0; g.aireVe = g.aire; g.aire = Math.max(0, g.aire - (finta ? 2 : 4 + a.postura * 0.2));
   g.datos[finta ? 'fintas' : 'ataques']++;
   emitir(s, 'prepara', g, { golpe: id, finta, pesado: !!a.pesado });
   if (a.pesado || a.activa) s.lento = Math.max(s.lento, 0.2); // se ve venir: da tiempo a contestar. Con finta también, para no delatarla
@@ -581,12 +581,12 @@ export function avanzar(s) {
     if (q.tipo === 'silla') {
       s.ev.push({ t: 'silla', de: q.de, acierto: q.acierto });
       if (q.acierto && !VENDIDO.includes(r.est)) { // distrae y desgasta, pero nunca deja vendido
-        r.est = 'aturdido'; r.te = 0.4; r.golpe = null; r.finta = false; r.defiende = null; r.postura = Math.max(5, r.postura - CONFIG.acciones.silla.postura);
+        r.est = 'aturdido'; r.te = 0.4; r.ventana = 0; r.golpe = null; r.finta = false; r.defiende = null; r.postura = Math.max(5, r.postura - CONFIG.acciones.silla.postura);
       }
     } else {
       const toca = largo(r.x - q.x, r.y - q.y) < 0.9 && r.invul <= 0;
       const zafa = toca && (r.firme > 0 || azar(s) < (r.mod.zafa ?? 0) + (r.agilidad - 50) * 0.004 + 0.15);
-      if (toca && !zafa) { s.g[q.de].datos.redesOk++; s.lento = Math.max(s.lento, 0.15); r.est = 'libre'; const de = s.g[q.de]; abrir(s, r, 'red', de.mod.abrazo ? 1.5 : CLASES[de.clase].red.enreda, 'enredado'); if (de.mod.abrazo && azar(s) < de.mod.abrazo) de.justo = 1.6; }
+      if (toca && !zafa) { s.g[q.de].datos.redesOk++; s.lento = Math.max(s.lento, 0.15); r.est = 'libre'; r.ventana = 0; const de = s.g[q.de]; abrir(s, r, 'red', de.mod.abrazo ? 1.5 : CLASES[de.clase].red.enreda, 'enredado'); if (de.mod.abrazo && azar(s) < de.mod.abrazo) de.justo = 1.6; }
       s.ev.push({ t: toca && !zafa ? 'enreda' : 'red-falla', de: q.de, zafa });
     }
   }
@@ -612,8 +612,8 @@ const r2 = n => Math.round(n * 100) / 100;
 export const foto = s => ({
   t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
   proy: s.proy.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), x0: r2(p.x0), y0: r2(p.y0), t: r2(p.t) })),
-  g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: r2(g.te), manual: g.manual, ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
-    postura: Math.round(g.postura), aire: Math.round(g.aire), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),
+  g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: g.est === 'prepara' ? +(g.te > 0.1) : r2(g.te), /* el tiempo justo y el aire gastado delatarían la finta */ manual: g.manual, ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
+    postura: Math.round(g.postura), aire: Math.round(g.est === 'prepara' ? g.aireVe : g.aire), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),
     estados: Object.fromEntries([...Object.entries(g.estados).map(([k, e]) => [k, [r2(e.t), r2(e.total)]]), ...[['muralla', 'muralla'], ['furia', 'furia'], ['oculto', 'camuflaje']].filter(([k]) => g[k] > 0).map(([k, h]) => [k, [r2(g[k]), g.activas[h].dura]])]), // cuánto falta y cuánto dura
     red: r2(g.red), publico: g.publico,
     listo: Object.fromEntries(Object.entries(g.listo).map(([k, v]) => [k, r2(v)])) })),

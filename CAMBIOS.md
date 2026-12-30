@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Errores de la revisión y experiencia de juego:** toca `servidor/`, `comun/combate.js`, `web/app.js`, `web/vista.js` y `web/app.css`.
+Nada por ahora.
 
 ## Decidido
 
@@ -36,6 +36,16 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Errores de la revisión previa a publicar. VERSION 9
+- **Coliseo:** nadie pelea sin aceptar. Quien se registra recibe la invitación sin aceptar, y si no hay suplente la pelea se suspende.
+- **Liga:** si el servidor estuvo apagado un lunes, al volver se juegan todas las fechas.
+- **Divisiones:** a primera se llega solo subiendo. Si se llena la de novatos, se abre otra debajo.
+- **Fintas:** `foto` ya no manda el tiempo exacto del golpe ni el aire gastado mientras se prepara. No agregar nada que lo delate: hay test.
+- **Red y sillazo** cortan el contraataque. El balance quedó igual: clases entre 47,9 y 51,8.
+- **Modo manual:** salir antes de que empiece la pelea cancela el mando.
+- **Ludus:** se sigue actualizando después de elegir táctica o entrenamiento.
+- En "Elegí una", la habilidad que no alcanza se ve distinta y dice qué pide.
 
 ### Jugar como invitado
 - Se avisa antes de empezar, en todas las pantallas del ludus y al cerrar sesión: si salís, se pierde todo.

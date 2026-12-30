@@ -51,7 +51,9 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   function nuevoBot(division, novatos) {
     const id = Number(hacer('INSERT INTO ludus (nombre, dinero, fama, division, elemento, mejoras, espacios) VALUES (?, 0, ?, ?, ?, ?, ?)', nombreBot(), famaBot(division), division, azarDe(AMBIENTES), JSON.stringify(mejorasNuevas()), JSON.stringify(espaciosNuevos())).lastInsertRowid); completarBot(id, division, novatos); return id;
   }
-  function completarBot(id, division, novatos = division === ultima()) {
+  // Si se llena la de novatos se abre otra debajo. La que quedó arriba sigue siendo pareja hasta que alguien se gradúe.
+  const deNovatos = d => d === ultima() || d > 1 && !uno("SELECT 1 FROM gladiadores g JOIN ludus l ON l.id = g.ludus_id WHERE l.division = ? AND g.muerto = 0 AND g.clase NOT LIKE 'novato%'", d);
+  function completarBot(id, division, novatos = deNovatos(division)) {
     const { elemento } = uno('SELECT elemento FROM ludus WHERE id = ?', id); let hay = plantel(id);
     if (novatos) for (const g of hay) if (g.n.maestria > 3) { hacer('DELETE FROM gladiadores WHERE id = ?', g.id); hay = hay.filter(x => x !== g); } // se fue a buscar algo mejor
     if (!novatos) for (const g of hay) if (puedeGraduarse(g)) { g.clase = azarDe(Object.fromEntries(bestiasDe(elemento).map(c => [c, 1]))); g.elige = eleccionSola(g); guardar(g); }
@@ -61,11 +63,11 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
 
   // ---------- Calendario ----------
   // Semana: lunes a viernes, liga todos contra todos. Sábado y domingo, Coliseo por fama.
-  function fixture(lunes, d) {
+  function fixture(lunes, d, entera = false) { // entera: también las fechas que pasaron con el servidor apagado, que se resuelven al ponerse al día
     const ids = todos('SELECT id FROM ludus WHERE division = ? ORDER BY id', d).map(x => x.id), n = ids.length, h = hoy();
     for (let r = 0; r < n - 1; r++) {
       const rueda = [ids[0], ...ids.slice(1).map((_, i, a) => a[(i + r) % a.length])], fecha = sumarDias(lunes, r);
-      if (fecha < h || (fecha === h && R.instante(fecha, hora) <= ahora())) continue; // liga creada a mitad de semana
+      if (!entera) if (fecha < h || (fecha === h && R.instante(fecha, hora) <= ahora())) continue; // liga creada a mitad de semana
       for (let k = 0; k < n / 2; k++) hacer("INSERT INTO peleas (tipo, semana, fecha, inicio, division, a, b) VALUES ('liga',?,?,?,?,?,?)", lunes, fecha, R.instante(fecha, hora) + k * TURNO, d, rueda[k], rueda[n - 1 - k]);
     }
   }
@@ -75,7 +77,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     for (const p of todos("SELECT a, b, ganador, heridas_a, heridas_b FROM peleas WHERE tipo = 'liga' AND semana = ? AND division = ? AND estado = 'terminada'", semana, d)) for (const [l, m, s] of [[p.a, 0, 1], [p.b, 1, -1]]) { const x = t.get(l); if (x) { x.pj++; x.g += p.ganador === m; x.dif += s * (p.heridas_b - p.heridas_a); } }
     return [...t.values()].sort((x, y) => y.g - x.g || y.dif - x.dif || y.fama - x.fama || x.id - y.id);
   }
-  function armarSemana(lunes) {
+  function armarSemana(lunes, entera) {
     if (uno("SELECT 1 FROM peleas WHERE tipo = 'liga' AND semana = ?", lunes)) return;
     const previa = sumarDias(lunes, -7);
     if (uno("SELECT 1 FROM peleas WHERE tipo = 'liga' AND semana = ?", previa)) { // sube el primero, baja el último
@@ -85,7 +87,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       // Los de la computadora que cambiaron de categoría renuevan el plantel para estar a la altura.
       for (const [i, t] of T.entries()) for (const l of [i > 0 && t[0], i < T.length - 1 && t.at(-1)]) if (l && l.bot) { hacer('DELETE FROM gladiadores WHERE ludus_id = ?', l.id); completarBot(l.id, uno('SELECT division d FROM ludus WHERE id = ?', l.id).d); }
     }
-    for (const d of divisiones()) fixture(lunes, d);
+    for (const d of divisiones()) fixture(lunes, d, entera);
   }
   function invitarColiseo(viernes) {
     const semana = lunesDe(viernes), sab = sumarDias(semana, 5); if (uno("SELECT 1 FROM peleas WHERE tipo = 'coliseo' AND semana = ?", semana)) return;
@@ -99,7 +101,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   }
   // Cada lunes llega a cada ludus su tanda de voluntarios, siempre de su elemento. Los que nadie tomó se van.
   function tanda(l) { hacer('DELETE FROM gladiadores WHERE espera_en = ?', l.id); for (let i = 0; i < REGLAS.puerta.cuantos[l.mejoras.puerta - 1]; i++) agregarGlad(null, nuevoNovato(l.elemento, l.mejoras.puerta), { espera: l.id }); }
-  function abrirDia(f) { mercado(); if (diaSemana(f) === 1) { for (const l of todos('SELECT * FROM ludus WHERE clave IS NOT NULL')) tanda(casa(l)); armarSemana(f); } if (diaSemana(f) === 5) invitarColiseo(f); }
+  function abrirDia(f) { mercado(); if (diaSemana(f) === 1) { for (const l of todos('SELECT * FROM ludus WHERE clave IS NOT NULL')) tanda(casa(l)); armarSemana(f, true); } if (diaSemana(f) === 5) invitarColiseo(f); }
   function cerrarDia(f) {
     for (const l of todos('SELECT * FROM ludus').map(casa)) {
       const gs = plantel(l.id), es = todos('SELECT * FROM entrenadores WHERE ludus_id = ?', l.id);
@@ -129,7 +131,10 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
     if (p.tipo === 'evento' && !p.acepta_b) { hacer("UPDATE peleas SET estado = 'cancelada' WHERE id = ?", p.id); pagar(p.a, 0, 'El ludus que invitaste a tu arena no contestó.', p.fecha); return null; }
     for (const m of ['a', 'b']) if (!p['acepta_' + m]) { // invitación sin aceptar: entra el bot más famoso libre
       const r = todos('SELECT id FROM ludus WHERE clave IS NULL AND id NOT IN (?, ?) ORDER BY fama DESC', p.a, p.b).find(x => disponible(x.id, p.fecha) && !uno("SELECT 1 FROM peleas WHERE tipo = 'coliseo' AND fecha = ? AND (a = ? OR b = ?)", p.fecha, x.id, x.id)) ?? uno('SELECT id FROM ludus WHERE clave IS NULL AND id NOT IN (?, ?) LIMIT 1', p.a, p.b);
-      if (r) { p[m] = r.id; hacer(`UPDATE peleas SET ${m} = ?, acepta_${m} = 1 WHERE id = ?`, r.id, p.id); }
+      if (!r) { // nadie pelea en el Coliseo sin haber aceptado
+        hacer("UPDATE peleas SET estado = 'cancelada' WHERE id = ?", p.id); for (const n of ['a', 'b']) if (p['acepta_' + n]) pagar(p[n], 0, 'Tu rival no aceptó y no hubo suplente: la pelea del Coliseo se suspendió.', p.fecha); return null;
+      }
+      p[m] = r.id; p['acepta_' + m] = 1; hacer(`UPDATE peleas SET ${m} = ?, acepta_${m} = 1 WHERE id = ?`, r.id, p.id);
     }
     const ga = disponible(p.a, p.fecha, true), gb = disponible(p.b, p.fecha, true);
     if (!ga || !gb) { const w = ga ? 0 : 1; hacer("UPDATE peleas SET estado = 'terminada', ganador = ?, resumen = ? WHERE id = ?", w, JSON.stringify({ lineas: ['Un ludus no pudo presentar gladiador.'], ausente: true }), p.id); premios(p, w); return null; }
@@ -191,9 +196,10 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   function registrar(nombre, clave, elemento) {
     return tx(() => {
       if (uno('SELECT 1 FROM ludus WHERE nombre = ?', nombre)) falla('Ya hay un ludus con ese nombre.');
-      const libre = () => todos('SELECT id FROM ludus WHERE clave IS NULL ORDER BY division DESC, id').find(x => ![...vivas.values()].some(v => v.p.a === x.id || v.p.b === x.id));
-      let l = libre(); if (!l) { const d = nuevaDivision(); fixture(lunesDe(hoy()), d); l = libre(); }
-      // Toma el lugar de un ludus de la computadora, con sus fechas de liga.
+      const libre = () => todos('SELECT id FROM ludus WHERE clave IS NULL ORDER BY division DESC, id').find(x => ![...vivas.values()].some(v => v.p.a === x.id || v.p.b === x.id)), deAbajo = () => { const l = libre(); return l && uno('SELECT division d FROM ludus WHERE id = ?', l.id).d > 1 ? l : null; }; // a primera se llega subiendo
+      let l = deAbajo(); if (!l) { const d = nuevaDivision(); fixture(lunesDe(hoy()), d); l = deAbajo(); }
+      // Toma el lugar de un ludus de la computadora, con sus fechas de liga. El Coliseo lo tiene que aceptar.
+      for (const m of ['a', 'b']) hacer(`UPDATE peleas SET acepta_${m} = 0 WHERE tipo = 'coliseo' AND estado = 'pendiente' AND ${m} = ?`, l.id);
       hacer('DELETE FROM gladiadores WHERE ludus_id = ?', l.id); hacer('DELETE FROM novedades WHERE ludus_id = ?', l.id);
       hacer('UPDATE ludus SET nombre = ?, clave = ?, dinero = ?, fama = ?, titular = NULL, elemento = ?, mejoras = ?, espacios = ? WHERE id = ?', nombre, clave, REGLAS.dineroInicial, REGLAS.famaInicial, elemento, JSON.stringify(mejorasNuevas()), JSON.stringify(espaciosNuevos()), l.id);
 for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento)); tanda(ludusDe(l.id));
@@ -295,7 +301,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
       voluntarios: todos('SELECT * FROM gladiadores WHERE espera_en = ? ORDER BY id', yo).map(glad), mercado: { entrenadores: todos('SELECT * FROM entrenadores WHERE ludus_id IS NULL') },
       tabla: tabla(sem, l.division), divisiones: divisiones().length, liga: todos("SELECT * FROM peleas WHERE tipo = 'liga' AND semana = ? AND division = ? ORDER BY inicio, id", sem, l.division).map(verPelea),
       eventos: todos("SELECT * FROM peleas WHERE tipo = 'evento' AND estado <> 'cancelada' AND semana >= ? AND (a = ? OR b = ?) ORDER BY inicio, id", sumarDias(sem, -7), yo, yo).map(verPelea), rivales: l.mejoras.arena > 2 ? todos('SELECT id, nombre FROM ludus WHERE id <> ? ORDER BY clave IS NULL, nombre', yo) : [],
-      coliseo: todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND semana >= ? ORDER BY inicio, id", sumarDias(sem, -7)).map(verPelea), novedades: todos('SELECT fecha, texto, monto FROM novedades WHERE ludus_id = ? ORDER BY id DESC LIMIT 15', yo) };
+      coliseo: todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND estado <> 'cancelada' AND semana >= ? ORDER BY inicio, id", sumarDias(sem, -7)).map(verPelea), novedades: todos('SELECT fecha, texto, monto FROM novedades WHERE ludus_id = ? ORDER BY id DESC LIMIT 15', yo) };
   }
   // Lo que se ve sin cuenta. No lleva ganador: el enlace se comparte y no tiene que arruinar el final.
   const breve = p => { const { id, tipo, fecha, inicio, estado, ludus, glad, repetible } = verPelea(p); return { id, tipo, fecha, inicio, estado, ludus, glad, repetible }; };
