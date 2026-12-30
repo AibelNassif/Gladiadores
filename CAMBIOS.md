@@ -41,6 +41,12 @@ Nada por ahora.
 
 ## Hecho
 
+### Halcón con alas abiertas y cresta, y dibujos de clase al día
+- **Por qué:** mirado desde arriba y en chico, el halcón de espaldas era una mancha: las alas iban plegadas atrás. Aibel pidió bocetos a Gemini y elegimos la primera fila (colores planos y contorno oscuro).
+- **Halcón:** alas más grandes y abiertas a los costados, que se abren más en el dash y al recibir; cresta parada de cuatro plumas de punta a nuca; pico más grande. Solo la especie halcón: el águila jefe sigue igual.
+- **`web/bestia-*.webp`:** rehechos los 18 con los modelos de hoy. Ahora muestran el animal con su color natural (el bando va en la ropa), como en la pelea. Se sacaron con headless-gl en vez de Playwright; mismo encuadre que `herramientas/figuras.cjs`.
+- **Siguiente:** el tatú, que con esas orejas se lee como conejo. Falta su boceto.
+
 ### Clases libres, dominio de habilidades y jefes del Coliseo. VERSION 13.
 - Todo, con las decisiones y las mediciones, en [docs/jefes-y-clases-libres.md](docs/jefes-y-clases-libres.md). Las que dicen "Elegido por Claude" esperan el visto bueno de Aibel.
 - **Especie y arma por separado:** la especie pone velocidad, elemento, rasgos y una stat de nacimiento; el arma (la clase de siempre) pone golpes, defensa, aguante y habilidades. Al graduarse se elige animal del elemento y cualquier arma. Con su arma de siempre la pelea sale idéntica (test y `npm run balance` iguales).
