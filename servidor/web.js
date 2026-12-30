@@ -20,8 +20,9 @@ async function cuerpo(req) {
   let o; try { o = JSON.parse(t); } catch { throw mal('JSON inválido.'); } if (!o || typeof o !== 'object') throw mal('JSON inválido.'); return o;
 }
 
-// google: lo que devuelve crearGoogle. Si está, es la única forma de entrar; si no, nombre y clave.
-export function crearServidor(juego, { https = false, google = null } = {}) {
+// google: lo que devuelve crearGoogle. Si está, reemplaza a nombre y clave. Como invitado se puede siempre.
+// ipReal: encabezado donde el proxy pone la dirección de cada persona, en minúsculas.
+export function crearServidor(juego, { https = false, google = null, ipReal = '' } = {}) {
   const altas = new Map(); // quien ya entró con Google y todavía no eligió nombre ni elemento
   const leer = (req, n) => new RegExp(`(?:^|; )${n}=([\\w.-]+)`).exec(req.headers.cookie ?? '')?.[1], poner = (n, t, edad) => `${n}=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`;
   const alta = req => { const a = altas.get(leer(req, 'alta')); return a?.vence > Date.now() ? a.cuenta : null; };
@@ -41,23 +42,26 @@ export function crearServidor(juego, { https = false, google = null } = {}) {
     if (!vuelta) { const { url, galleta: g } = google.ida(); return ir(url, poner('ida', g, 600)); }
     const q = new URL(req.url, 'http://x').searchParams, fuera = poner('ida', '', 0); if (q.get('error')) return ir('/#ingreso-cancelado', fuera);
     let cuenta; try { cuenta = await google.cuenta({ galleta: leer(req, 'ida'), estado: q.get('state'), codigo: q.get('code') }); } catch (e) { console.error('No se pudo entrar con Google:', e.message); return ir('/#ingreso-fallo', fuera); }
-    const t = randomBytes(32).toString('base64url'), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id;
+    const t = randomBytes(32).toString('base64url'), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id, yo = quien(req);
+    if (yo && juego.invitado(yo)) { if (id) return ir('/#cuenta-ocupada', fuera); juego.hacer('UPDATE ludus SET clave = ? WHERE id = ?', cuenta, yo); return ir('/#progreso-guardado', fuera); } // el invitado conserva su ludus
     if (id) { juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); return ir('/', fuera, poner('sesion', t, DIAS * 86400)); }
     for (const [k, a] of altas) if (a.vence < Date.now()) altas.delete(k); altas.set(t, { cuenta, vence: Date.now() + 18e5 }); ir('/', fuera, poner('alta', t, 1800));
   }
 
   async function api(req, res, ruta) {
     const POST = req.method === 'POST';
-    if (google && POST && ruta === 'entrar') throw mal('Se entra con Google.');
-    if (google && POST && ruta === 'registro') {
-      const { nombre, elemento } = await cuerpo(req), cuenta = alta(req); if (!cuenta) throw mal('Volvé a entrar con Google.', 401);
-      const nom = datosLudus(nombre, elemento), ya = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id, id = ya ?? juego.registrar(nom, cuenta, elemento);
-      altas.delete(leer(req, 'alta')); abrir(res, id); return json(res, { ok: true });
-    }
     if (POST && (ruta === 'registro' || ruta === 'entrar')) {
-      const ip = req.socket.remoteAddress, n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
-      const { nombre, clave, elemento } = await cuerpo(req); if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.');
-      if (ruta === 'registro') {
+      const { nombre, clave, elemento, invitado } = await cuerpo(req), nuevo = ruta === 'registro';
+      if (google && !nuevo) throw mal('Se entra con Google.');
+      if (google && !invitado) {
+        const cuenta = alta(req); if (!cuenta) throw mal('Volvé a entrar con Google.', 401);
+        const nom = datosLudus(nombre, elemento), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id ?? juego.registrar(nom, cuenta, elemento);
+        altas.delete(leer(req, 'alta')); abrir(res, id); return json(res, { ok: true });
+      }
+      const ip = ipReal && req.headers[ipReal] || req.socket.remoteAddress, n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
+      if (nuevo && invitado) { abrir(res, juego.registrar(datosLudus(nombre, elemento), 'invitado:' + randomBytes(32).toString('hex'), elemento)); return json(res, { ok: true }); }
+      if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.');
+      if (nuevo) {
         const nom = datosLudus(nombre, elemento); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.');
         abrir(res, juego.registrar(nom, await cifrar(clave), elemento));
       } else { const l = juego.uno('SELECT id, clave FROM ludus WHERE nombre = ?', nombre.trim()); if (clave.length > 200 || !await coincide(clave, l?.clave)) throw mal('Nombre o clave incorrectos.', 401); abrir(res, l.id); }
@@ -77,11 +81,14 @@ export function crearServidor(juego, { https = false, google = null } = {}) {
     const yo = quien(req); if (!yo) throw mal('Entrá a tu ludus.', 401);
     if (POST) {
       const o = await cuerpo(req);
-      if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(leer(req, 'sesion'))); galleta(res, '', 0); return json(res, { ok: true }); }
+      if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(leer(req, 'sesion'))); if (juego.invitado(yo)) juego.liberar(yo); galleta(res, '', 0); return json(res, { ok: true }); }
       if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento'].includes(ruta)) throw mal('Falta el id.');
       juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true } : juego.estado(yo));
     }
-    if (ruta === 'estado') return json(res, juego.estado(yo));
+    if (ruta === 'estado') { // quien sigue jugando no se queda afuera a los 30 días
+      const t = leer(req, 'sesion'), v = Date.now() + DIAS * 864e5; if (juego.hacer('UPDATE sesiones SET vence = ? WHERE token = ? AND vence < ?', v, sha(t), v - 864e5).changes) galleta(res, t, DIAS * 86400);
+      return json(res, juego.estado(yo));
+    }
     throw mal('No existe.', 404);
   }
   // Vista previa del enlace en WhatsApp y redes. Nunca dice quién ganó.

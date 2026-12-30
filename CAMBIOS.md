@@ -10,11 +10,11 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Jugar como invitado:** toca `servidor/`, `web/app.js` y `web/app.css`.
+Nada por ahora.
 
 ## Decidido
 
-- Se entra con la cuenta de Google, pidiendo los datos mínimos.
+- Se entra con la cuenta de Google, pidiendo los datos mínimos, o como invitado, que pierde todo al cerrar sesión.
 - Gladiadores voluntarios contratados. No se compran personas.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
@@ -37,8 +37,15 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## Hecho
 
+### Jugar como invitado
+- Se avisa antes de empezar, en todas las pantallas del ludus y al cerrar sesión: si salís, se pierde todo.
+- Al salir, o a los 30 días sin entrar, `liberar` borra lo del invitado y el ludus pasa a la computadora. La liga sigue.
+- "Guardar mi ludus con Google" conserva el progreso. Si esa cuenta ya tiene ludus, no se toca ninguno.
+- La sesión se renueva sola mientras se juega, para todos.
+- `IP_REAL`: detrás de un proxy, el tope de intentos se cuenta por persona. Ponerla al publicar.
+
 ### Entrar con Google
-- Con `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` y `DIRECCION`, la única forma de entrar es Google. Sin ellas sigue nombre y clave, para probar en tu máquina. Los pasos están en `README.md`.
+- Con `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` y `DIRECCION`, se entra con Google o como invitado. Sin ellas sigue nombre y clave, para probar en tu máquina. Los pasos están en `README.md`.
 - Se pide solo `openid`: **no agregar correo ni perfil**. En `ludus.clave` queda `google:` y un hash del número de cuenta.
 - Un ludus por cuenta. La primera vez se eligen nombre y elemento después de entrar.
 - Falta probarlo con credenciales reales: los tests usan un Google falso.

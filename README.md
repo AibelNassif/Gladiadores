@@ -25,6 +25,7 @@ npm start          # http://localhost:3000
 | `HTTPS` | | `1` si está detrás de HTTPS: marca la cookie como segura |
 | `GOOGLE_CLIENTE`, `GOOGLE_SECRETO` | | Credenciales para entrar con Google. Sin ellas se entra con nombre y clave, que alcanza para probar en tu máquina |
 | `DIRECCION` | | Dirección pública del juego, como `https://ejemplo.com`. Hace falta con Google |
+| `IP_REAL` | | Encabezado donde el proxy pone la dirección de cada persona (en Fly.io, `Fly-Client-IP`). Sin esto, detrás de un proxy el tope de 20 intentos por minuto se cuenta entre todos. No ponerlo si no hay proxy |
 
 ### Entrar con Google
 
@@ -34,6 +35,10 @@ npm start          # http://localhost:3000
 4. Poner las tres variables en el servidor. El secreto no va nunca al repositorio.
 
 Se guarda un hash del número de cuenta que da Google. Ni nombre, ni correo, ni foto.
+
+### Invitados
+
+Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso se borra y el ludus pasa a la computadora. Antes de eso se puede guardar con Google.
 
 ## Dónde está cada cosa
 

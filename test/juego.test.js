@@ -179,3 +179,23 @@ test('entrar con Google: pide solo openid, un ludus por cuenta y nada de datos p
   sub = '999'; assert.ok((await entrar()).g.alta); // otra cuenta, otro ludus
   const base = JSON.stringify(m.j.todos('SELECT * FROM ludus')); assert.ok(!base.includes('1122334455') && !base.includes('ejemplo.com') && !base.includes('Alguien'));
 });
+
+test('invitado: juega sin cuenta, al salir pierde todo y la liga sigue; con Google conserva su ludus', async cx => {
+  const m = mundo(); let sub = 'uno', nonce; const pedir = async () => ({ ok: true, json: async () => ({ id_token: `x.${Buffer.from(JSON.stringify({ iss: 'accounts.google.com', aud: 'c', exp: Date.now() / 1000 + 600, sub, nonce })).toString('base64url')}.x` }) });
+  const srv = crearServidor(m.j, { ipReal: 'x-ip', google: crearGoogle({ cliente: 'c', secreto: 's', direccion: 'http://localhost', pedir }) }); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const B = `http://localhost:${srv.address().port}`;
+  const post = (r, o, cookie = '', ip = '1') => fetch(B + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie, 'x-ip': ip }, body: JSON.stringify(o) }), ver = (r, cookie = '') => fetch(B + r, { redirect: 'manual', headers: { cookie } });
+  const alta = async nombre => { const r = await post('registro', { nombre, elemento: 'agua', invitado: true }); assert.equal(r.status, 200); return r.headers.get('set-cookie').split(';')[0]; }, estado = async c => (await ver('/api/estado', c)).json();
+  const google = async c => { const i = await ver('/entrar/google', c), q = new URL(i.headers.get('location')).searchParams; nonce = q.get('nonce'); const r = await ver(`/entrar/google/vuelta?code=x&state=${q.get('state')}`, `${c}; ${i.headers.getSetCookie()[0].split(';')[0]}`); return r.headers.get('location'); };
+
+  const a = await alta('Los Pasajeros'), e = await estado(a); assert.equal(e.ludus.invitado, true); assert.equal(e.gladiadores.length, 2); const id = e.ludus.id;
+  pasar(m, 2); assert.equal((await post('salir', {}, a)).status, 200); assert.equal((await ver('/api/estado', a)).status, 401);
+  const l = m.j.uno('SELECT * FROM ludus WHERE id = ?', id); assert.equal(l.clave, null); assert.notEqual(l.nombre, 'Los Pasajeros'); assert.equal(m.j.uno('SELECT COUNT(*) n FROM novedades WHERE ludus_id = ?', id).n, 0); assert.ok(m.j.uno('SELECT COUNT(*) n FROM gladiadores WHERE ludus_id = ?', id).n >= 2);
+  assert.equal(m.j.uno('SELECT COUNT(*) n FROM ludus').n, 12); pasar(m, 8); // la liga sigue entera y el nombre queda libre
+
+  const b = await alta('Los Pasajeros'); assert.equal(await google(b), '/#progreso-guardado'); const f = await estado(b); assert.equal(f.ludus.nombre, 'Los Pasajeros'); assert.equal(f.ludus.invitado, false);
+  await post('salir', {}, b); assert.equal(m.j.uno('SELECT nombre FROM ludus WHERE id = ?', f.ludus.id).nombre, 'Los Pasajeros'); // ya no se pierde
+  const c = await alta('Otro Pasajero'); assert.equal(await google(c), '/#cuenta-ocupada'); assert.equal((await estado(c)).ludus.nombre, 'Otro Pasajero');
+
+  m.j.hacer('UPDATE sesiones SET vence = 0'); pasar(m, 1); assert.equal(m.j.uno("SELECT COUNT(*) n FROM ludus WHERE clave LIKE 'invitado:%'").n, 0); // el que no vuelve también libera el lugar
+  let ult; for (let i = 0; i < 21; i++) ult = await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '2'); assert.equal(ult.status, 429); assert.equal((await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '3')).status, 400); // el tope es por persona
+});
