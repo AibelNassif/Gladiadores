@@ -14,8 +14,8 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
   constructor(caja) {
-    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1].map(i => `${i ? '<span class="reloj">0:00</span>' : ''}<div class="rincon"><b></b><small></small><div class="cruces" role="img" data-pista="Heridas|Cada rombo es una herida que aguanta. Si se apagan todos, pierde.|Una herida grave apaga dos y una brutal, tres."></div><div class="medidor" data-pista="Guardia|Baja al cubrirse o con cada roce. Si se vacía, queda vendido.|Se recupera al separarse."><span>Guardia</span><div class="barra"><i></i></div></div><div class="medidor" data-pista="Aire|Se gasta al atacar, esquivar y usar habilidades.|Sin aire pega menos y casi no se defiende."><span>Aire</span><div class="barra aire"><i></i></div></div></div>`).join('')}</div>
-      <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div>${[0, 1].map(() => '<div class="pies"></div><button type="button" class="viene" data-movil="1" hidden></button>').join('')}</div>
+    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1, 2, 3].map(i => `${i === 1 ? '<span class="reloj">0:00</span>' : ''}<div class="rincon${i === 3 ? ' der' : ''}"${i > 1 ? ' hidden' : ''}><b></b><small></small><div class="cruces" role="img" data-pista="Heridas|Cada rombo es una herida que aguanta. Si se apagan todos, pierde.|Una herida grave apaga dos y una brutal, tres."></div><div class="medidor" data-pista="Guardia|Baja al cubrirse o con cada roce. Si se vacía, queda vendido.|Se recupera al separarse."><span>Guardia</span><div class="barra"><i></i></div></div><div class="medidor" data-pista="Aire|Se gasta al atacar, esquivar y usar habilidades.|Sin aire pega menos y casi no se defiende."><span>Aire</span><div class="barra aire"><i></i></div></div></div>`).join('')}</div>
+      <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div>${[0, 1, 2, 3].map(() => '<div class="pies"></div><button type="button" class="viene" data-movil="1" hidden></button>').join('')}</div>
       <div class="cartel" aria-live="polite"></div><ul class="relato"></ul></section>`;
     const q = x => caja.querySelector(x);
     this.flot = q('.flot'); this.cart = q('.cartel'); this.rel = q('.relato'); this.reloj = q('.reloj'); this.lados = [...caja.querySelectorAll('.rincon')]; this.pies = [...caja.querySelectorAll('.pies')]; this.viene = [...caja.querySelectorAll('.viene')];
@@ -34,14 +34,15 @@ export class Vista {
     const P = this.caja.closest('.pelea') ?? this.caja, H = P.clientHeight, alto = P.clientWidth < H, ve = q => { const e = P.querySelector(q); return e?.getClientRects().length ? e.getBoundingClientRect() : null; }, m = ve('.marcador')?.bottom ?? 0, f = ve('.final'), c = ve('.mandos');
     P.style.setProperty('--marc', Math.round(m) + 'px'); this.arena.margen = [alto ? m : m * 0.5, f && alto ? Math.min(H * 0.5, H - f.top) : alto && c ? Math.max(0, H - Math.min(...[...P.querySelector('.mandos').querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().top), H)) : 40, f && !alto ? f.width : 0];
   }
-  preparar(s, asp) { this.s = s; this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(`${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
+  // Con los cuatro a la vez (s.modo), el marcador muestra a los dos de cada ludus: arriba los que arrancan en la mitad de atrás.
+  preparar(s, asp) { this.s = s; const cuatro = s.g.length > 2; this.caja.querySelector('.marcador').classList.toggle('cuatro', cuatro); this.lados.forEach((L, i) => { L.hidden = i > 1 && !cuatro; }); this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(cuatro ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre} y ${s.g[3].nombre}` : `${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
   // Muestra una foto. Los eventos se cuentan una sola vez.
   mostrar(s) { this.s = s; if (s.ev.length) { this.arena.eventos(s, s.ev); for (const e of s.ev) this.contar(s, e); } this.marcar(); }
   marcar() {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
       const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
-      L.querySelector('b').textContent = g.nombre; const sm = L.querySelector('small'), tx = CLASES[g.clase].nombre + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(CLASES[g.clase].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
+      L.querySelector('b').textContent = g.nombre; L.classList.toggle('fuera', !!g.fuera); const sm = L.querySelector('small'), tx = CLASES[g.clase].nombre + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(CLASES[g.clase].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
       if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
     });
@@ -52,12 +53,12 @@ export class Vista {
       const P = this.pies[i], V = this.viene[i], b = this.arena.g[i]?.raiz.position ?? { x: g.x, z: g.y }, ids = s.fin ? [] : Object.keys(g.estados), k = ids.map(id => id + g.estados[id][1]).join();
       if (P.dataset.k !== k) { P.dataset.k = k; for (const x of [...P.children]) if (!ids.includes(x.dataset.e)) x.remove(); for (const id of ids) { let x = P.querySelector(`[data-e=${id}]`); if (!x) { x = document.createElement('button'); x.type = 'button'; x.dataset.e = id; x.dataset.movil = 1; x.innerHTML = iconoEstado(id) + '<b></b><i></i>'; P.append(x); } x.dataset.pista = pistaEstado(id, g, g.estados[id][1]); x.setAttribute('aria-label', x.dataset.pista.split('|')[0]); } }
       for (const x of P.children) { const [t, total] = g.estados[x.dataset.e], n = String(Math.ceil(t)); if (x.children[1].textContent !== n) x.children[1].textContent = n; x.lastChild.style.width = 100 * t / total + '%'; }
-      if (ids.length) { const [x, y] = this.arena.aPantalla(b.x, 0, b.z); P.style.transform = `translate(${x}px,${y}px) translate(-50%,${this.s.g[1 - i].y > g.y + 0.6 ? '-8px' : '20px'})`; for (const x of P.children) unaVez('estado-' + x.dataset.e, x); }
+      if (ids.length) { const [x, y] = this.arena.aPantalla(b.x, 0, b.z); P.style.transform = `translate(${x}px,${y}px) translate(-50%,${(s.g[g.contra ?? 1 - i] ?? g).y > g.y + 0.6 ? '-8px' : '20px'})`; for (const x of P.children) unaVez('estado-' + x.dataset.e, x); }
       const id = s.fin ? null : g.est === 'brama' ? 'bramido' : g.est === 'prepara' && habDe(g.clase, g.golpe)?.golpe ? g.golpe : null; V.hidden = !id; if (!id) return void (V.dataset.h = '');
-      if (V.dataset.h !== id) { const h = habDe(g.clase, id), r = s.g[1 - i]; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
+      if (V.dataset.h !== id) { const h = habDe(g.clase, id), r = s.g[g.contra ?? 1 - i] ?? g; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
       const [x, y] = this.arena.aPantalla(b.x, 3.1, b.z); V.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; unaVez('viene', V, 3500);
     });
-    const [L, M] = this.lados; for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.aire < 25), '.aire']]) if (si >= 0) unaVez(c, (si ? M : L).querySelector(q));
+    for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.aire < 25), '.aire']]) if (si >= 0) unaVez(c, this.lados[si].querySelector(q));
   }
   cartel(t, ms = 1200, sangre = false) { this.cart.innerHTML = t && '<span></span>'; if (t) this.cart.firstChild.textContent = t; this.cart.classList.toggle('sangre', sangre); clearTimeout(this.ct); this.ct = setTimeout(() => this.cart.textContent = '', ms); }
   decir(t) { const li = document.createElement('li'); li.textContent = t; this.rel.prepend(li); while (this.rel.children.length > 3) this.rel.lastChild.remove(); }
@@ -66,10 +67,14 @@ export class Vista {
     const p = `translate(${x}px,${y}px) translate(-50%,-50%)`; e.animate([{ transform: p + ' scale(.7)', opacity: 1 }, { transform: p + ' scale(1.1)', opacity: 1, offset: 0.15 }, { transform: p + ' translateY(-40px)', opacity: 0 }], { duration: 1050, easing: 'ease-out' }).onfinish = () => e.remove();
   }
   contar(s, e) {
-    if (e.t === 'fin') { const p = s.g[1 - e.ganador].nombre; if (e.motivo !== 'nocaut') this.cartel(e.motivo === 'tiempo' ? 'Se acabó el tiempo' : `${p} se rinde`, 2500); return; }
+    if (e.t === 'fin') { if (s.g.length > 2) { const w = e.ganador; this.cartel(`Ganan ${s.g[w].nombre} y ${s.g[w + 2].nombre}`, 2800); return; } const p = s.g[1 - e.ganador].nombre; if (e.motivo !== 'nocaut') this.cartel(e.motivo === 'tiempo' ? 'Se acabó el tiempo' : `${p} se rinde`, 2500); return; }
+    // Los cuatro a la vez: uno queda afuera, otro se mete a ayudar, y si queda uno de cada lado, se cruzan.
+    if (e.t === 'cae') { this.flota(e.de, e.motivo === 'nocaut' ? 'nocaut' : 'afuera', 'r'); this.ola(0.9); return this.decir(`${s.g[e.de].nombre} queda afuera.`); }
+    if (e.t === 'entra') { this.cartel('¡Dos contra uno!'); this.ola(0.8); return this.decir(`${s.g[e.de].nombre} se mete a ayudar contra ${s.g[e.a].nombre}.`); }
+    if (e.t === 'final') { this.cartel('¡Mano a mano!', 2000); this.ola(1); return this.decir(`Quedan ${s.g[e.de].nombre} y ${s.g[e.a].nombre}: se cruzan con lo que les queda.`); }
     if (e.t === 'tarjeta') { const j = juezDe(e.juez)?.nombre ?? 'El juez'; if (e.tarjeta === 'roja') { this.cartel('¡Roja!'); return this.decir(`${j} le saca la segunda a ${e.quien} y lo echa del estadio.`); } this.flota(e.de, 'amarilla', 'o'); return this.decir(`${j} vio la trampa de ${e.quien}: amarilla.`); }
     if (e.t === 'publico') return this.decir(`${e.quien} ${{ alentar: 'alienta a', consejo: 'le grita un consejo a', abuchear: 'abuchea al rival de', silla: 'tira una silla para ayudar a' }[e.tipo]} ${s.g[e.de].nombre}.`);
-    const o = 1 - e.de, A = s.g[e.de].nombre, B = s.g[o].nombre, G = e.golpe && golpeDe(s.g[e.de].clase, e.golpe);
+    const o = e.a ?? 1 - e.de, A = s.g[e.de].nombre, B = s.g[o].nombre, G = e.golpe && golpeDe(s.g[e.de].clase, e.golpe);
     switch (e.t) {
       case 'cruce': this.decir(`${A} va a buscarlo.`); break;
       case 'prepara': if (e.pesado) this.flota(e.de, 'golpe pesado', 'r'); break;

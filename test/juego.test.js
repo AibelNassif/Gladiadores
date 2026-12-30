@@ -4,7 +4,8 @@ import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
 import { crearGoogle } from '../servidor/google.js';
 import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas } from '../servidor/reglas.js';
-import { simular, avanzar } from '../comun/combate.js';
+import { simular, avanzar, foto, CONFIG } from '../comun/combate.js';
+import { TACTICAS } from '../comun/clases.js';
 import { CLASES, puntosDe, nivelDe } from '../comun/clases.js';
 import { reto, nota, franjaEn, pasoRoca } from '../comun/entreno.js';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -368,7 +369,7 @@ test('la serie en vivo: los duelos salen de a uno, y el Coliseo se acepta para t
   m.t = s.inicio - 1000; m.j.latido(); curar(m); m.t = s.inicio + 500; m.j.latido(); assert.equal(m.j.uno('SELECT estado FROM peleas WHERE id = ?', s.id).estado, 'serie'); m.j.latido();
   const d1 = m.j.uno('SELECT * FROM peleas WHERE serie = ? AND orden = 1', s.id); assert.ok(m.j.vivas.has(d1.id), 'el primer duelo está en vivo'); assert.equal(m.j.uno('SELECT estado FROM peleas WHERE serie = ? AND orden = 2', s.id).estado, 'pendiente');
   assert.ok(m.j.cartelera().vivo.some(p => p.id === d1.id && p.formato === 'duelo')); m.j.cerrar();
-  const n = mundo(); pasar(n, 4); const c = n.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND serie IS NULL"); assert.equal(c.length, 12); assert.equal(c.filter(p => p.formato === 'duelos').length, 6);
+  const n = mundo(); pasar(n, 4); const c = n.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND serie IS NULL"); assert.equal(c.length, 12); assert.equal(c.filter(p => p.formato === 'duelos').length, 4, 'sábado a la tarde'); assert.equal(c.filter(p => p.formato === 'cuatro').length, 2, 'domingo a la tarde');
   n.j.hacer("UPDATE ludus SET clave = 'x' WHERE id = ?", c[0].a); n.j.hacer("UPDATE peleas SET acepta_a = 0 WHERE tipo = 'coliseo' AND a = ?", c[0].a);
   n.j.acciones.invitacion(c[0].a, { id: c[0].id, acepta: true }); assert.ok(n.j.todos("SELECT acepta_a FROM peleas WHERE tipo = 'coliseo' AND a = ? AND fecha = ?", c[0].a, c[0].fecha).every(p => p.acepta_a === 1), 'aceptar una acepta las dos'); n.j.cerrar();
 });
@@ -385,4 +386,24 @@ test('la página del monitor pide la clave y muestra bots, jugadores y duelos', 
   const U = `http://localhost:${srv.address().port}`; assert.equal((await fetch(U + '/monitor')).status, 404); assert.equal((await fetch(U + '/monitor?clave=mal')).status, 404);
   assert.equal((await fetch(`http://localhost:${sin.address().port}/monitor?clave=`)).status, 404, 'sin clave configurada no existe');
   const r = await fetch(U + '/monitor?clave=una-clave-bien-larga'), t = await r.text(); assert.equal(r.status, 200); assert.match(t, /Los Vistos/); assert.match(t, /jugador/); assert.match(t, /liga, duelos/); assert.ok(!t.includes('otra-clave'));
+});
+
+test('los cuatro a la vez: dos duelos en la arena, el que gana ayuda, y si queda uno de cada lado se cruzan', () => {
+  const g = (clase, id, t) => ({ id, nombre: clase + id, clase, tactica: t, fuerza: 50, agilidad: 50, resistencia: 50, maestria: 50, maestrias: {}, elige: {}, n: { fuerza: 5, agilidad: 5, resistencia: 5, maestria: 5 } });
+  let finales = 0, ayudas = 0; const gana = [0, 0];
+  for (let i = 0; i < 300; i++) {
+    const T = ['mover', 'atacar', 'contra'].filter(t => t in TACTICAS), a = [g('toro', 1, T[i % 3]), g('halcon', 2, T[(i >> 1) % 3])], b = [g('pulpo', 3, T[(i >> 2) % 3]), g('tatu', 4, T[(i >> 3) % 3])], s = simular(a, b, i * 31 + 7);
+    gana[s.fin.ganador]++; if (s.peleas[2]) finales++; if (Object.keys(s.ayudo).length) ayudas++;
+    assert.ok(s.real <= CONFIG.cuatroMax + 1); const f = foto(s); assert.equal(f.g.length, 4); assert.ok(f.g.every(x => Math.sqrt(x.x * x.x + x.y * x.y) < 6.8), 'todos adentro de la arena');
+    assert.ok(f.g.filter(x => x.bando === s.fin.ganador).some(x => !x.fuera), 'el que gana tiene a alguien en pie');
+    if (i < 20) assert.equal(JSON.stringify(simular(a, b, i * 31 + 7).fin), JSON.stringify(s.fin), 'misma semilla, misma pelea');
+  }
+  assert.ok(ayudas > 250, 'casi siempre alguien termina ayudando'); assert.ok(finales > 20 && finales < 200, `finales ${finales}`); assert.ok(gana[0] > 60 && gana[1] > 60, `ganan ${gana}`);
+});
+
+test('el domingo a la tarde el Coliseo pelea con los cuatro a la vez, y se repite igual', () => {
+  const m = mundo(); pasar(m, 7); const ps = m.j.todos("SELECT * FROM peleas WHERE formato = 'cuatro' AND estado = 'terminada'"); assert.ok(ps.length >= 1);
+  for (const p of ps) { const [a, b] = [p.ficha_a, p.ficha_b].map(JSON.parse); assert.equal(a.length, 2); assert.equal(b.length, 2); const r = m.j.repeticion(p.id); assert.equal(simular(r.a, r.b, r.semilla, r.acciones, r.juez).fin.ganador, p.ganador); assert.match(r.pelea.glad[0].nombre, / y /); }
+  const v = m.j.todos("SELECT * FROM peleas WHERE tipo = 'coliseo' AND formato = 'duelos' AND fecha = '2027-01-10'"); for (const p of v) assert.ok(m.j.uno('SELECT COUNT(*) n FROM peleas WHERE serie = ?', p.id).n >= 1, 'si a alguno le faltaba un sano, fue con duelos');
+  m.j.cerrar();
 });

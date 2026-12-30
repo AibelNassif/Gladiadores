@@ -8,6 +8,7 @@
 // perfecto, finta comida, red, derribo, golpe al aire). Cada uno aguanta distinto (clase y resistencia) y cada
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
+import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 
 export const VERSION = 12; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
@@ -23,6 +24,8 @@ export const CONFIG = {
   parryMinimo: 0.4, // recién aprendido, el parry ya se intenta
   dash: { vel: 8.5, dura: 0.22, costo: 11 },
   presupuestoPublico: 7, // tope por bando, no por persona
+  ayuda: { llega: 4.5, cada: [5, 7], ve: 0.6, guardia: 0.4, devuelve: 0.6 }, // cuatro.js: cuánto tarda en meterse, cada cuánto pega, qué tan seguido lo ven venir, cuánta guardia saca si lo ven y cuántas veces el que está solo le contesta
+  cuatroMax: 100, // segundos de la pelea de cuatro, final incluida
   acciones: { // espera: segundos por bando
     alentar:  { nombre: 'Alentar', d: 'Le sube la moral', costo: 1, espera: 5, moral: 5 },
     consejo:  { nombre: 'Gritar consejo', d: 'Lee mejor 5 segundos', costo: 2, espera: 12, dura: 5, leer: 0.05 },
@@ -82,6 +85,7 @@ function preparar(g, i, r) {
 
 // juez: una clave de CONFIG.jueces, o nada (sin juez nadie ve las trampas: práctica y pruebas).
 export function crearCombate(a, b, semilla, juez = null) {
+  if (Array.isArray(a)) return crearCuatro(a, b, semilla, juez); // a y b: los dos de cada ludus
   const s = { semilla: semilla | 0, juez: juezDe(juez) ? juez : null, ojo: null, tick: 0, t: 0, real: 0, lento: 0, g: [preparar(a, 0, b), preparar(b, 1, a)],
     fase: 'estudio', faseT: 2, cruce: null, proy: [], nProy: 0, historia: [], fin: null, ev: [] };
   if (s.juez) { const t = entre(s, CONFIG.jueces[s.juez].mira); s.ojo = { est: 'mira', t, dura: t }; }
@@ -103,6 +107,7 @@ export const velocidad = s => s.lento > 0 ? 0.35 : 1;
 
 // bando: 0 o 1, el gladiador al que apoya quien hace la acción.
 export function accionPublico(s, bando, tipo) {
+  if (s.modo) return publicoCuatro(s, bando, tipo);
   const c = Object.hasOwn(CONFIG.acciones, tipo) ? CONFIG.acciones[tipo] : null, g = s.g[bando], r = s.g[1 - bando];
   if (!c || !g || s.fin) return { ok: false, motivo: 'fin' };
   if (g.publico < c.costo) return { ok: false, motivo: 'sin-influencia' };
@@ -118,6 +123,7 @@ export function accionPublico(s, bando, tipo) {
 
 // Lo que hace el dueño del gladiador: tomar el mando o usar una habilidad. Con manual en false decide el gladiador.
 export function accionJugador(s, bando, { tipo, hab, valor }) {
+  if (s.modo) return { ok: false, motivo: 'cuatro' }; // con cuatro en la arena pelean solos
   const g = s.g[bando]; if (!g || s.fin) return { ok: false, motivo: 'fin' };
   if (tipo === 'manual') { g.manual = !!valor; g.pide = null; return { ok: true }; }
   if (tipo === 'esquivar') { // lado 1 o -1: hacia cuál costado
@@ -197,7 +203,7 @@ function momento(s, g, r, id, d) {
 export const sacaGuardia = (a, clase, fuerza) => Math.min(100, a.postura * CONFIG.impacto * (0.5 + fuerza * 0.01) * (1 + (CLASES[clase].mod.rompe ?? 0)));
 const golpeLibre = (g, d) => Object.entries(g.golpes).filter(([, a]) => !a.activa && a.tipo !== 'escudo' && d <= a.alcance + a.avance && d > (a.cerca ?? 0)).sort((p, q) => p[1].prep - q[1].prep)[0]?.[0];
 
-const ind = (s, g) => s.g.indexOf(g);
+const ind = (s, g) => { const i = s.g.indexOf(g); return i < 0 ? g.bando : i; }; // el que entra a ayudar (cuatro.js) no está en s.g: cuenta por su bando
 const emitir = (s, t, g, o) => s.ev.push({ t, de: ind(s, g), ...o });
 
 function dash(s, g, x, y, motivo) {
@@ -426,6 +432,16 @@ function herir(s, g, r, a, ev, causa, nx, ny) {
   emitir(s, 'herida', g, { ...ev, zona, grave, brutal, causa });
   if (r.puntos >= r.aguante) terminar(s, ind(s, g), 'heridas');
 }
+// Dos contra uno (cuatro.js): el que ya ganó su duelo se mete por el costado o por la espalda. h: su estado, que viene de la otra pelea.
+// Si el que está solo lo ve venir, se cubre y pierde guardia; si no, le entra como a uno vendido.
+export function apoyo(s, bando, h) {
+  const r = s.g[1 - bando]; if (s.fin || r.invul > 0 || r.est === 'herido') return false;
+  const [id, a] = Object.entries(h.golpes).filter(([, x]) => !x.activa && x.tipo !== 'escudo').sort((p, q) => q[1].filo - p[1].filo)[0] ?? Object.entries(h.golpes)[0];
+  const dx = r.x - h.x, dy = r.y - h.y, d = largo(dx, dy) || 1, nx = dx / d, ny = dy / d, ev = { golpe: id, tipo: a.tipo, ayuda: true }; h.bando = bando;
+  const ve = !VENDIDO.includes(r.est) && r.expuesto <= 0 && azar(s) < lim(CONFIG.ayuda.ve + (r.maestria - 50) * 0.004 + (r.agilidad - 50) * 0.003, 0.1, 0.75);
+  if (ve) { r.datos.bloqueos++; emitir(s, 'bloqueo', h, ev); desgastar(s, r, a.postura * CONFIG.impacto * (0.5 + h.fuerza * 0.01) * CONFIG.ayuda.guardia, 'postura'); return 'visto'; }
+  r.golpe = null; r.finta = false; r.defiende = null; s.lento = Math.max(s.lento, 0.35); herir(s, h, r, a, ev, VENDIDO.includes(r.est) ? r.causa : 'espalda', nx, ny); return true;
+}
 function terminar(s, ganador, motivo, causa, zona) {
   if (motivo === 'nocaut') s.historia.push({ t: Math.round(s.real), de: ganador, golpe: 'un golpe que lo durmió', zona, grave: true, causa });
   s.fin = { ganador, motivo };
@@ -593,6 +609,7 @@ function ritmo(s) {
 }
 
 export function avanzar(s) {
+  if (s.modo) return avanzarCuatro(s);
   if (s.fin) return [];
   s.ev = []; if (s.ojo) girar(s); s.tick++; s.real += CONFIG.dt / velocidad(s); s.lento = Math.max(0, s.lento - CONFIG.dt); s.t = s.tick * CONFIG.dt;
   ritmo(s);
@@ -633,7 +650,8 @@ export function simular(a, b, semilla, acciones = [], juez = null) {
 
 // Lo mínimo que necesita la pantalla para dibujar un instante.
 const r2 = n => Math.round(n * 100) / 100;
-export const foto = s => ({
+export const foto = s => s.modo ? fotoCuatro(s) : fotoUno(s);
+const fotoUno = s => ({
   t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, juez: s.juez, ojo: s.ojo && (s.ojo.est === 'va' || s.ojo.est === 'vuelve' ? { est: s.ojo.est, t: r2(s.ojo.t), dura: s.ojo.dura } : { est: s.ojo.est }), /* cuánto le queda de cada lado no se dice: hay que mirarlo */ fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
   proy: s.proy.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), x0: r2(p.x0), y0: r2(p.y0), t: r2(p.t) })),
   g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: g.est === 'prepara' ? +(g.te > 0.1) : r2(g.te), /* el tiempo justo y el aire gastado delatarían la finta */ manual: g.manual, ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
@@ -666,6 +684,7 @@ export const causaTexto = c => (CAUSAS[c] ?? CAUSAS.postura)[0];
 
 // Por qué perdió el que perdió: las heridas en orden y un consejo sobre la causa más repetida.
 export function explicar(s) {
+  if (s.modo) return explicarCuatro(s);
   const w = s.fin.ganador, L = s.g[1 - w], suyas = s.historia.filter(h => h.de === w), rel = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
   const lineas = suyas.map(h => `${rel(h.t)}. ${causaTexto(h.causa)[0].toUpperCase() + causaTexto(h.causa).slice(1)} y recibió ${h.golpe}${h.zona === 'cabeza' ? '' : ` en ${ZONAS[h.zona]}`}${h.brutal ? ' (brutal)' : h.grave ? ' (grave)' : ''}.`);
   if (s.fin.motivo === 'tiempo') lineas.push('Se acabó el tiempo: ganó quien terminó mejor.');

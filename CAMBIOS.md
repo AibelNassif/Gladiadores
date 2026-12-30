@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- Domingo a la tarde: los cuatro a la vez. Toca `comun/combate.js` (exporta la ayuda en el dos contra uno; el 1 contra 1 no cambia), `comun/cuatro.js` (nuevo), `servidor/juego.js` (cerrar y armar esa pelea), `web/coliseo.js`, `web/vista.js` y `web/app.js` (dibujar cuatro), `test/`.
+Nada por ahora.
 
 ## Decidido
 
@@ -19,7 +19,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas todos los días a las 12 (1 contra 1) y a las 19 (dos contra dos), de 2 minutos como máximo cada una. De lunes a viernes, liga; sábados y domingos, Coliseo.
-- Dos contra dos: de lunes a sábado, duelos con final; el domingo, los cuatro a la vez en la arena (todavía no está: hasta entonces el domingo también va con duelos).
+- Dos contra dos: de lunes a sábado, duelos con final; el domingo a la tarde, en el Coliseo, los cuatro a la vez.
 - Gana el mejor mánager. Los gladiadores pelean solos; manejar a mano da una ventaja chica y el público inclina poco. Hay tests que controlan las dos cosas.
 - El ludus es de un elemento para siempre. Todos empiezan de novatos y se gradúan en maestría 4 (`docs/diseno-v2.md`).
 - Dos gladiadores por ludus, tres con la tercera cama. Del rival se ven todos, pero no a cuál manda ni con qué táctica.
@@ -40,6 +40,14 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Domingo a la tarde: los cuatro a la vez. VERSION 12
+- Pedido: el domingo a las 19, en el Coliseo, los dos gladiadores de cada ludus pelean juntos en la arena. **Cómo funciona** (`comun/cuatro.js`): arrancan dos duelos, cada uno en su mitad de la arena (lugares 0 contra 1 y 2 contra 3; 0 y 2 son del primer ludus). El que gana el suyo camina hasta la espalda del que quedó solo en el otro duelo y le pega cada tanto: dos contra uno. Si cada duelo lo gana un ludus distinto, los dos que quedan en pie se cruzan en el medio con las heridas y el aire que traen. Toda la pelea dura como mucho 100 segundos.
+- **Dos contra uno** (`apoyo` en `comun/combate.js`, números en `CONFIG.ayuda`): tarda 4,5 segundos en llegar y pega cada 5 a 7. El que está solo lo ve venir 6 de cada 10 veces: se cubre, pierde guardia y, 6 de cada 10 veces, le contesta y lo puede lastimar o dejar afuera. Si no lo ve, le entra como a uno vendido.
+- **El 1 contra 1 no cambió:** 1.500 peleas dan exactamente el mismo resultado, tick por tick, que antes. `crearCombate`, `avanzar`, `foto`, `explicar` y las acciones reciben listas de dos fichas y pasan a `cuatro.js`. En esta pelea no se maneja a mano: pelean solos. La tribuna apoya al ludus entero, con 7 de influencia, en el duelo que se está mirando.
+- Medido en 1.200 peleas entre las seis bestias: hay cruce final en 24 de cada 100, dura 38 segundos en promedio, y el ludus que gana el primer duelo termina ganando 84 de cada 100. Ninguna clase cambia más de 2 puntos respecto del 1 contra 1.
+- **Servidor:** la invitación del viernes crea el domingo a la tarde con `formato: 'cuatro'`. Las fichas se guardan como listas de dos. Si a un ludus no le quedan dos sanos, esa pelea pasa a duelos con final. Cada uno aprende, se cansa y se lastima por lo suyo. En el Coliseo, los que cayeron del ludus que pierde pueden morir, con un solo voto de la tribuna.
+- **Pantalla:** cuatro bestias con el color de su ludus, el marcador con dos rincones por lado (el que quedó afuera se apaga) y el relato de "se mete a ayudar" y "mano a mano". Falta probarlo en un navegador: acá no había ninguno.
 
 ### Sucesos del día
 - Desde el segundo día, cada ludus tiene un suceso por día: 14 situaciones, dos salidas cada una, con costo, premio y riesgo a la vista. Vale por hoy; no elegir no cuesta nada. No se repite ninguno de los últimos siete.
@@ -74,7 +82,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - En la página de la pelea, una serie muestra el duelo que está en vivo, y entre duelo y duelo espera el siguiente. En la liga y el Coliseo la serie va en una fila con sus duelos abajo.
 - **Monitor** (`/monitor?clave=`, con `MONITOR_CLAVE`): ludus de la computadora y jugadores por división, gladiadores con energía y heridas, las peleas de hoy con sus duelos y cuánto gana cada clase en la semana. Se recarga cada 15 segundos. No muestra plata ni claves.
 - Medido en 4 semanas simuladas: hay final en 46 de cada 100 series, y cuando los dos llegan con distinto daño gana el menos lastimado 74 de cada 100.
-- Falta: el domingo con los cuatro a la vez (motor y vista para cuatro). Las bases que ya existen siguen con las fechas de esta semana a las 21 hasta el lunes, cuando se arma la semana nueva.
+- Las bases que ya existen siguen con las fechas de esta semana a las 21 hasta el lunes, cuando se arma la semana nueva.
 
 ### El juez y las tarjetas. VERSION 11
 - Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).

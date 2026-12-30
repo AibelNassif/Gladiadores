@@ -83,3 +83,8 @@ label{display:block;font-size:15px;font-weight:600}
 @media(orientation:landscape){.pelea:has(#res:not(:empty)) .cartel{right:min(540px,50vw);padding-left:200px}}
 @media(orientation:landscape) and (max-height:520px){.pelea:has(#res:not(:empty)) .cartel{display:none}.rincon{padding:5px 12px 7px;gap:2px}.rincon small,.queda{display:none}.relato{display:none}.pelea .final{max-height:calc(100% - 20px);bottom:10px;padding:12px 16px}.menu{top:calc(var(--marc,90px) + 6px)}.acciones{width:250px;gap:4px;grid-template-columns:1fr 1fr}.habilidades{grid-template-columns:repeat(3,1fr);width:min(54vw,500px)}.habilidades p{display:none}.mandos button{min-height:44px;padding-block:3px 6px}.saltos button{height:66px;width:78px}.saltos svg{width:26px;height:26px}.habilidades button{min-height:48px}#lado{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Los cuatro a la vez: dos rincones por lado, más chicos; el que quedó afuera, apagado. */
+.marcador.cuatro{flex-wrap:wrap;row-gap:4px}.marcador.cuatro .rincon{padding:6px 12px 7px;gap:3px}.marcador.cuatro .rincon small{display:none}
+.marcador.cuatro .rincon:nth-of-type(3){order:3}.marcador.cuatro .rincon.der{order:4;background:var(--azul);justify-items:end;text-align:right;border-width:0 0 5px 5px}
+.marcador.cuatro .rincon.der .medidor{grid-template-columns:1fr 3.9em}.marcador.cuatro .rincon.der .medidor span{order:1;text-align:left}.marcador.cuatro .rincon.der .barra i{margin-left:auto}
+.rincon.fuera{opacity:.45}
