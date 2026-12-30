@@ -476,7 +476,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   const retos = new Map();
   function pedirReto(yo, id, tranquilo) {
     const g = mio(yo, id), area = areaDe(g.entrena); if (!JUEGOS[area]) falla('Está descansando: elegí qué entrena.'); if (g.baja_hasta >= hoy()) falla(`${g.nombre} está herido.`); if (g.jugo === hoy()) falla(`${g.nombre} ya hizo su ejercicio de hoy.`);
-    const v = retos.get(id), sem = v?.dia === hoy() ? v.R.semilla : randomInt(2 ** 31), R = reto(area, g.n[area], sem, tranquilo); retos.set(id, { yo, dia: hoy(), desde: Date.now(), R }); return { nombre: g.nombre, clase: g.clase, aspecto: g.aspecto, area, nivel: g.n[area], semilla: sem, tranquilo };
+    const v = retos.get(id), sem = v?.dia === hoy() ? v.R.semilla : randomInt(2 ** 31), R = reto(area, g.n[area], sem, tranquilo); retos.set(id, { yo, dia: hoy(), desde: Date.now(), R }); return { nombre: g.nombre, clase: g.clase, especie: g.especie ?? g.clase, aspecto: g.aspecto, area, nivel: g.n[area], semilla: sem, tranquilo };
   }
   // Los que tiene el próximo rival. A cuál manda no se dice: se sabe recién cuando empieza. Tampoco su táctica ni su titular.
   function rivalDe(yo) {

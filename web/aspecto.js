@@ -49,6 +49,10 @@ const ESPECIES = {
     dibujos: ['rayas'],
     raros: [{ n: 'azul metálico', a: '#2a5ad6', b: '#8ec5ff', o: '#122a70', p: '#0e0a24', dibujo: 'rayas' }, { n: 'verde esmeralda', a: '#1fb36a', b: '#9af0c4', o: '#0e5a34', p: '#0e2a1c', dibujo: 'rayas' }],
   },
+  // Los jefes: siempre iguales, para que se los reconozca.
+  tiburon: { escala: 1, colores: [c('gris azulado', '#5f7894', '#eef2f6', '#2e3e55', '#fff0cf')], dibujos: ['liso'], raros: [c('gris azulado', '#5f7894', '#eef2f6', '#2e3e55', '#fff0cf')] },
+  oso: { escala: 1, colores: [c('pardo', '#7a4a2a', '#d9a86a', '#3e2414', '#f2d2a0')], dibujos: ['liso'], raros: [c('pardo', '#7a4a2a', '#d9a86a', '#3e2414', '#f2d2a0')] },
+  aguila: { escala: 1, colores: [c('pardo de cabeza blanca', '#5e3a22', '#fbf6ec', '#2a1a10', '#ffc02e')], dibujos: ['liso'], raros: [c('pardo de cabeza blanca', '#5e3a22', '#fbf6ec', '#2a1a10', '#ffc02e')] },
 };
 
 // mulberry32: chico y siempre igual en todos los navegadores.

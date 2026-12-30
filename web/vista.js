@@ -1,6 +1,6 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
-import { CLASES, AMBIENTES, ESTILOS, ESTADOS, rangoDe } from '/comun/clases.js';
+import { CLASES, ESPECIES, AMBIENTES, ESTILOS, ESTADOS, rangoDe, nombreDe, especieDe } from '/comun/clases.js';
 import { CONFIG, ZONAS, causaTexto, juezDe } from '/comun/combate.js';
 import { Coliseo } from './coliseo.js';
 import { iconoEstado, pistaHab, pistaEstado, unaVez, esc } from './pista.js';
@@ -35,14 +35,15 @@ export class Vista {
     P.style.setProperty('--marc', Math.round(m) + 'px'); this.arena.margen = [alto ? m : m * 0.5, f && alto ? Math.min(H * 0.5, H - f.top) : alto && c ? Math.max(0, H - Math.min(...[...P.querySelector('.mandos').querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().top), H)) : 40, f && !alto ? f.width : 0];
   }
   // Con los cuatro a la vez (s.modo), el marcador muestra a los dos de cada ludus: arriba los que arrancan en la mitad de atrás.
-  preparar(s, asp) { this.s = s; const cuatro = s.g.length > 2; this.caja.querySelector('.marcador').classList.toggle('cuatro', cuatro); this.lados.forEach((L, i) => { L.hidden = i > 1 && !cuatro; }); this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(cuatro ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre} y ${s.g[3].nombre}` : `${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
+  // Contra un jefe (s.modo 'jefe') son tres: los dos del ludus a la izquierda y el jefe solo a la derecha.
+  preparar(s, asp) { this.s = s; const cuatro = s.g.length > 2, jefe = s.modo === 'jefe'; this.caja.querySelector('.marcador').classList.toggle('cuatro', cuatro); this.caja.querySelector('.marcador').classList.toggle('jefe', jefe); this.lados.forEach((L, i) => { L.hidden = i > 1 && !cuatro || i >= s.g.length; }); this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(jefe ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre}` : cuatro ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre} y ${s.g[3].nombre}` : `${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
   // Muestra una foto. Los eventos se cuentan una sola vez.
   mostrar(s) { this.s = s; if (s.ev.length) { this.arena.eventos(s, s.ev); for (const e of s.ev) this.contar(s, e); } this.marcar(); }
   marcar() {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
       const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
-      L.querySelector('b').textContent = g.nombre; L.classList.toggle('fuera', !!g.fuera); const sm = L.querySelector('small'), tx = CLASES[g.clase].nombre + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(CLASES[g.clase].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
+      L.querySelector('b').textContent = g.nombre; L.classList.toggle('fuera', !!g.fuera); const sm = L.querySelector('small'), tx = (g.jefe ? `${ESPECIES[especieDe(g)].nombre}, jefe` : nombreDe(g)) + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(ESPECIES[especieDe(g)].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
       if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join(''); }
       ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
     });
@@ -67,10 +68,12 @@ export class Vista {
     const p = `translate(${x}px,${y}px) translate(-50%,-50%)`; e.animate([{ transform: p + ' scale(.7)', opacity: 1 }, { transform: p + ' scale(1.1)', opacity: 1, offset: 0.15 }, { transform: p + ' translateY(-40px)', opacity: 0 }], { duration: 1050, easing: 'ease-out' }).onfinish = () => e.remove();
   }
   contar(s, e) {
-    if (e.t === 'fin') { if (s.g.length > 2) { const w = e.ganador; this.cartel(`Ganan ${s.g[w].nombre} y ${s.g[w + 2].nombre}`, 2800); return; } const p = s.g[1 - e.ganador].nombre; if (e.motivo !== 'nocaut') this.cartel(e.motivo === 'tiempo' ? 'Se acabó el tiempo' : `${p} se rinde`, 2500); return; }
+    if (e.t === 'fin') { if (s.modo === 'jefe') { this.cartel(e.ganador ? `Ganó ${s.g[1].nombre}` : `¡Le ganaron a ${s.g[1].nombre}!`, 3000); return; } if (s.g.length > 2) { const w = e.ganador; this.cartel(`Ganan ${s.g[w].nombre} y ${s.g[w + 2].nombre}`, 2800); return; } const p = s.g[1 - e.ganador].nombre; if (e.motivo !== 'nocaut') this.cartel(e.motivo === 'tiempo' ? 'Se acabó el tiempo' : `${p} se rinde`, 2500); return; }
     // Los cuatro a la vez: uno queda afuera, otro se mete a ayudar, y si queda uno de cada lado, se cruzan.
     if (e.t === 'cae') { this.flota(e.de, e.motivo === 'nocaut' ? 'nocaut' : 'afuera', 'r'); this.ola(0.9); return this.decir(`${s.g[e.de].nombre} queda afuera.`); }
     if (e.t === 'entra') { this.cartel('¡Dos contra uno!'); this.ola(0.8); return this.decir(`${s.g[e.de].nombre} se mete a ayudar contra ${s.g[e.a].nombre}.`); }
+    if (e.t === 'gira') { this.cartel(`¡${s.g[1].nombre} se da vuelta!`, 1600); this.ola(0.7); return this.decir(`${s.g[1].nombre} se da vuelta y va contra ${s.g[e.a].nombre}.`); }
+    if (e.t === 'solo') { this.cartel('¡Queda uno solo!', 1800); this.ola(0.9); return this.decir(`${s.g[e.de].nombre} sigue solo contra ${s.g[1].nombre}.`); }
     if (e.t === 'final') { this.cartel('¡Mano a mano!', 2000); this.ola(1); return this.decir(`Quedan ${s.g[e.de].nombre} y ${s.g[e.a].nombre}: se cruzan con lo que les queda.`); }
     if (e.t === 'tarjeta') { const j = juezDe(e.juez)?.nombre ?? 'El juez'; if (e.tarjeta === 'roja') { this.cartel('¡Roja!'); return this.decir(`${j} le saca la segunda a ${e.quien} y lo echa del estadio.`); } this.flota(e.de, 'amarilla', 'o'); return this.decir(`${j} vio la trampa de ${e.quien}: amarilla.`); }
     if (e.t === 'publico') return this.decir(`${e.quien} ${{ alentar: 'alienta a', consejo: 'le grita un consejo a', abuchear: 'abuchea al rival de', silla: 'tira una silla para ayudar a' }[e.tipo]} ${s.g[e.de].nombre}.`);

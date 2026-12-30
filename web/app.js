@@ -1,5 +1,5 @@
 // Pantallas del ludus. Habla con la API; las reglas están en el servidor.
-import { CLASES, BESTIAS, AMBIENTES, TACTICAS, STATS, ESTILOS, NIVELES_HAB, GRADUA, SUBE, ambienteDe, estiloDe, aguanteDe, nivelDe, puntosDe, interno, novatoDe, bestiasDe, opcionesDe, requisitos, cumple, rangoDe } from '/comun/clases.js';
+import { CLASES, ESPECIES, BESTIAS, AMBIENTES, DOMINIO, MAX_DOMINIO, dominioDe, nombreDe, especieDe, TACTICAS, STATS, ESTILOS, NIVELES_HAB, GRADUA, SUBE, ambienteDe, estiloDe, aguanteDe, nivelDe, puntosDe, interno, novatoDe, bestiasDe, opcionesDe, requisitos, cumple, rangoDe } from '/comun/clases.js';
 import { CONFIG, crearCombate, avanzar, aplicar, explicar, foto } from '/comun/combate.js';
 import { Vista, icono, botonesTribuna, botonesHabilidad } from './vista.js';
 import { Coliseo } from './coliseo.js';
@@ -30,8 +30,9 @@ async function hacer(ruta, datos, ok) { const v = E.anoche && guardado.get('vist
 
 const COLOR = ['rojo', 'azul'], K = BESTIAS, min = t => t.toLowerCase();
 // asp: el número de aspecto del gladiador; con él, web/retrato.js cambia el dibujo de la clase por su retrato propio.
-const fig = (c, color, asp) => `<img class="fig" src="/web/bestia-${c}-${color}.webp" width="560" height="660" alt="" draggable="false"${Number.isFinite(asp) ? ` data-clase="${c}" data-color="${color}" data-asp="${asp}"` : ''}>`;
-const clase = c => `${icono(CLASES[c].ambiente, true)}${CLASES[c].nombre}`;
+// e: la especie, si no es la de su clase (un pulpo con espadón): el dibujo de base es el de su especie y el retrato lleva el arma que usa.
+const fig = (c, color, asp, e = c) => `<img class="fig" src="/web/bestia-${ESPECIES[e]?.jefe ? c : e}-${color}.webp" width="560" height="660" alt="" draggable="false"${Number.isFinite(asp) ? ` data-clase="${c}" data-especie="${e}" data-color="${color}" data-asp="${asp}"` : ''}>`;
+const clase = c => `${icono(CLASES[c].ambiente, true)}${CLASES[c].nombre}`, quien = g => `${icono(ESPECIES[especieDe(g)].ambiente, true)}${nombreDe(g)}`;
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const cuando = f => { const n = Math.round((Date.parse(f) - Date.parse(Z.hoy)) / 864e5); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : (d => d[0].toUpperCase() + d.slice(1))(DIAS[new Date(f + 'T12:00:00Z').getUTCDay()]); };
 
@@ -167,8 +168,10 @@ const modo = g => { const f = { clase: g.clase, ...Object.fromEntries(Object.ent
 const conoce = g => { const o = Object.entries(g.maestrias).map(([k, v]) => [k, nivelDe(v)]).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]); return o.length ? `<p>Sabe enfrentar: ${o.map(([k, n]) => `${min(CLASES[k].nombre)} ${n}`).join(', ')}.</p>` : ''; };
 // Lo que aprende un novato, y la graduación cuando llega.
 function novato(g) {
-  const m = g.n.maestria, L = [[1, 'Atacar y cubrirse'], [2, 'Desviar'], [3, 'Esquivar a un costado'], [GRADUA, 'Graduarse y elegir su bestia']];
-  return `${m >= GRADUA ? `<li class="elige"><strong>Ya puede graduarse:</strong><div class="gradua">${Object.entries(g.equipo).map(([k, c]) => `<button class="${plata(c) ? '' : 'fuerte'}" data-a="graduar" data-id="${g.id}" data-k="${k}" data-n="${esc(g.nombre)}" ${plata(c) ? 'disabled' : ''}>${fig(k, 'rojo', g.aspecto)}<b>${CLASES[k].nombre}</b><span>${CLASES[k].ventaja}</span><span>Equipo: ${$$(c)}${plata(c) ? `, ${plata(c)}` : ''}</span></button>`).join('')}</div></li>` : ''}${L.map(([n, t]) => `<li class="${m >= n ? 'si' : ''}">${m >= n ? `<strong>${t}</strong>` : `${t}, con maestría ${n}`}</li>`).join('')}${g.orientado ? `<li>Vino orientado a <strong>${min(CLASES[g.orientado].nombre)}</strong>${g.arma ? ' y trae el arma: ahorra parte del equipo' : ''}.</li>` : ''}`;
+  const m = g.n.maestria, L = [[1, 'Atacar y cubrirse'], [2, 'Desviar'], [3, 'Esquivar a un costado'], [GRADUA, 'Graduarse: elegir animal y arma']], an = g.animales ?? [], el = elegido.get(g.id) ?? an[0];
+  // Primero el animal (uno de los dos de su elemento) y después el arma: cualquiera. La de su animal sube la maestría más rápido.
+  const armas = Object.entries(g.equipo).sort(([a], [b]) => (ESPECIES[el]?.arma === b) - (ESPECIES[el]?.arma === a) || an.some(x => ESPECIES[x].arma === b) - an.some(x => ESPECIES[x].arma === a));
+  return `${m >= GRADUA ? `<li class="elige"><strong>Ya puede graduarse.</strong> Elegí su animal:<div class="fila">${an.map(x => `<button class="${x === el ? 'fuerte' : ''}" data-a="animal" data-id="${g.id}" data-k="${x}" aria-pressed="${x === el}"><b>${ESPECIES[x].nombre}</b><small>${ESPECIES[x].d} Trae ${min(STATS[ESPECIES[x].stat].nombre)}.</small></button>`).join('')}</div>Y su arma: cualquiera sirve, pero las habilidades de cada una piden sus stats.<div class="gradua">${armas.map(([k, c]) => `<button class="${plata(c) ? '' : 'fuerte'}" data-a="graduar" data-id="${g.id}" data-k="${k}" data-e="${el}" data-n="${esc(g.nombre)}" ${plata(c) ? 'disabled' : ''}>${fig(k, 'rojo', g.aspecto, el)}<b>${CLASES[k].arma}</b><span>${ESPECIES[el]?.arma === k ? 'La de su animal: la maestría sube más rápido. ' : ''}${CLASES[k].ventaja} Pide ${min(STATS[CLASES[k].principal].nombre)}.</span><span>Equipo: ${$$(c)}${plata(c) ? `, ${plata(c)}` : ''}</span></button>`).join('')}</div></li>` : ''}${L.map(([n, t]) => `<li class="${m >= n ? 'si' : ''}">${m >= n ? `<strong>${t}</strong>` : `${t}, con maestría ${n}`}</li>`).join('')}${g.orientado ? `<li>Vino orientado a <strong>${min(CLASES[g.orientado].nombre)}</strong>${g.arma ? ' y trae el arma: ahorra parte del equipo' : ''}.</li>` : ''}`;
 }
 // Una de dos habilidades por nivel de maestría. Los rangos suben solos. Qué hace cada una está en su cuadrito.
 const deHoy = () => E.rival?.gladiadores ?? [], pistaDe = (g, h) => pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: deHoy(), pide: rangoDe(g.clase, h, g.n) ? '' : pide(requisitos(g.clase, h)) });
@@ -176,11 +179,14 @@ function habilidades(g) {
   const una = h => ficha(h, pistaDe(g, h));
   return `${CLASES[g.clase].habilidades.filter(h => !h.nv).map(h => `<li class="si">${una(h)}</li>`).join('')}${NIVELES_HAB.map(nv => {
     const ops = opcionesDe(g.clase, nv), h = ops.find(x => x.op === g.elige[nv]), otra = ops.find(x => x !== h), va = x => cumple(g.n, requisitos(g.clase, x));
-    if (h) { const ra = rangoDe(g.clase, h, g.n), c = E.reglas.cambio.costo[nv], sig = ra < 3 && requisitos(g.clase, h, ra + 1); return `<li class="si">${una(h)}${ra ? ` Rango ${ra}${sig ? `; el ${ra + 1}, con ${pide(sig)}` : ''}.` : ''}${g.estudiando && g.estudia === nv ? ` <strong class="peor">La aprende el ${dia(g.estudia_hasta)}.</strong>` : ''}
+    if (h) { const ra = rangoDe(g.clase, h, g.n), c = E.reglas.cambio.costo[nv], sig = ra < 3 && requisitos(g.clase, h, ra + 1); return `<li class="si">${una(h)}${ra ? ` Rango ${ra}${sig ? `; el ${ra + 1}, con ${pide(sig)}` : ''}.` : ''}${dominio(g, h)}${g.estudiando && g.estudia === nv ? ` <strong class="peor">La aprende el ${dia(g.estudia_hasta)}.</strong>` : ''}
       ${va(otra) && !g.estudiando ? `<div class="fila cambio">En su lugar: ${una(otra)}<button class="suelto" data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${otra.op}" data-n="${esc(otra.nombre)}" data-c="${c}" ${plata(c) ? 'disabled' : ''}>Cambiar por ${$$(c)} y ${E.reglas.cambio.dias} días${plata(c) ? `, ${plata(c)}` : ''}</button></div>` : ''}</li>`; }
     if (!ops.some(va)) return `<li>${ops.map(una).join(' o ')} ${g.n.maestria < nv ? `con maestría ${nv}` : 'cuando suba las stats'}</li>`;
     return `<li class="elige"><strong>Elegí una:</strong><div>${ops.map(x => `<button class="${va(x) ? 'fuerte' : 'falta'}" data-a="elegir" data-id="${g.id}" data-nv="${nv}" data-op="${x.op}" data-pista="${esc(pistaDe(g, x))}" ${va(x) ? '' : 'aria-disabled="true"'}><b>${x.deja ? iconoEstado(x.deja) : ''}${x.nombre}</b>${va(x) ? '' : `<small>Pide ${pide(requisitos(g.clase, x))}</small>`}</button>`).join('')}</div></li>`; }).join('')}`;
 }
+// Dominio: sube usándola en peleas de verdad.
+const dominio = (g, h) => { const p = g.dominio?.[h.id] ?? 0, d = dominioDe(p); return ` Dominio ${d} de ${MAX_DOMINIO}${d < MAX_DOMINIO ? ` (${Math.floor(p)} de ${DOMINIO[d]} puntos)` : ''}.`; };
+const elegido = new Map(); // el animal que se está mirando para graduar a cada novato
 const porCiento = n => `${Math.round(n * 100)}%`;
 // Qué entrena esta noche: la stat, con cuánta fuerza, y el ejercicio del día.
 function entreno(g) {
@@ -196,7 +202,7 @@ function vEntrenar() {
   const [, id, sub = 'plan'] = donde(), g = E.gladiadores.find(x => x.id === +id) ?? E.gladiadores.find(x => x.id === E.elegido) ?? E.gladiadores[0], libres = E.ludus.camas - E.gladiadores.length; if (!g) return '<p class="grande">No tenés gladiadores.</p>';
   const lista = E.gladiadores.map(x => [`entrenar/${x.id}/${sub}`, x.clase, 'rojo', esc(x.nombre), x.sano ? `Energía ${Math.round(x.energia)}` : 'Herido', x.aspecto]), S = { plan: 'Entrenamiento', saber: CLASES[g.clase].novato ? 'Oficio' : 'Habilidades', ficha: 'Ficha' };
   const cuerpo = sub === 'saber' ? `<ul class="habs pag hueso" data-p="h${g.id}">${CLASES[g.clase].novato ? novato(g) : habilidades(g)}</ul>`
-    : sub === 'ficha' ? `<div class="pag hueso datos" data-p="f${g.id}"><h3>${esc(g.nombre)}</h3><p>${clase(g.clase)}. Ganó ${g.victorias} y perdió ${g.derrotas}.</p>${modo(g)}<p>Energía ${Math.round(g.energia)}, moral ${Math.round(g.moral)}. Cobra ${g.sueldo} por día.</p>${conoce(g)}${libres > 0 ? `<p>Te ${libres === 1 ? 'queda una cama libre' : `quedan ${libres} camas libres`}. <a href="#puerta">Ver quién espera en la puerta</a></p>` : ''}<p><button data-a="despedir" data-id="${g.id}" data-n="${esc(g.nombre)}">Despedir a ${esc(g.nombre)}</button></p></div>`
+    : sub === 'ficha' ? `<div class="pag hueso datos" data-p="f${g.id}"><h3>${esc(g.nombre)}</h3><p>${quien(g)}. Ganó ${g.victorias} y perdió ${g.derrotas}.</p>${modo(g)}<p>Energía ${Math.round(g.energia)}, moral ${Math.round(g.moral)}. Cobra ${g.sueldo} por día.</p>${conoce(g)}${libres > 0 ? `<p>Te ${libres === 1 ? 'queda una cama libre' : `quedan ${libres} camas libres`}. <a href="#puerta">Ver quién espera en la puerta</a></p>` : ''}<p><button data-a="despedir" data-id="${g.id}" data-n="${esc(g.nombre)}">Despedir a ${esc(g.nombre)}</button></p></div>`
       : `<div class="pag dosCol" data-p="plan">${entreno(g)}</div>`;
   return `<div class="fichero">${fila(lista, g.id)}<div class="detalle"><div class="subs">${Object.entries(S).map(([k, n]) => `<a href="#entrenar/${g.id}/${k}" ${k === (S[sub] ? sub : 'plan') ? 'aria-current="true"' : ''}>${n}</a>`).join('')}${E.suceso?.elegida === null ? '<a class="hoy" href="#suceso">Hoy</a>' : ''}</div>${cuerpo}</div></div>`;
 }
@@ -221,17 +227,24 @@ function vObras() {
 // La serie de la tarde va en una fila y abajo cada duelo, con su En vivo o su Repetición.
 const DUELO = { 1: 'Duelo 1', 2: 'Duelo 2', 3: 'Final' };
 const pelea = p => p.formato === 'duelos' ? filaPelea({ ...p, glad: [null, null] }, 'Duelos ' + horaDe(p.inicio)) + (p.duelos ?? []).map(d => filaPelea(d, DUELO[d.orden], 'duelo')).join('') : filaPelea(p, horaDe(p.inicio));
-const filaPelea = (p, centro, extra = '') => { const r = p.estado === 'terminada', x = i => `<span class="${i ? '' : 'l'} ${r && p.ganador === 1 - i ? 'perdio' : i ? 'azul' : 'rojo'}"><b>${esc(p.ludus[i])}</b>${p.glad[i] ? `<small>${icono(CLASES[p.glad[i].clase].ambiente)}${esc(p.glad[i].nombre)}${p.resumen?.vive === false && p.ganador !== i ? '. Murió' : ''}</small>` : ''}</span>`; return `<li class="pj ${extra}">${x(0)}<span class="h num">${centro}</span>${x(1)}<span class="x">${p.estado === 'envivo' ? `<a class="boton fuerte" href="#vivo/${p.id}">En vivo</a>` : p.repetible ? `<a class="boton" href="#ver/${p.id}">Repetición</a>` : ''}</span></li>`; };
+const filaPelea = (p, centro, extra = '') => { const r = p.estado === 'terminada', x = i => `<span class="${i ? '' : 'l'} ${r && p.ganador === 1 - i ? 'perdio' : i ? 'azul' : 'rojo'}"><b>${esc(p.ludus[i])}</b>${p.glad[i] ? `<small>${icono(ESPECIES[p.glad[i].especie ?? p.glad[i].clase]?.ambiente ?? CLASES[p.glad[i].clase].ambiente)}${esc(p.glad[i].nombre)}${p.resumen?.vive === false && p.ganador !== i ? '. Murió' : ''}</small>` : ''}</span>`; return `<li class="pj ${extra}">${x(0)}<span class="h num">${centro}</span>${x(1)}<span class="x">${p.estado === 'envivo' ? `<a class="boton fuerte" href="#vivo/${p.id}">En vivo</a>` : p.repetible ? `<a class="boton" href="#ver/${p.id}">Repetición</a>` : ''}</span></li>`; };
 const cartelera = ps => { let d; return ps.map(p => (p.fecha !== d ? `<li class="dia" data-junto>${cuando(d = p.fecha)} ${+p.fecha.slice(8)}</li>` : '') + pelea(p)).join(''); };
 function vLiga() {
   return `<h2>${E.novatos ? 'División de novatos' : `División ${E.ludus.division} de ${E.divisiones}`}</h2><p>Se pelea de lunes a viernes: a las ${E.hora}, uno contra uno, y a las ${E.tarde}, duelos con final entre los dos gladiadores de cada ludus. ${E.novatos ? 'El primero sube a pelear con los que ya se graduaron.' : 'El primero sube y el último baja.'}</p><table><thead><tr><th>Ludus</th><th class="d">Peleas</th><th class="d">Ganadas</th><th class="d" title="Hechas menos recibidas">Heridas</th></tr></thead><tbody>${E.tabla.map(l => `<tr class="${l.id === E.ludus.id ? 'yo' : ''}"><td>${esc(l.nombre)}</td><td class="d">${l.pj}</td><td class="d">${l.g}</td><td class="d">${l.dif > 0 ? '+' : ''}${l.dif}</td></tr>`).join('')}</tbody></table>`;
 }
 function vFechas() { return `<ul class="lista pag" data-p="fechas">${cartelera(E.liga)}</ul>`; }
+// El jefe de la semana: dos gladiadores tuyos contra él, el sábado a la tarde. Uno por semana; nadie muere.
+function vJefe() {
+  const J = E.jefe; if (!J) return ''; const mio = J.peleas.find(p => p.a === E.ludus.id), [pl] = E.reglas.jefe.gana;
+  const boton = mio ? (mio.estado === 'pendiente' && J.abierto ? `<button data-a="jefe" data-v="0">Bajarme</button>` : '') : !J.abierto ? '<strong>Ya está en la arena.</strong>' : J.puede ? `<button class="fuerte" data-a="jefe" data-v="1">Anotarme</button>` : '<strong>Hacen falta dos graduados.</strong>';
+  return `<li class="dia" data-junto>Jefe de la semana</li><li class="invita"><span><b>${J.nombre}</b>, ${J.titulo}, con ${min(CLASES[J.clase].arma)}. ${dia(J.fecha)} a las ${horaDe(J.inicio)}: dos de tus gladiadores contra él. Tiene todo al máximo y todas las habilidades de su arma. Nadie muere; si le ganan, ${$$(pl)} y mucha fama. Un intento por semana.</span>${boton}</li>${cartelera(J.peleas)}`;
+}
 function vColiseo() {
   const inv = [...E.coliseo, ...E.eventos].filter(p => mia(p) && p.estado === 'pendiente' && !(p.tipo === 'evento' && p.a === E.ludus.id)), puede = E.ludus.mejoras.arena > 2, ya = E.eventos.some(p => p.a === E.ludus.id && Date.parse(p.fecha) > Date.parse(E.hoy) - 7 * 864e5);
   return `<p>Sábados y domingos, con los ludus de más fama: a las ${E.hora}, uno contra uno. A las ${E.tarde}, el sábado duelos con final y el domingo los cuatro a la vez. Paga mejor, pero acá sí se puede morir.</p><ul class="lista pag" data-p="coliseo">
     ${inv.map(p => { const ok = p.acepta[p.a === E.ludus.id ? 0 : 1]; return `<li class="invita"><span><b>${ok ? 'Vas a pelear' : 'Te invitan a pelear'}${p.tipo === 'evento' ? ` en la arena de ${esc(p.ludus[0])}` : ' en el Coliseo'}</b><br>${dia(p.fecha)} a las ${horaDe(p.inicio)}${p.formato === 'duelos' ? ', duelos con final' : p.formato === 'cuatro' ? ', los cuatro a la vez' : ''}, ${esc(p.ludus.join(' contra '))}</span><button class="${ok ? '' : 'fuerte'}" data-a="invitacion" data-id="${p.id}" data-v="${ok ? 0 : 1}">${ok ? 'Bajarme' : 'Aceptar la pelea'}</button></li>`; }).join('')}
     ${E.coliseo.length ? cartelera(E.coliseo) : '<li><strong>Las invitaciones salen el viernes.</strong></li>'}
+    ${vJefe()}
     <li class="dia" data-junto>Arenas propias</li><li><span>Con la arena en nivel 3 invitás a otro ludus a pelear en tu casa, una vez por semana. Te queda la taquilla y nadie muere.</span>${puede && ya ? '<strong>Ya invitaste esta semana.</strong>' : puede ? `<form class="fila evento" id="evento"><label>A quién invitás<select id="rival">${E.rivales.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select></label><button class="fuerte">Invitar para mañana</button></form>` : '<a class="boton" href="#obras">Ver la obra</a>'}</li>${cartelera(E.eventos)}</ul>`;
 }
 const barra = n => Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join(''), de5 = n => Math.max(1, Math.min(5, Math.round(n)));
@@ -258,7 +271,9 @@ app.addEventListener('click', e => {
   if (a === 'compartir') return compartir(id, b.dataset.n);
   if (a === 'titular') return hacer('gladiador', { id, titular: true }); if (a === 'invitacion') return hacer(a, { id, acepta: b.dataset.v === '1' });
   if (a === 'obra') return hacer(a, { espacio: b.dataset.k }, 'Empezó la obra.'); if (a === 'mejorar') return hacer(a, { mejora: b.dataset.k }, 'Listo.');
-  if (a === 'graduar') { if (confirm(`¿${b.dataset.n} se gradúa de ${min(CLASES[b.dataset.k].nombre)}? Es para siempre.`)) hacer(a, { id, clase: b.dataset.k }, `Ahora es ${min(CLASES[b.dataset.k].nombre)}.`); return; }
+  if (a === 'animal') { elegido.set(id, b.dataset.k); return dibujar(); }
+  if (a === 'jefe') return hacer(a, { entra: b.dataset.v === '1' }, b.dataset.v === '1' ? `Anotado para el sábado contra ${E.jefe.nombre}.` : 'Te bajaste.');
+  if (a === 'graduar') { const n = min(nombreDe({ clase: b.dataset.k, especie: b.dataset.e })); if (confirm(`¿${b.dataset.n} se gradúa de ${n}? Es para siempre.`)) hacer(a, { id, clase: b.dataset.k, especie: b.dataset.e }, `Ahora es ${n}.`); return; }
   if (a === 'elegir') { if (b.dataset.c && !confirm(`¿Cambiar por ${b.dataset.n}? Cuesta ${$$(+b.dataset.c)} y pelea sin ninguna de las dos por ${E.reglas.cambio.dias} días.`)) return; return hacer(a, { id, nivel: +b.dataset.nv, op: b.dataset.op }, 'Aprendida.'); }
   if (a.startsWith('despedir') && !confirm(`¿Despedir a ${b.dataset.n}? Se va del ludus y no vuelve.`)) return; hacer(a, { id }, a.startsWith('contratar') ? 'Firmó con tu ludus.' : '');
 });
