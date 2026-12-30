@@ -4,7 +4,7 @@ import { aspectoDe, numeroDe } from './aspecto.js';
 export const T = window.THREE; T.ColorManagement.legacyMode = false;
 export const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, suave = (a, b, v, dt) => a + (b - a) * (1 - Math.exp(-v * dt));
 export const golpeDe = (c, id) => CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h => h.id === id)?.golpe;
-export const TINTA = '#22123a', sombraU = { value: new T.Color('#5a3f9e') }, res = { value: new T.Vector2(1000, 700) }, grosor = { value: 2.6 };
+export const TINTA = '#22123a', rojoU = { value: new T.Color('#ff2a08') }, sombraU = { value: new T.Color('#5a3f9e') }, res = { value: new T.Vector2(1000, 700) }, grosor = { value: 2.6 };
 // Luz pareja, sombra de un solo color y rayado de tinta en el borde de la sombra.
 // dib: dibujo del animal (web/aspecto.js): tipo, color, escala, giro y ancho. Se pinta en el lugar, sin texturas.
 const DIBUJAR = `
@@ -24,11 +24,11 @@ float punto(vec3 q, float r, float aro){ vec3 h = hz(floor(q)); float e = length
 `;
 export const pinta = (c, o = {}) => {
   const { fina, dib, ...resto } = o, m = new T.MeshLambertMaterial({ color: c, ...resto });
-  const D = m.userData.dib = { uT: { value: dib?.tipo ?? 0 }, uP: { value: new T.Color(dib?.color ?? '#000000') }, uE: { value: dib?.escala ?? 1 }, uG: { value: dib?.giro ?? 0 }, uA: { value: dib?.ancho ?? 0.5 } };
-  m.customProgramCacheKey = () => fina ? 'fina' : 'pinta';
-  m.onBeforeCompile = s => { s.uniforms.uS = sombraU; Object.assign(s.uniforms, D);
-    s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vL = position;');
-    s.fragmentShader = 'uniform vec3 uS, uP; uniform float uT, uE, uG, uA; varying vec3 vL;\n' + PUNTO + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + DIBUJAR).replace('#include <output_fragment>', `
+  const D = m.userData.dib = { uR: { value: 0 }, uT: { value: dib?.tipo ?? 0 }, uP: { value: new T.Color(dib?.color ?? '#000000') }, uE: { value: dib?.escala ?? 1 }, uG: { value: dib?.giro ?? 0 }, uA: { value: dib?.ancho ?? 0.5 } };
+  m.customProgramCacheKey = () => (fina ? 'fina' : 'pinta') + (m.userData.unida ? '-u' : '');
+  m.onBeforeCompile = s => { s.uniforms.uS = sombraU; s.uniforms.uRc = rojoU; Object.assign(s.uniforms, D); const u = m.userData.unida;
+    s.vertexShader = (u ? 'attribute vec3 lugar; ' : '') + 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vL = ' + (u ? 'lugar' : 'position') + ';');
+    s.fragmentShader = 'uniform vec3 uS, uP, uRc; uniform float uT, uE, uG, uA, uR; varying vec3 vL;\n' + PUNTO + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + DIBUJAR + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uRc, uR);').replace('#include <output_fragment>', `
     float k = dot(reflectedLight.directDiffuse, vec3(1.)) / max(.002, dot(diffuseColor.rgb, vec3(1.)));
     float luz = smoothstep(.30, .34, k), raya = step(.55, fract((gl_FragCoord.x + gl_FragCoord.y) * ${(fina ? 0.16 : 0.11).toFixed(2)}));
     vec3 osc = diffuseColor.rgb * mix(uS, vec3(1.), .22) * 1.15;
@@ -36,7 +36,7 @@ export const pinta = (c, o = {}) => {
     outgoingLight = mix(osc, diffuseColor.rgb, luz) + diffuseColor.rgb * smoothstep(.93, .95, k) * .13 + totalEmissiveRadiance;
     #include <output_fragment>`); }; return m;
 };
-const ROJO = new T.Color('#ff2a08');
+const ROJO = rojoU.value;
 const linea = new T.ShaderMaterial({ side: T.BackSide, uniforms: { c: { value: new T.Color(TINTA) }, r: res, g: grosor }, vertexShader: 'attribute vec3 suave; uniform vec2 r; uniform float g; void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); vec3 n = normalize(mat3(projectionMatrix) * normalMatrix * suave); vec2 d = n.xy / max(.001, length(n.xy)); p.xy += d * g * 2. / r * p.w; gl_Position = p; }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = linearToOutputTexel(vec4(c, 1.)); }' });
 // Normales compartidas entre caras, para que el contorno no se abra en las puntas.
 const lisa = g => { if (g.attributes.suave) return g; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`; for (let i = 0; i < p.count; i++) { const q = k(i), v = m.get(q) ?? m.set(q, V(0, 0, 0)).get(q); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); } const a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) m.get(k(i)).clone().normalize().toArray(a, i * 3); g.setAttribute('suave', new T.BufferAttribute(a, 3)); return g; };
@@ -46,6 +46,35 @@ export const bola = (r, a = 18, b = 13) => new T.SphereGeometry(r, a, b), torno 
 export const lamina = (P, e = 0.05, curva = true) => { const s = new T.Shape(); if (curva) { s.moveTo(...P[0]); s.splineThru(P.slice(1).map(p => new T.Vector2(...p))); } else P.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelThickness: e * 0.35, bevelSize: e * 0.35, bevelSegments: 1, curveSegments: 5 }); g.translate(0, 0, -e / 2); return g; };
 // Cuerno, tentáculo o cola: tubo que se afina.
 export const cuerno = (P, r0, r1, n = 12) => { const c = new T.CatmullRomCurve3(P.map(p => V(...p))), g = new T.TubeGeometry(c, n, 1, 8), p = g.attributes.position, q = V(0, 0, 0); for (let i = 0; i <= n; i++) { const o = c.getPointAt(i / n), r = r0 + (r1 - r0) * i / n; for (let j = 0; j <= 8; j++) { const k = i * 9 + j; q.fromBufferAttribute(p, k).sub(o).multiplyScalar(r).add(o); p.setXYZ(k, q.x, q.y, q.z); } } g.computeVertexNormals(); return g; };
+// Junta las piezas del mismo color que se mueven juntas en una sola malla, con una sola línea de tinta: se ve igual y el celular dibuja mucho menos.
+// Sin quietos, junta solo hermanas (cada grupo sigue moviéndose). Con quietos, aplana todo lo que cuelga de raiz: solo para lo que no se mueve.
+// El color de cada pieza pasa a sus vértices. El dibujo del animal sigue pintándose con las medidas de cada pieza (atributo lugar).
+const claveDe = (o, l) => { const m = o.material, d = m.userData.dib; return [m.side, m.transparent, m.opacity, m.customProgramCacheKey(), d.uT.value, ...(d.uT.value > 0.5 ? [d.uP.value.getHexString(), d.uE.value, d.uG.value, d.uA.value] : []), o.castShadow, o.receiveShadow, o.renderOrder, l].join('|'); };
+export function unir(raiz, { quietos = false, excluir = [] } = {}) {
+  raiz.updateMatrixWorld(true); const fuera = new Set(excluir), mats = {}, base = new T.Matrix4().copy(raiz.matrixWorld).invert(), grupos = new Map(), M = new T.Matrix4();
+  raiz.traverse(o => {
+    if (o === raiz || !o.isMesh || o.isInstancedMesh || !o.visible || fuera.has(o) || !o.material?.userData?.dib || o.material.map) return;
+    const l = o.children.length === 1 && o.children[0].material === linea; if (o.children.length && !l) return;
+    for (let p = o.parent; p !== raiz; p = p.parent) if (!p || fuera.has(p) || !p.visible) return;
+    const dest = quietos ? raiz : o.parent, k = claveDe(o, l); let g = grupos.get(dest); if (!g) grupos.set(dest, g = new Map()); let q = g.get(k); if (!q) g.set(k, q = []); q.push(o);
+  });
+  let antes = 0, despues = 0;
+  for (const [dest, g] of grupos) for (const lista of g.values()) {
+    if (lista.length < 2) continue; antes += lista.length; despues++;
+    const partes = lista.map(o => { const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; if (quietos) M.multiplyMatrices(base, o.matrixWorld); else { o.updateMatrix(); M.copy(o.matrix); } return [geo, M.clone(), o.geometry]; });
+    const n = partes.reduce((a, [geo]) => a + geo.attributes.position.count, 0), conS = partes.every(([geo]) => geo.attributes.suave), P = new Float32Array(n * 3), C = new Float32Array(n * 3), col = new T.Color(), N = new Float32Array(n * 3), L = new Float32Array(n * 3), S = conS ? new Float32Array(n * 3) : null, v = V(0, 0, 0), nm = new T.Matrix3(); let k = 0;
+    partes.forEach(([geo, A, orig], z) => {
+      nm.getNormalMatrix(A); col.copy(lista[z].material.color); const p = geo.attributes.position, q = geo.attributes.normal, s = geo.attributes.suave, da = A.determinant() < 0; // espejado: dar vuelta cada triángulo
+      for (let i = 0; i < p.count; i++, k++) { const j = da ? i - (i % 3) + [0, 2, 1][i % 3] : i; v.fromBufferAttribute(p, j); v.toArray(L, k * 3); col.toArray(C, k * 3); v.applyMatrix4(A).toArray(P, k * 3); v.fromBufferAttribute(q, j).applyMatrix3(nm).normalize().toArray(N, k * 3); if (S) v.fromBufferAttribute(s, j).applyMatrix3(nm).normalize().toArray(S, k * 3); }
+      if (geo !== orig) geo.dispose();
+    });
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 3)); geo.setAttribute('lugar', new T.BufferAttribute(L, 3)); geo.setAttribute('color', new T.BufferAttribute(C, 3)); if (S) geo.setAttribute('suave', new T.BufferAttribute(S, 3)); geo.computeBoundingSphere();
+    const o0 = lista[0], m0 = o0.material, d = m0.userData.dib, mat = mats[claveDe(o0, 0)] ??= pinta('#ffffff', { side: m0.side, transparent: m0.transparent, opacity: m0.opacity, vertexColors: true, fina: m0.customProgramCacheKey().startsWith('fina'), dib: d.uT.value > 0.5 ? { tipo: d.uT.value, color: d.uP.value.clone(), escala: d.uE.value, giro: d.uG.value, ancho: d.uA.value } : null }); mat.userData.unida = true; const m = new T.Mesh(geo, mat); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.renderOrder = o0.renderOrder;
+    if (o0.children.length) { const c = new T.Mesh(geo, linea); c.raycast = () => { }; m.add(c); }
+    for (const o of lista) { o.parent.remove(o); o.geometry.dispose(); } dest.add(m);
+  }
+  return [antes, despues];
+}
 export const BANDO = [{ a: '#e8361f', b: '#ff8a3c', o: '#8f1524' }, { a: '#1f5fd6', b: '#38c1d9', o: '#17307f' }];
 const HUESO = '#fff0cf', ORO = '#ffc02e', FIERRO = '#dfe9f2', NEGRO = '#2b1a45';
 // Lo animal lleva el aspecto propio (web/aspecto.js): an() con su dibujo, al() del color liso. Lo del bando (C) queda en la ropa y el equipo.
@@ -124,6 +153,7 @@ export class Bestia {
     const venda = (p, r, y) => { const m = pieza(new T.CylinderGeometry(r, r, 0.15, 9), pinta('#c4123c'), 0, y, 0); m.visible = false; p.add(m); return m; }; this.marcas = { pierna: venda(this.pD, 0.19, -0.2), brazo: venda(this.hD, 0.15, -0.22), torso: pieza(bola(0.15, 9, 7), pinta('#c4123c'), 0.2, 0.22, 0.2, 0, 0, 0, [1, 1, 0.45]), cabeza: pieza(bola(0.12, 8, 6), pinta('#c4123c'), 0.18, 0.28, 0.12) }; t.add(this.marcas.torso); cab.add(this.marcas.cabeza);
     this.brillo = new T.Mesh(new T.OctahedronGeometry(0.17, 0), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false })); this.brillo.position.z = this.asta ? 1.7 : e === 'toro' ? 1.65 : 0.95; this.brillo.visible = false; this.mD.add(this.brillo);
     this.j = {}; this.paso = i * 2; this.ang = i ? -PI / 2 : PI / 2; this.giro = 0; this.sacude = 0; this.sec = [0, 0]; this.raiz.position.set(g.x, 0, g.y); this.raiz.scale.setScalar({ tatu: 1.1, toro: 1.22, halcon: 1.02, avispa: 1 }[e] ?? 1.08); if (['halcon', 'avispa'].includes(e)) { t.scale.set(0.9, 1, 0.9); c.scale.x = 0.92; }; this.cadera.position.y = 0.94;
+    unir(this.raiz, { excluir: Object.values(this.marcas) });
   }
   // Pose buscada según lo que está haciendo. Devuelve ángulos y a qué velocidad llegar.
   pose(g, t, fin) {
@@ -188,7 +218,7 @@ export class Bestia {
     this.escudo.position.set(j.ex, j.ey, j.ez); this.escudo.rotation.y = j.er; this.atrapa.visible = g.est === 'enredado'; if (this.redMano) this.redMano.visible = g.red < 6;
   }
   // Camuflaje: queda casi transparente y sin tinta. Furia: se pone al rojo.
-  tinge(k, si) { this.cuerpo.traverse(o => { const m = o.material; if (!m) return; if (k === 'oculto') { if (m === linea) o.visible = !si; else if (m.isMeshLambertMaterial) { m.transparent = si; m.opacity = si ? 0.3 : 1; m.needsUpdate = true; } } else if (m.isMeshLambertMaterial) { m.userData.c ??= m.color.clone(); m.color.copy(m.userData.c); const P = m.userData.dib?.uP; if (P) { m.userData.p ??= P.value.clone(); P.value.copy(m.userData.p); if (si) P.value.lerp(ROJO, 0.55); } if (si) m.color.lerp(ROJO, 0.55); } }); }
+  tinge(k, si) { this.cuerpo.traverse(o => { const m = o.material; if (!m) return; if (k === 'oculto') { if (m === linea) o.visible = !si; else if (m.isMeshLambertMaterial) { m.transparent = si; m.opacity = si ? 0.3 : 1; m.needsUpdate = true; } } else if (m.userData.dib) m.userData.dib.uR.value = si ? 0.55 : 0; else if (m.isMeshLambertMaterial) { m.userData.c ??= m.color.clone(); m.color.copy(m.userData.c); const P = m.userData.dib?.uP; if (P) { m.userData.p ??= P.value.clone(); P.value.copy(m.userData.p); if (si) P.value.lerp(ROJO, 0.55); } if (si) m.color.lerp(ROJO, 0.55); } }); }
   dosManos() { // la izquierda va a buscar la empuñadura
     const p = V(0, 0, -0.26); this.raiz.updateMatrixWorld(true); this.mD.localToWorld(p); this.torso.worldToLocal(p).sub(this.hI.position); const a = 0.32, b = 0.38, d0 = p.length(); if (d0 > 1.02) return; const d = Math.min(a + b - 0.01, Math.max(0.15, d0)), q = -(PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))))); this.cI.rotation.x = q; this.hI.quaternion.setFromUnitVectors(V(0, -a - b * Math.cos(q), -b * Math.sin(q)).normalize(), p.normalize());
   }

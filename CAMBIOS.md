@@ -10,7 +10,6 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- Rendimiento en celular y pulido visual (rama `claude/visual-rendimiento`): unir piezas para dibujar menos, nitidez y sombras en pantallas chicas, medidor `?medir`. Toca `web/bestias.js`, `web/coliseo.js` y `web/retrato.js`. No cambia cómo se ve ni `comun/`.
 
 ## Decidido
 
@@ -40,6 +39,15 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Pelea más liviana en celular
+- **Por qué:** la investigación de Gemini (Doc "Pipeline 3D IA para Gladiadores") pone el techo en 100 a 150 dibujos por cuadro para un celular de gama media. Medido con el navegador de verdad: una pelea de dos pedía unos 300 y la de cuatro, 517.
+- **`unir()` en `web/bestias.js`:** junta las piezas hermanas en una sola malla con una sola línea de tinta, sin importar el color (pasa a los vértices). En la arena aplana todo lo que no se mueve (no toca la tribuna ni los gallardetes). Ahora: unos 135 de dos y 223 de cuatro. Comparado píxel a píxel contra la versión anterior en cinco cruces, el domingo de cuatro, furia y camuflado: igual.
+- **El dibujo del animal** se sigue pintando con las medidas de cada pieza (atributo `lugar`). **La furia** pasa a un uniforme (`uR`) en vez de cambiar el color del material, porque las piezas juntas comparten material.
+- **Pantallas chicas o táctiles:** nitidez tope 1,5 (antes 2) y sombra de 1024 (antes 2048).
+- **Medidor:** `?medir` muestra cuadros por segundo, dibujos y triángulos arriba a la izquierda. Queda prendido en ese navegador hasta `?medir=no`.
+- **Para seguir bajando:** cada bestia todavía son unas 45 mallas porque cada articulación se mueve aparte. Bajar más pide esqueleto (una malla por bestia), y es otro trabajo.
+- No toca `comun/` ni las reglas.
 
 ### Domingo a la tarde: los cuatro a la vez. VERSION 12
 - Pedido: el domingo a las 19, en el Coliseo, los dos gladiadores de cada ludus pelean juntos en la arena. **Cómo funciona** (`comun/cuatro.js`): arrancan dos duelos, cada uno en su mitad de la arena (lugares 0 contra 1 y 2 contra 3; 0 y 2 son del primer ludus). El que gana el suyo camina hasta la espalda del que quedó solo en el otro duelo y le pega cada tanto: dos contra uno. Si cada duelo lo gana un ludus distinto, los dos que quedan en pie se cruzan en el medio con las heridas y el aire que traen. Toda la pelea dura como mucho 100 segundos.
