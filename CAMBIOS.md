@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Experiencia de juego y minijuegos de entrenamiento:** toca `servidor/`, `comun/entreno.js` (nuevo) y `web/`.
+Nada por ahora.
 
 ## Decidido
 
@@ -29,13 +29,27 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
 - Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
 
+- Todo el juego entra en una pantalla, sin deslizar. En la pelea, los botones van sobre la arena, en las esquinas.
+
 ## Por decidir
 
 - Hora de las peleas: hoy 21:00 de Buenos Aires.
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
+- Qué ideas de [docs/investigacion-juegos.md](docs/investigacion-juegos.md) se hacen primero.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Todo en una pantalla y minijuegos de entrenamiento
+- **Nada se desliza.** La pelea ocupa toda la pantalla y los controles van en las esquinas. En el resto, lo que no entra se reparte en páginas: `paginar` (`web/hojas.js`) sobre cualquier caja con clase `pag`. Un título con `data-junto` no queda solo al final de una página.
+- **Cinco pestañas:** Pelea, Entrenar, Ludus (obras, puerta, entrenadores, cuentas), Liga (tabla, fechas, Coliseo) y Bestias. El primer día no se muestra Ludus.
+- **Minijuegos** (`comun/entreno.js` las reglas, `web/entreno.js` el dibujo): partir el poste, sandías, sostener la roca y seguir el tambor. Uno por gladiador y por día. Suman hasta 30% a ese entrenamiento durante tres noches, y se ponen más difíciles con el nivel. No jugar no resta nada.
+- El navegador manda los toques y **el servidor pone la nota**. Un modo más tranquilo llega a 70, para quien no puede tocar rápido.
+- **Ritmo:** suave, normal o fuerte. Fuerte rinde una vez y media, cansa y, con menos de 60 de energía, puede lastimar un día. Los ludus de la computadora entrenan normal.
+- **Sin gladiadores sanos en ninguno de los dos ludus**, la pelea no se hace: `ganador` queda en `NULL` y no cuenta en la tabla.
+- El laboratorio también es a pantalla completa, con un panel para armar la pelea.
+- También: archivo para el calendario ("Recordármelo"), archivos comprimidos y con caché, y las habilidades de los ludus de la computadora.
+- El motor no cambió: sigue VERSION 10. La base agrega sola las columnas nuevas.
 
 ### Pelea de práctica, final propio y qué pasó anoche. VERSION 10
 - **Práctica** (`#practica/ID`): tu gladiador contra uno parejo, con la táctica elegida. El servidor arma las dos fichas (`practica`) y la pelea corre en el navegador. No da premio, heridas ni maestría, y no guarda nada.

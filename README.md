@@ -46,6 +46,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 |---|---|
 | `comun/clases.js` | Clases, golpes, habilidades, tácticas. Solo números y textos |
 | `comun/combate.js` | Reglas de la pelea. Corre en el servidor, en el laboratorio y en las repeticiones |
+| `comun/entreno.js` | Minijuegos de entrenamiento: qué toca hoy y qué nota lleva |
 | `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
@@ -54,6 +55,8 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |
+| `web/entreno.js` | Dibujo y toques de los minijuegos |
+| `web/hojas.js` | Reparte en páginas lo que no entra en la pantalla |
 | `web/bestia-*.webp` | Retratos de cada bestia, en rojo y en azul. Se regeneran con `herramientas/figuras.cjs` si cambian los modelos |
 
 Para compartir una pelea: `/pelea/ID`, sirve antes, durante y después, sin cuenta. El servidor tiene que estar publicado para que otros lo abran.
@@ -75,6 +78,7 @@ El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los nivele
 - **Un elemento para siempre.** Se elige al registrarse. Se empieza con dos novatos; la tercera cama se construye.
 - **Novatos.** Con maestría 1 atacan y se cubren, con 2 desvían, con 3 esquivan y con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
 - **Stats del 1 al 10.** Cada nivel cuesta un 70% más que el anterior. Se guardan en puntos; ver `nivelDe` y `puntosDe`.
+- **Entrenar.** Cada noche se practica una stat, con ritmo suave, normal o fuerte. El fuerte rinde más, cansa y puede lastimar. Un minijuego por día suma hasta 30% durante tres noches.
 - **Habilidades.** Con maestría 4, 5, 7 y 9 se elige una de dos. Piden stats y suben de rango solas. Cambiar una cuesta plata y días.
 - **Obras.** Un espacio de entrenamiento por stat, más Puerta de reclutas, arena propia, taller, enfermería y casa de entrenadores.
 - **Voluntarios.** Cada lunes llega una tanda a la puerta de cada ludus. Los entrenadores sí son de un mercado compartido.

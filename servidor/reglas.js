@@ -9,7 +9,9 @@ export const REGLAS = {
   evento: { gana: [300, 4], pierde: [150, 1] },      // peleas en la arena propia; el dueño cobra además la taquilla
   // Un espacio por stat. Mientras dura la obra se entrena al nivel anterior.
   espacios: { puntos: [6, 7.5, 9, 10.5, 12], costo: [0, 600, 1500, 3500, 8000], dias: [0, 1, 2, 3, 5] },
-  entrenar: { ayuda: 0.3, cansa: 8 },                // ayuda: lo que suma cada nivel del entrenador
+  // ayuda: lo que suma cada nivel del entrenador. juego: lo que suma, como mucho, el minijuego, y cuántas noches dura.
+  // ritmos: cuánto rinde, cuánto cansa y si puede lastimar. Fuerte y con menos energía que seguro, el riesgo sube 1% por punto.
+  entrenar: { ayuda: 0.3, juego: 0.3, noches: 3, seguro: 60, ritmos: { suave: { nombre: 'Suave', x: 0.7, cansa: 0 }, normal: { nombre: 'Normal', x: 1, cansa: 8 }, fuerte: { nombre: 'Fuerte', x: 1.5, cansa: 26, lastima: true } } },
   // La maestría se gana sobre todo peleando, y más donde se arriesga la vida. rival: lo que aprende del animal de enfrente.
   oficio: { liga: { gana: 16, pierde: 11 }, evento: { gana: 12, pierde: 9 }, coliseo: { gana: 36, pierde: 24 }, rival: 0.4 }, noche: 12, descanso: 28, energiaPelea: 30,
   mercado: { entrenadores: 4 },
@@ -80,17 +82,24 @@ export function aprenderPeleando(g, tipo, gana, claseRival) {
 }
 
 // Un día de entrenamiento sobre un gladiador (lo modifica). entrenadores: [{ area, nivel }]. espacios: { fuerza: 1, ... }, el nivel que anda hoy.
-export function entrenarUnDia(g, entrenadores, sano, espacios, estudia = false) {
-  if (sano && (estudia || entrenable(g.entrena) && g.entrena !== 'descanso')) {
-    const [area, c] = g.entrena.split(':'), E = REGLAS.entrenar;
-    if (!estudia) { // si está aprendiendo otra habilidad, ese día no le suma a nada más
-      const ayuda = entrenadores.filter(e => e.area === area).reduce((n, e) => Math.max(n, e.nivel), 0);
-      const suma = REGLAS.espacios.puntos[espacios[area] - 1] * (1 + ayuda * E.ayuda) * (g.energia < 20 ? 0.3 : 1), o = c && c !== g.clase ? g.maestrias : g, k = o === g ? area : c;
+// Lo que va a sumar esta noche. marca: la nota del minijuego, si es de lo que está entrenando y no venció.
+export const marcaDe = (g, f) => g.marca && g.marca_hasta >= f && g.marca_area === g.entrena.split(':')[0] ? g.marca : 0;
+export const riesgoDe = g => REGLAS.entrenar.ritmos.fuerte.lastima ? lim((REGLAS.entrenar.seguro - g.energia) / 100, 0, 0.5) : 0;
+export function rinde(g, entrenadores, espacios, f) {
+  const [area] = g.entrena.split(':'), E = REGLAS.entrenar, ayuda = entrenadores.filter(e => e.area === area).reduce((n, e) => Math.max(n, e.nivel), 0);
+  return REGLAS.espacios.puntos[espacios[area] - 1] * (1 + ayuda * E.ayuda) * (1 + E.juego * marcaDe(g, f) / 100) * (E.ritmos[g.ritmo] ?? E.ritmos.normal).x * (g.energia < 20 ? 0.3 : 1);
+}
+// Devuelve true si se lastimó: esa noche no suma nada. dado: de 0 a 1.
+export function entrenarUnDia(g, entrenadores, sano, espacios, estudia = false, f = '', dado = 1) {
+  let mal = false; if (sano && (estudia || entrenable(g.entrena) && g.entrena !== 'descanso')) {
+    const [area, c] = g.entrena.split(':'), E = REGLAS.entrenar, R = E.ritmos[g.ritmo] ?? E.ritmos.normal; mal = !estudia && !!R.lastima && dado < riesgoDe(g);
+    if (!estudia && !mal) { // si está aprendiendo otra habilidad, ese día no le suma a nada más
+      const suma = rinde(g, entrenadores, espacios, f), o = c && c !== g.clase ? g.maestrias : g, k = o === g ? area : c;
       o[k] = Math.min(TOPE, (o[k] ?? 0) + suma);
     }
-    g.energia -= E.cansa;
+    g.energia -= (estudia ? E.ritmos.normal : R).cansa;
   } else g.energia += REGLAS.descanso;
-  g.energia = lim(g.energia + REGLAS.noche, 0, 100); g.moral += (50 - g.moral) * 0.15;
+  g.energia = lim(g.energia + REGLAS.noche, 0, 100); g.moral += (50 - g.moral) * 0.15; return mal;
 }
 export const puedeGraduarse = g => CLASES[g.clase].novato && nivelDe(g.maestria) >= GRADUA;
 // Lo que entra al motor de combate. fecha: mientras aprende otra habilidad, ese nivel no cuenta.

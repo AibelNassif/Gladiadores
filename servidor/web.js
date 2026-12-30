@@ -1,8 +1,9 @@
 // HTTP: archivos, sesión y API. Sin dependencias.
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
+import { gzip, gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { AMBIENTES } from '../comun/clases.js';
 import { ErrorJuego } from './juego.js';
@@ -30,7 +31,18 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
   const quien = req => { const t = leer(req, 'sesion'); return t ? juego.uno('SELECT ludus_id FROM sesiones WHERE token = ? AND vence > ?', sha(t), Date.now())?.ludus_id : undefined; };
   const galleta = (res, t, edad) => res.setHeader('set-cookie', poner('sesion', t, edad));
   const abrir = (res, id) => { const t = randomBytes(32).toString('base64url'); juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); galleta(res, t, DIAS * 86400); };
-  const json = (res, o, c = 200) => { res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+  const comprime = res => /\bgzip\b/.test(res.req.headers['accept-encoding'] ?? '');
+  const json = (res, o, c = 200) => { const t = JSON.stringify(o), z = t.length > 2000 && comprime(res); res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(z && { 'content-encoding': 'gzip' }) }); res.end(z ? gzipSync(t) : t); };
+  // Archivos: comprimidos una sola vez, y si el navegador ya tiene esa versión no se mandan de nuevo.
+  const listos = new Map();
+  async function archivo(req, res, f) {
+    const s = await stat(RAIZ + f).catch(() => { throw mal('No existe.', 404); }), ext = f.split('.').pop(), foto = ['webp', 'jpg'].includes(ext), marca = `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"`;
+    const h = { 'content-type': TIPOS[ext] + (foto ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || foto ? 'max-age=86400' : 'no-cache', etag: marca, vary: 'accept-encoding' };
+    if (req.headers['if-none-match'] === marca) { res.writeHead(304, h); return res.end(); }
+    if (foto || !comprime(res)) { const d = await readFile(RAIZ + f); res.writeHead(200, h); return res.end(d); }
+    if (listos.get(f)?.marca !== marca) listos.set(f, { marca, d: await promisify(gzip)(await readFile(RAIZ + f)) });
+    res.writeHead(200, { ...h, 'content-encoding': 'gzip' }); res.end(listos.get(f).d);
+  }
 
   function datosLudus(nombre, elemento) {
     const nom = typeof nombre === 'string' ? nombre.trim() : ''; if (!/^[\p{L}\p{N} '.-]{3,24}$/u.test(nom)) throw mal('El nombre lleva de 3 a 24 letras o números.');
@@ -74,7 +86,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       if (m?.[1] === 'pelea') return json(res, juego.peleaPublica(id));
       if (m?.[1] === 'repeticion') return json(res, juego.repeticion(id, quien(req)));
       if (m) {
-        if (!juego.vivas.has(id)) throw mal('Esa pelea no está en vivo.', 404); if (juego.lleno(id)) throw mal('La tribuna está llena.', 503);
+        if (!juego.vivas.has(id)) throw mal('Esa pelea no está en vivo.', 404); if (juego.lleno(id, quien(req))) throw mal('La tribuna está llena.', 503);
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); return juego.mirar(id, res, quien(req));
       }
     }
@@ -89,6 +101,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       const t = leer(req, 'sesion'), v = Date.now() + DIAS * 864e5; if (juego.hacer('UPDATE sesiones SET vence = ? WHERE token = ? AND vence < ?', v, sha(t), v - 864e5).changes) galleta(res, t, DIAS * 86400);
       return json(res, juego.estado(yo));
     }
+    const rt = /^reto\/(\d{1,12})(\/tranquilo)?$/.exec(ruta); if (rt) return json(res, juego.pedirReto(yo, +rt[1], !!rt[2]));
     const pr = /^practica\/(\d{1,12})$/.exec(ruta); if (pr) return json(res, juego.practica(yo, +pr[1]));
     throw mal('No existe.', 404);
   }
@@ -109,7 +122,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       if (google && req.method === 'GET' && /^\/entrar\/google(\/vuelta)?$/.test(ruta)) return await conGoogle(req, res, ruta.endsWith('vuelta'));
       const pelea = /^\/pelea\/(\d{1,12})$/.exec(ruta); if (pelea) return await paginaPelea(req, res, +pelea[1]);
       const f = ruta === '/' ? 'web/index.html' : ruta === '/laboratorio' ? 'web/laboratorio.html' : ruta === '/three.js' ? 'node_modules/three/build/three.min.js' : /^\/(web|comun)\/[\w-]+\.(js|css|html|webp|jpg)$/.test(ruta) ? ruta.slice(1) : null; if (!f) throw mal('No existe.', 404);
-      const d = await readFile(RAIZ + f).catch(() => { throw mal('No existe.', 404); }); const ext = f.split('.').pop(); res.writeHead(200, { 'content-type': TIPOS[ext] + (['webp', 'jpg'].includes(ext) ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || ['webp', 'jpg'].includes(ext) ? 'max-age=86400' : 'no-cache' }); res.end(d);
+      return await archivo(req, res, f);
     } catch (e) { if (!(e instanceof ErrorJuego)) console.error(e); if (res.headersSent) return res.end(); json(res, { error: e instanceof ErrorJuego ? e.message : 'Algo falló en el servidor.' }, e.codigo ?? (e instanceof ErrorJuego ? 400 : 500)); }
   });
 }

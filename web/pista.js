@@ -57,7 +57,7 @@ function ubicar() {
   if (!de) return; if (!de.isConnected || !de.getClientRects().length) return cerrar();
   const r = de.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return cerrar(); const w = caja.offsetWidth, h = caja.offsetHeight, W = document.documentElement.clientWidth, H = innerHeight, lim = (v, a, b) => Math.max(a, Math.min(b, v)); let x, y;
   if (!largo && r.right + 10 + w <= W - 8) { x = r.right + 10; y = r.top; } else if (!largo && r.left - 10 - w >= 8) { x = r.left - 10 - w; y = r.top; }
-  else if (de.dataset.movil) { x = r.left + r.width / 2 - w / 2; y = de.closest('.pista').getBoundingClientRect().bottom - 6; } // en celular va debajo de la arena, para no tapar la pelea
+  else if (de.dataset.movil) { x = r.left + r.width / 2 - w / 2; y = document.querySelector('.marcador').getBoundingClientRect().bottom + 8; } // en celular va arriba, para no tapar la pelea
   else { x = r.left + r.width / 2 - w / 2; y = r.top - h - 12; if (y < 8) y = r.bottom + 12; }
   caja.style.transform = `translate(${Math.round(lim(x, 8, W - w - 8))}px,${Math.round(lim(y, 8, H - h - 8))}px)`; requestAnimationFrame(ubicar);
 }

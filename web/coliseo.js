@@ -46,7 +46,7 @@ export class Coliseo {
   }
   larga(k, x, y, z, n, f, sube = 1, tam = 1) { for (let i = 0; i < n; i++) { const L = this[k], p = L[this.ix[k]++ % L.length]; p.visible = true; p.position.set(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3); p.v.set((Math.random() - 0.5) * f, (0.3 + Math.random()) * f * 0.5 * sube, (Math.random() - 0.5) * f); p.vida = p.tot = 0.35 + Math.random() * 0.4; p.tam = tam * (0.5 + Math.random()); p.rotation.set(Math.random() * 6, Math.random() * 6, 0); } }
   estalla(x, y, z, tam, c = '#ffc02e') { const g = this.golpes[this.gi++ % 5]; g.visible = true; g.position.set(x, y, z); g.k = 0; g.tam = tam; g.c.material.color.set(c); g.giro = Math.random() * 6; }
-  preparar(s) { this.rastrillar(); for (const g of this.g) this.e.remove(g.raiz); for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, i)); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); }
+  preparar(s) { this.rastrillar(); for (const g of this.g) { this.e.remove(g.raiz); g.raiz.traverse(x => x.geometry?.dispose()); } for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, i)); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); }
   eventos(s, ev) {
     for (const q of ev) {
       const a = s.g[q.de], b = s.g[1 - q.de]; if (!a) continue; const dx = b.x - a.x, dz = b.y - a.y, l = Math.sqrt(dx * dx + dz * dz) || 1, mx = a.x + dx * 0.62, mz = a.y + dz * 0.62;
@@ -83,10 +83,12 @@ export class Coliseo {
     this.camara(s, dt);
   }
   aparte(g, r) { let x = g.x - r.x, z = g.y - r.y; const l = Math.sqrt(x * x + z * z) || 1; if (Math.abs(x) < 0.5) x = g.x > 0 ? -1 : 1; return [Math.sign(x) * Math.max(0, 2.3 - Math.abs(g.x - r.x)), Math.max(0, 0.5 - (g.y - r.y)) * 0.5 / Math.max(1, l * 0.5)]; } // el que gana se corre y saluda
+  margen = [0, 0, 0]; // px tapados arriba, abajo y a la derecha
   camara(s, dt) {
     const W = this.cv.clientWidth, H = this.cv.clientHeight; if (W !== this.W || H !== this.H) { this.W = W; this.H = H; this.r.setSize(W, H, false); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); const q = this.r.getPixelRatio(); res.value.set(W * q, H * q); grosor.value = Math.max(1.4, H / 330) * q; }
-    const [a, b] = this.g.map(g => g.raiz.position), as = W / H, dx = Math.abs(a.x - b.x), dz = Math.abs(a.z - b.z), t = this.t; this.tension = !s.fin && (s.vel < 1 || s.g.some(g => ['abierto', 'enredado', 'caido'].includes(g.est)));
-    const obj = Math.max(this.tension ? 11 : 14.5, ((dx + 3.2) / as / 0.573), (dz * 0.72 + 4.2) / 0.573) + (s.fin ? -1.5 : 0), v = this.calmo ? 8 : this.tension ? 4 : 2; this.dist = suave(this.dist, Math.min(as < 1.2 ? 27 : 18, obj), v, dt);
+    const [arr, aba, der] = this.margen, k = Math.max(0.35, (H - arr - aba) / H), as = Math.max(0.4, (W - der) / H); this.corre = suave(this.corre ?? (aba - arr) / 2, (aba - arr) / 2, 4, dt); this.lado = suave(this.lado ?? 0, der / 2, 4, dt); this.cam.setViewOffset(W, H, this.lado, this.corre, W, H);
+    const [a, b] = this.g.map(g => g.raiz.position), dx = Math.abs(a.x - b.x), dz = Math.abs(a.z - b.z), t = this.t; this.tension = !s.fin && (s.vel < 1 || s.g.some(g => ['abierto', 'enredado', 'caido'].includes(g.est)));
+    const obj = Math.max(this.tension ? 11 : 14.5, ((dx + 3.2) / as / 0.573), (dz * 0.72 + 4.2) / 0.573 / k) + (s.fin ? -1.5 : 0), v = this.calmo ? 8 : this.tension ? 4 : 2; this.dist = suave(this.dist, Math.min(as < 1.2 ? 27 : 20, obj), v, dt);
     this.foco.set(suave(this.foco.x, (a.x + b.x) * 0.42, 3, dt), suave(this.foco.y, 0.9, 3, dt), suave(this.foco.z, (a.z + b.z) * 0.36 - 0.9, 3, dt)); this.golpeCam = Math.max(0, this.golpeCam - dt * 5); const te = this.calmo ? 0 : this.golpeCam * 0.07, d = this.dist * 0.7071; // 45 grados justos
     this.cam.position.set(this.foco.x + Math.sin(t * 70) * te, this.foco.y + d + Math.cos(t * 83) * te, this.foco.z + d); this.cam.lookAt(this.foco); this.r.render(this.e, this.cam);
   }
