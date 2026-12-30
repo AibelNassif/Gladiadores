@@ -7,10 +7,11 @@
 // desgasta la guardia. Lastima el golpe que entra cuando el rival quedó VENDIDO (guardia rota, parry
 // perfecto, finta comida, red, derribo, golpe al aire). Cada uno aguanta distinto (clase y resistencia) y cada
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
-import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
+import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe, especieDe } from './clases.js';
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
+import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 12; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 13; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -26,6 +27,8 @@ export const CONFIG = {
   presupuestoPublico: 7, // tope por bando, no por persona
   ayuda: { llega: 4.5, cada: [5, 7], ve: 0.6, guardia: 0.4, devuelve: 0.6 }, // cuatro.js: cuánto tarda en meterse, cada cuánto pega, qué tan seguido lo ven venir, cuánta guardia saca si lo ven y cuántas veces el que está solo le contesta
   cuatroMax: 100, // segundos de la pelea de cuatro, final incluida
+  jefe: { cada: [4, 6], gira: 0.5, devuelve: 0.4 }, // jefe.js: cada cuánto pega el que ayuda, chance de que el jefe se dé vuelta si lo lastima, y de que le conteste si lo ve
+  jefeMax: 110, // segundos de la pelea contra un jefe: si sigue en pie, gana él
   acciones: { // espera: segundos por bando
     alentar:  { nombre: 'Alentar', d: 'Le sube la moral', costo: 1, espera: 5, moral: 5 },
     consejo:  { nombre: 'Gritar consejo', d: 'Lee mejor 5 segundos', costo: 2, espera: 12, dura: 5, leer: 0.05 },
@@ -38,7 +41,7 @@ export const CONFIG = {
   // Si te ve una vez, amarilla. Si te ve otra, te saca del estadio (eso lo lleva el servidor, que sabe quién la hizo).
   jueces: {
     caracol: { nombre: 'El Caracol', d: 'Se da vuelta despacio: tarda 2 segundos, y se lo ve venir', giro: 2, mira: [4, 8], espalda: [3, 5], pelea: ['liga', 'evento'] },
-    lechuza: { nombre: 'La Lechuza', d: 'Gira la cabeza en medio segundo: hay que estar muy atento', giro: 0.5, mira: [3, 7], espalda: [1.5, 3], pelea: ['coliseo'] },
+    lechuza: { nombre: 'La Lechuza', d: 'Gira la cabeza en medio segundo: hay que estar muy atento', giro: 0.5, mira: [3, 7], espalda: [1.5, 3], pelea: ['coliseo', 'jefe'] },
   },
 };
 export const juezDe = id => Object.hasOwn(CONFIG.jueces, id ?? '') ? CONFIG.jueces[id] : null;
@@ -55,24 +58,26 @@ function azar(s) { // mulberry32: el estado vive en la pelea
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-// g: { nombre, clase, tactica, fuerza, agilidad, resistencia, maestria, n?, elige?, maestrias?, moral?, energia? }
+// g: { nombre, clase, especie?, tactica, fuerza, agilidad, resistencia, maestria, n?, elige?, maestrias?, dominio?, todas?, moral?, energia? }
+// clase: el arma (golpes, defensa, habilidades). especie: el cuerpo (velocidad, aguante, elemento); sin ella, la de su clase.
 // Las stats van de 15 a 90. n: las mismas del 1 al 10. elige: qué habilidad tomó en cada nivel (ver habilidadesDe).
 // maestria: en su clase. maestrias[clase del rival]: cuánto conoce lo que tiene enfrente.
 const tacticaDe = g => Object.hasOwn(TACTICAS, g.tactica ?? '') ? g.tactica : 'frente';
 function preparar(g, i, r) {
-  const c = CLASES[g.clase], golpes = { ...c.golpes }, mod = { ...c.mod }, habs = habilidadesDe(g), n = nivelesDe(g), novato = !!c.novato;
+  const c = CLASES[g.clase], e = ESPECIES[especieDe(g)], golpes = { ...c.golpes }, mod = { ...e.mod }, habs = habilidadesDe(g), n = nivelesDe(g), novato = !!c.novato;
+  for (const k in c.mod) mod[k] = (mod[k] ?? 0) + c.mod[k];
   for (const h of habs) {
     if (h.golpe) golpes[h.id] = { ...h.golpe, activa: true };
     for (const k in h.mod) mod[k] = (mod[k] ?? 0) + h.mod[k];
   }
   // arrastra (opcional): heridas y puntos que trae de un duelo anterior, en la final de los duelos.
   return {
-    nombre: g.nombre, clase: g.clase, tactica: tacticaDe(g), ventaja: ventajaDe(tacticaDe(g), tacticaDe(r), r.clase, g.clase, n.maestria), conoce: novato ? 0 : g.clase === r.clase || CLASES[r.clase].novato ? g.maestria : g.maestrias?.[r.clase] ?? 0,
+    nombre: g.nombre, clase: g.clase, especie: especieDe(g), vel: e.vel, usos: {}, tactica: tacticaDe(g), ventaja: ventajaDe(tacticaDe(g), tacticaDe(r), r.clase, g.clase, n.maestria, especieDe(g), especieDe(r)), conoce: novato ? 0 : g.clase === r.clase || CLASES[r.clase].novato ? g.maestria : g.maestrias?.[r.clase] ?? 0,
     fuerza: g.fuerza, agilidad: g.agilidad, resistencia: g.resistencia, maestria: g.maestria,
     golpes, mod, habilidades: habs.map(h => h.id), activas: Object.fromEntries(habs.filter(h => h.activa).map(h => [h.id, { ...h.activa, fuerza: h.fuerza }])), contraId: habs.find(h => h.activa?.tipo === 'contra')?.id, lista: {},
     sinParry: novato && n.maestria < APRENDE.parry, sinDash: novato && n.maestria < APRENDE.esquive, // lo que un novato todavía no aprendió
     muralla: 0, furia: 0, oculto: 0, clavado: 0, rapido: 0, apura: 0, filosa: false, pasos: 0, quedan: 0, entran: 0, encadena: false, // ver HACE
-    n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
+    n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 + (h.dominio ?? 0) * 0.03 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
     manual: false, pide: null, ventana: 0, justo: 0, moral: g.moral ?? 50,
     postura: 100, aire: g.energia ?? 100, tope: 100, heridas: [...(g.arrastra?.heridas ?? [])], puntos: Math.min(g.arrastra?.puntos ?? 0, aguanteDe(g) - 1), aguante: aguanteDe(g), estilo: estiloDe(g), leido: false, impulso: 0, paso: 0, aMano: false, armadura: mod.armadura ?? 0,
     x: i ? 5 : -5, y: 0, vx: 0, vy: 0, fx: i ? -1 : 1, fy: 0,
@@ -85,7 +90,7 @@ function preparar(g, i, r) {
 
 // juez: una clave de CONFIG.jueces, o nada (sin juez nadie ve las trampas: práctica y pruebas).
 export function crearCombate(a, b, semilla, juez = null) {
-  if (Array.isArray(a)) return crearCuatro(a, b, semilla, juez); // a y b: los dos de cada ludus
+  if (Array.isArray(a)) return Array.isArray(b) ? crearCuatro(a, b, semilla, juez) : crearJefe(a, b, semilla, juez); // a y b: los dos de cada ludus, o los dos de un ludus y un jefe
   const s = { semilla: semilla | 0, juez: juezDe(juez) ? juez : null, ojo: null, tick: 0, t: 0, real: 0, lento: 0, g: [preparar(a, 0, b), preparar(b, 1, a)],
     fase: 'estudio', faseT: 2, cruce: null, proy: [], nProy: 0, historia: [], fin: null, ev: [] };
   if (s.juez) { const t = entre(s, CONFIG.jueces[s.juez].mira); s.ojo = { est: 'mira', t, dura: t }; }
@@ -107,7 +112,7 @@ export const velocidad = s => s.lento > 0 ? 0.35 : 1;
 
 // bando: 0 o 1, el gladiador al que apoya quien hace la acción.
 export function accionPublico(s, bando, tipo) {
-  if (s.modo) return publicoCuatro(s, bando, tipo);
+  if (s.modo) return s.modo === 'jefe' ? publicoJefe(s, bando, tipo) : publicoCuatro(s, bando, tipo);
   const c = Object.hasOwn(CONFIG.acciones, tipo) ? CONFIG.acciones[tipo] : null, g = s.g[bando], r = s.g[1 - bando];
   if (!c || !g || s.fin) return { ok: false, motivo: 'fin' };
   if (g.publico < c.costo) return { ok: false, motivo: 'sin-influencia' };
@@ -123,7 +128,7 @@ export function accionPublico(s, bando, tipo) {
 
 // Lo que hace el dueño del gladiador: tomar el mando o usar una habilidad. Con manual en false decide el gladiador.
 export function accionJugador(s, bando, { tipo, hab, valor }) {
-  if (s.modo) return { ok: false, motivo: 'cuatro' }; // con cuatro en la arena pelean solos
+  if (s.modo) return { ok: false, motivo: s.modo }; // con cuatro en la arena, o contra un jefe, pelean solos
   const g = s.g[bando]; if (!g || s.fin) return { ok: false, motivo: 'fin' };
   if (tipo === 'manual') { g.manual = !!valor; g.pide = null; return { ok: true }; }
   if (tipo === 'esquivar') { // lado 1 o -1: hacia cuál costado
@@ -147,7 +152,7 @@ function usar(s, g, id, aMano = false) {
   if (h.tipo !== 'contra') { g.pide = { id, t: 2 }; if (g.est === 'libre') g.piensa = 0; return { ok: true }; } // sale apenas pueda
   if (g.est === 'dash' || g.expuesto > 0) return { ok: false, motivo: 'vendido' };
   g.lista[id] = s.t + h.espera; g.aire -= COSTO.contra; g.est = 'parry'; g.te = g.ventana = h.ventana; g.golpe = null; g.finta = false; g.defiende = null; g.pide = null; g.aMano = aMano;
-  g.datos.habilidades++; emitir(s, 'habilidad', g, { hab: id }); return { ok: true };
+  g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); return { ok: true };
 }
 
 // ---------- Estados ----------
@@ -172,7 +177,7 @@ const HACE = {
 };
 function pasoLado(s, g, r) { const dx = r.x - g.x, dy = r.y - g.y; dash(s, g, dx * 0.55 - dy * g.orbita, dy * 0.55 + dx * g.orbita, 'esquiva'); g.piensa = 0; }
 function empezar(s, g, r, id) {
-  g.pide = null; g.lista[id] = s.t + g.activas[id].espera; g.aire = Math.max(0, g.aire - COSTO.estado); g.datos.habilidades++; emitir(s, 'habilidad', g, { hab: id }); HACE[id](s, g, r);
+  g.pide = null; g.lista[id] = s.t + g.activas[id].espera; g.aire = Math.max(0, g.aire - COSTO.estado); g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); HACE[id](s, g, r);
 }
 
 // Cuándo tirar cada habilidad. Devuelve de 0 a 1 qué tan buen momento es: el gladiador espera a que el rival quede
@@ -476,7 +481,7 @@ function decidir(s, g, r) {
     if (trabado(g)) { g.pide = null; return ir(-0.8, 0.6); }
     const { id } = g.pide, a = g.golpes[id]; if (g.activas[id].tipo === 'estado') return empezar(s, g, r, id);
     if (id === 'red' ? d > 1.2 && d < 5.5 : d <= a.alcance + a.avance * 0.9 && d > (a.cerca ?? 0)) {
-      g.pide = null; g.datos.habilidades++; emitir(s, 'habilidad', g, { hab: id }); if (id === 'red') return tirarRed(s, g, r, d);
+      g.pide = null; g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); if (id === 'red') return tirarRed(s, g, r, d);
       g.aire = Math.max(0, g.aire - COSTO.golpe * 0.5); g.lista[id] = s.t + g.activas[id].espera; atacar(s, g, id, false); g.quedan = (a.serie ?? 1) - 1; g.entran = 0; return;
     }
     return id === 'red' && d <= 1.2 || a && d <= (a.cerca ?? 0) ? ir(-1, 0.3) : d > 3.4 && g.aire > 25 ? dash(s, g, nx, ny, 'entra') : ir(1, 0);
@@ -486,7 +491,7 @@ function decidir(s, g, r) {
   if (!g.manual && !trabado(g) && s.fase !== 'pausa' && !g.defiende) for (const id in g.activas) {
     const h = g.activas[id]; if (h.tipo === 'contra' || falta(s, g, id) > 0 || h.tipo !== 'red' && g.aire < 18) continue;
     const m = momento(s, g, r, id, d); if (m <= 0 || azar(s) >= m * (0.5 + g.maestria * 0.006)) continue;
-    if (h.tipo === 'red') { g.datos.habilidades++; emitir(s, 'habilidad', g, { hab: id }); return tirarRed(s, g, r, d); }
+    if (h.tipo === 'red') { g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); return tirarRed(s, g, r, d); }
     if (usar(s, g, id).ok) return decidir(s, g, r);
   }
   if (g.muralla > 0 && !VENDIDO.includes(r.est)) { // avanza detrás del escudo y, si llega, empuja
@@ -561,7 +566,7 @@ function actualizar(s, g, r) {
   if (g.est === 'libre' && g.piensa <= 0) decidir(s, g, r);
 
   let tx = 0, ty = 0, ac = 9;
-  const v = c.vel * (0.82 + g.agilidad * 0.0036) * (g.aire < 20 ? 0.8 : 1) * (herido(g, 'pierna') ? 0.82 : 1) * (tiene(g, 'lento') ? 1 - ESTADOS.lento.menos : 1);
+  const v = g.vel * (0.82 + g.agilidad * 0.0036) * (g.aire < 20 ? 0.8 : 1) * (herido(g, 'pierna') ? 0.82 : 1) * (tiene(g, 'lento') ? 1 - ESTADOS.lento.menos : 1);
   if (g.est === 'libre') { tx = g.mx * v; ty = g.my * v; }
   if (g.est === 'bloquea') { tx = g.mx * v * 0.3; ty = g.my * v * 0.3; }
   if (g.est === 'dash') { tx = g.mx * CONFIG.dash.vel; ty = g.my * CONFIG.dash.vel; ac = 60; }
@@ -609,7 +614,7 @@ function ritmo(s) {
 }
 
 export function avanzar(s) {
-  if (s.modo) return avanzarCuatro(s);
+  if (s.modo) return s.modo === 'jefe' ? avanzarJefe(s) : avanzarCuatro(s);
   if (s.fin) return [];
   s.ev = []; if (s.ojo) girar(s); s.tick++; s.real += CONFIG.dt / velocidad(s); s.lento = Math.max(0, s.lento - CONFIG.dt); s.t = s.tick * CONFIG.dt;
   ritmo(s);
@@ -650,7 +655,7 @@ export function simular(a, b, semilla, acciones = [], juez = null) {
 
 // Lo mínimo que necesita la pantalla para dibujar un instante.
 const r2 = n => Math.round(n * 100) / 100;
-export const foto = s => s.modo ? fotoCuatro(s) : fotoUno(s);
+export const foto = s => s.modo === 'jefe' ? fotoJefe(s) : s.modo ? fotoCuatro(s) : fotoUno(s);
 const fotoUno = s => ({
   t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, juez: s.juez, ojo: s.ojo && (s.ojo.est === 'va' || s.ojo.est === 'vuelve' ? { est: s.ojo.est, t: r2(s.ojo.t), dura: s.ojo.dura } : { est: s.ojo.est }), /* cuánto le queda de cada lado no se dice: hay que mirarlo */ fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
   proy: s.proy.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), x0: r2(p.x0), y0: r2(p.y0), t: r2(p.t) })),
@@ -684,7 +689,7 @@ export const causaTexto = c => (CAUSAS[c] ?? CAUSAS.postura)[0];
 
 // Por qué perdió el que perdió: las heridas en orden y un consejo sobre la causa más repetida.
 export function explicar(s) {
-  if (s.modo) return explicarCuatro(s);
+  if (s.modo) return s.modo === 'jefe' ? explicarJefe(s) : explicarCuatro(s);
   const w = s.fin.ganador, L = s.g[1 - w], suyas = s.historia.filter(h => h.de === w), rel = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
   const lineas = suyas.map(h => `${rel(h.t)}. ${causaTexto(h.causa)[0].toUpperCase() + causaTexto(h.causa).slice(1)} y recibió ${h.golpe}${h.zona === 'cabeza' ? '' : ` en ${ZONAS[h.zona]}`}${h.brutal ? ' (brutal)' : h.grave ? ' (grave)' : ''}.`);
   if (s.fin.motivo === 'tiempo') lineas.push('Se acabó el tiempo: ganó quien terminó mejor.');

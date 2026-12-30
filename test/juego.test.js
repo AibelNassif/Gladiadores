@@ -6,7 +6,7 @@ import { crearGoogle } from '../servidor/google.js';
 import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, niveles, ingresos, mejorasNuevas } from '../servidor/reglas.js';
 import { simular, avanzar, foto, CONFIG } from '../comun/combate.js';
 import { TACTICAS } from '../comun/clases.js';
-import { CLASES, puntosDe, nivelDe } from '../comun/clases.js';
+import { CLASES, ESPECIES, puntosDe, nivelDe } from '../comun/clases.js';
 import { reto, nota, franjaEn, pasoRoca } from '../comun/entreno.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -63,7 +63,7 @@ test('los voluntarios nacen novatos, con el perfil que dice la Puerta', () => {
 test('graduarse: maestría 4, animal del elemento y equipo pago; después elige habilidades', () => {
   const m = mundo(), a = m.j.registrar('Los Firmes', 'x', 'agua'), b = m.j.registrar('Otros', 'x', 'aire'), id = m.j.estado(a).gladiadores[0].id, A = m.j.acciones, g = () => m.j.estado(a).gladiadores.find(x => x.id === id), pone = (k, n) => m.j.hacer(`UPDATE gladiadores SET ${k} = ? WHERE id = ?`, puntosDe(n), id);
   assert.throws(() => A.graduar(a, { id, clase: 'pulpo' }), /maestría 4/); pone('maestria', 4); assert.throws(() => A.graduar(a, { id, clase: 'toro' }), /no es de su elemento/); assert.throws(() => A.graduar(a, { id, clase: 'constructor' }), /no es de su elemento/); assert.throws(() => A.graduar(b, { id, clase: 'pulpo' }), /no es de tu ludus/);
-  assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'a' }), /Todavía/); assert.deepEqual(g().equipo, { pulpo: 550, cangrejo: 500 }); A.graduar(a, { id, clase: 'pulpo' }); assert.equal(g().clase, 'pulpo'); assert.equal(m.j.estado(a).ludus.dinero, 650); assert.throws(() => A.graduar(a, { id, clase: 'cangrejo' }), /Ya se graduó/);
+  assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'a' }), /Todavía/); assert.deepEqual([g().equipo.pulpo, g().equipo.cangrejo, Object.keys(g().equipo).length], [550, 500, 6]); assert.deepEqual(g().animales, ['pulpo', 'cangrejo']); A.graduar(a, { id, clase: 'pulpo' }); assert.equal(g().clase, 'pulpo'); assert.equal(m.j.estado(a).ludus.dinero, 650); assert.throws(() => A.graduar(a, { id, clase: 'cangrejo' }), /Ya se graduó/);
   A.elegir(a, { id, nivel: 4, op: 'b' }); assert.deepEqual(g().elige, { 4: 'b' }); assert.throws(() => A.elegir(a, { id, nivel: 5, op: 'a' }), /no cumple/); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'c' }), /no existe/); assert.equal(m.j.estado(a).ludus.dinero, 650, 'elegir por primera vez es gratis');
   A.elegir(a, { id, nivel: 4, op: 'a' }); assert.equal(m.j.estado(a).ludus.dinero, 450); assert.ok(g().estudiando); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'b' }), /aprendiendo otra/); pasar(m, 3); assert.ok(!g().estudiando);
   m.j.hacer('UPDATE ludus SET dinero = 10 WHERE id = ?', a); const otro = m.j.estado(a).gladiadores.find(x => x.id !== id); m.j.hacer('UPDATE gladiadores SET maestria = 60 WHERE id = ?', otro.id); assert.throws(() => A.graduar(a, { id: otro.id, clase: 'pulpo' }), /No te alcanza/); m.j.cerrar();
@@ -87,7 +87,7 @@ test('con la arena en nivel 3 se organiza un evento por semana', () => {
 
 test('la última división es de novatos, y las de arriba ya se graduaron', () => {
   const m = mundo(); for (let i = 0; i < 12; i++) { for (const g of m.j.todos('SELECT g.clase, g.maestria, l.division FROM gladiadores g JOIN ludus l ON l.id = g.ludus_id')) { if (g.division === 2) assert.ok(CLASES[g.clase].novato); else assert.ok(!CLASES[g.clase].novato || nivelDe(g.maestria) < 4); } pasar(m, 1); }
-  for (const l of m.j.todos('SELECT id, elemento FROM ludus')) for (const g of m.j.todos('SELECT clase FROM gladiadores WHERE ludus_id = ?', l.id)) assert.equal(CLASES[g.clase].ambiente, l.elemento); m.j.cerrar();
+  for (const l of m.j.todos('SELECT id, elemento FROM ludus')) for (const g of m.j.todos('SELECT clase, especie FROM gladiadores WHERE ludus_id = ?', l.id)) assert.equal(ESPECIES[g.especie ?? g.clase].ambiente, l.elemento, 'la especie es del elemento del ludus; el arma puede ser cualquiera'); m.j.cerrar();
 });
 
 test('solo el dueño maneja a su gladiador, y la repetición guarda lo que hizo', () => {

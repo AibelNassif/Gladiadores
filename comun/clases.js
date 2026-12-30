@@ -1,8 +1,10 @@
 // Clases de gladiador: datos puros. Para rebalancear se toca SOLO este archivo
 // y después se corre `npm run balance`.
 //
-// vel: metros/seg. dist: distancia a la que le gusta pelear. escudo: qué parte del impacto absorbe al bloquear.
-// aguante: cruces que soporta antes de caer, con resistencia normal.
+// Cada clase es un ARMA con su escuela: golpes, defensa y habilidades. El cuerpo (velocidad, heridas que aguanta y
+// elemento) lo pone la ESPECIE (ver ESPECIES, más abajo). Cualquier especie puede usar cualquier arma.
+// ambiente: el elemento de las especies que suelen usarla. aguante: cruces que soporta antes de caer, con resistencia normal:
+// lo pone la escuela (armadura, escudo, forma de pelear) y no el cuerpo, así ninguna mezcla de especie y arma se dispara. dist: distancia a la que le gusta pelear. escudo: qué parte del impacto absorbe al bloquear.
 // def: con qué se defiende (pesos relativos). mod: ajustes propios de la clase (ver MOD en combate.js).
 // Golpes:
 //   prep: aviso antes del golpe (lo que el público alcanza a ver). rec: lo que queda expuesto después.
@@ -37,7 +39,7 @@ export const CLASES = {
     contra: 'Es el más lento y pega poco. Sufre a quien lo rodea.',
     conviene: 'mover', evitar: 'frente',
     principal: 'resistencia', secundaria: 'fuerza', equipo: 600, etapa: [-0.07, -0.03, 0.025],
-    vel: 2.75, aguante: 5, dist: 1.6, escudo: 0.78, def: { bloqueo: 7.5, parry: 0.8, esquive: 0.2 }, mod: { bloqueo: 0.3, temple: 0.4, zafa: 0.6, leer: 0.03 },
+    aguante: 5, dist: 1.6, escudo: 0.78, def: { bloqueo: 7.5, parry: 0.8, esquive: 0.2 }, mod: { bloqueo: 0.3, leer: 0.03 },
     golpes: {
       estocada: { nombre: 'una estocada corta', tipo: 'estocada', alcance: 1.45, avance: 0.8, prep: 0.44, rec: 0.45, postura: 27, filo: 0.23, peso: 5 },
       tajo: { nombre: 'un tajo corto', tipo: 'tajo', alcance: 1.4, avance: 0.4, prep: 0.54, rec: 0.52, postura: 28, filo: 0.2, peso: 2 },
@@ -60,7 +62,7 @@ export const CLASES = {
     contra: 'Avisa mucho y queda regalado si erra. No tiene escudo.',
     conviene: 'contra', evitar: 'frente',
     principal: 'fuerza', secundaria: 'resistencia', equipo: 500, etapa: [0.02, -0.05, -0.07],
-    vel: 2.65, aguante: 3, dist: 2.05, escudo: 0.42, def: { bloqueo: 5.5, parry: 1.6, esquive: 0.7 }, mod: { rompe: 0.14, temple: 0.05, zafa: 0.4, leer: 0.05 },
+    aguante: 3, dist: 2.05, escudo: 0.42, def: { bloqueo: 5.5, parry: 1.6, esquive: 0.7 }, mod: { rompe: 0.14, leer: 0.05 },
     golpes: {
       hachazo: { nombre: 'un espadazo desde arriba', tipo: 'tajo', alcance: 2.0, avance: 0.8, prep: 0.6, rec: 0.62, postura: 42, filo: 0.5, peso: 4 },
       barrida: { nombre: 'una barrida con el espadón', tipo: 'giro', alcance: 2.05, avance: 0.6, prep: 0.7, rec: 0.78, postura: 46, filo: 0.45, peso: 2, rodea: 0.35, pesado: true },
@@ -83,7 +85,7 @@ export const CLASES = {
     contra: 'No tiene escudo y aguanta poco.',
     conviene: 'contra', evitar: 'mover',
     principal: 'agilidad', secundaria: 'fuerza', equipo: 450, etapa: [0.03, 0.005, -0.06],
-    vel: 3.35, aguante: 3, dist: 1.65, escudo: 0.16, def: { bloqueo: 0.7, parry: 3, esquive: 3 }, mod: { dash: -0.15, zafa: 0.2 },
+    aguante: 3, dist: 1.65, escudo: 0.16, def: { bloqueo: 0.7, parry: 3, esquive: 3 }, mod: {},
     golpes: {
       tajo: { nombre: 'un tajo', tipo: 'tajo', alcance: 1.45, avance: 0.7, prep: 0.36, rec: 0.36, postura: 17, filo: 0.14, peso: 5, sigue: 'reves' },
       reves: { nombre: 'un revés con la otra espada', tipo: 'reves', alcance: 1.45, avance: 0.5, prep: 0.26, rec: 0.4, postura: 17, filo: 0.16, peso: 1, sigue: 'giro' },
@@ -106,7 +108,7 @@ export const CLASES = {
     contra: 'Un solo golpe firme la deja mal. De cerca, la lanza le estorba.',
     conviene: 'mover', evitar: 'contra',
     principal: 'agilidad', secundaria: 'resistencia', equipo: 500, etapa: [-0.025, 0.065, 0.095],
-    vel: 3.45, aguante: 2, dist: 2.6, escudo: 0.32, def: { bloqueo: 1.4, parry: 1, esquive: 5 }, mod: { dash: -0.3, frena: 0.25, esquive: 0.26, zafa: 0.4 },
+    aguante: 2, dist: 2.6, escudo: 0.32, def: { bloqueo: 1.4, parry: 1, esquive: 5 }, mod: { frena: 0.25 },
     golpes: {
       picadura: { nombre: 'una picadura', tipo: 'estocada', alcance: 2.35, cerca: 1.2, avance: 0.8, prep: 0.36, rec: 0.38, postura: 24, filo: 0.34, peso: 5 },
       pasada: { nombre: 'una pasada con la lanza', tipo: 'estocada', alcance: 2.2, cerca: 1.4, avance: 2.2, prep: 0.58, rec: 0.6, postura: 36, filo: 0.42, peso: 1.4, pesado: true },
@@ -129,7 +131,7 @@ export const CLASES = {
     contra: 'Sin escudo: si le entran de cerca, sufre.',
     conviene: 'frente', evitar: 'contra',
     principal: 'resistencia', secundaria: 'agilidad', equipo: 550, etapa: [0.035, 0.02, -0.005],
-    vel: 3, aguante: 3, dist: 2.7, escudo: 0.2, def: { bloqueo: 1.6, parry: 1.8, esquive: 2.2 }, mod: {},
+    aguante: 3, dist: 2.7, escudo: 0.2, def: { bloqueo: 1.6, parry: 1.8, esquive: 2.2 }, mod: {},
     red: { espera: 21, enreda: 1.35 },
     golpes: {
       estocada: { nombre: 'una estocada de tridente', tipo: 'estocada', alcance: 2.45, cerca: 1.35, avance: 0.4, prep: 0.52, rec: 0.55, postura: 23, filo: 0.34, peso: 5 },
@@ -153,7 +155,7 @@ export const CLASES = {
     contra: 'Vive de que lo ataquen. Si lo esperan, tiene que ir él y se regala.',
     conviene: 'contra', evitar: 'frente',
     principal: 'fuerza', secundaria: 'agilidad', equipo: 500, etapa: [0.02, -0.01, 0.025],
-    vel: 2.8, aguante: 3, dist: 1.6, escudo: 0.42, def: { bloqueo: 3, parry: 4.6, esquive: 1 }, mod: { aire: 0.35, zafa: 0.2, castigo: 0.45, contra: 0.1 },
+    aguante: 3, dist: 1.6, escudo: 0.42, def: { bloqueo: 3, parry: 4.6, esquive: 1 }, mod: { castigo: 0.45, contra: 0.1 },
     golpes: {
       tajo: { nombre: 'un tajo', tipo: 'tajo', alcance: 1.45, avance: 0.8, prep: 0.42, rec: 0.44, postura: 23, filo: 0.21, peso: 4 },
       pinza: { nombre: 'un pinzazo', tipo: 'reves', alcance: 1.45, avance: 0.9, prep: 0.44, rec: 0.55, postura: 25, filo: 0.12, peso: 3, engancha: 0.33, sigue: 'tajo' },
@@ -192,7 +194,7 @@ export const GRADUA = 4, APRENDE = { parry: 2, esquive: 3 };
 for (const [a, n] of [['agua', 'novatoAgua'], ['tierra', 'novatoTierra'], ['aire', 'novatoAire']]) CLASES[n] = {
   nombre: 'Novato', ambiente: a, novato: true, arma: 'Espada corta y escudo chico',
   ventaja: 'Ataca y se cubre. Todo lo demás está por aprenderse.', contra: 'No desvía hasta maestría 2 ni esquiva hasta maestría 3.',
-  vel: 3, aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: { esquive: 0.4, dash: -0.4 },
+  aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: { esquive: 0.4, dash: -0.4 },
   golpes: {
     tajo: { nombre: 'un tajo', tipo: 'tajo', alcance: 1.45, avance: 0.7, prep: 0.46, rec: 0.48, postura: 23, filo: 0.2, peso: 4 },
     estocada: { nombre: 'una estocada', tipo: 'estocada', alcance: 1.5, avance: 0.8, prep: 0.48, rec: 0.5, postura: 23, filo: 0.24, peso: 3 },
@@ -200,6 +202,31 @@ for (const [a, n] of [['agua', 'novatoAgua'], ['tierra', 'novatoTierra'], ['aire
 };
 export const novatoDe = a => Object.keys(CLASES).find(c => CLASES[c].novato && CLASES[c].ambiente === a);
 export const bestiasDe = a => BESTIAS.filter(c => CLASES[c].ambiente === a);
+
+// ---------- Especies: el cuerpo ----------
+// La especie pone el cuerpo: velocidad (vel, metros/seg), el elemento y unos rasgos (mod, se suman a los del arma).
+// stat: la que trae de nacimiento, que entrena más rápido. arma: la que suele usar; con ella la maestría sube más rápido
+// (servidor/reglas.js: AFINIDAD). Con su arma de siempre, especie + arma da exactamente la bestia de antes.
+// Los jefes (jefe: true) no se eligen: son del Coliseo, y son los únicos con aguante propio (tope: el máximo con mucha resistencia).
+export const ESPECIES = {
+  tatu: { nombre: 'Tatú', ambiente: 'tierra', vel: 2.75, mod: { temple: 0.4, zafa: 0.6 }, stat: 'resistencia', arma: 'tatu', d: 'Caparazón duro: no lo tumban fácil, pero es el más lento.' },
+  toro: { nombre: 'Toro', ambiente: 'tierra', vel: 2.65, mod: { temple: 0.05, zafa: 0.4 }, stat: 'fuerza', arma: 'toro', d: 'Pesado y fuerte. Lento para moverse.' },
+  halcon: { nombre: 'Halcón', ambiente: 'aire', vel: 3.35, mod: { dash: -0.15, zafa: 0.2 }, stat: 'agilidad', arma: 'halcon', d: 'Rápido y liviano. Sale de un salto.' },
+  avispa: { nombre: 'Avispa', ambiente: 'aire', vel: 3.45, mod: { dash: -0.3, esquive: 0.26, zafa: 0.4 }, stat: 'agilidad', arma: 'avispa', d: 'La más rápida y la que mejor esquiva. Aguanta muy poco.' },
+  pulpo: { nombre: 'Pulpo', ambiente: 'agua', vel: 3, mod: {}, stat: 'resistencia', arma: 'pulpo', d: 'Blando y escurridizo. Resiste.' },
+  cangrejo: { nombre: 'Cangrejo', ambiente: 'agua', vel: 2.8, mod: { aire: 0.35, zafa: 0.2 }, stat: 'fuerza', arma: 'cangrejo', d: 'Tiene aire de sobra y se zafa bien.' },
+  // Jefes del Coliseo (comun/jefe.js). armas: las dos escuelas de su elemento; cada semana pelea con una.
+  tiburon: { nombre: 'Tiburón', ambiente: 'agua', jefe: true, vel: 3.25, aguante: 6, tope: 7, mod: { aire: 0.35, zafa: 0.4, temple: 0.25 }, stat: 'fuerza', armas: ['pulpo', 'cangrejo'], d: 'El jefe del agua. Huele la sangre y no se cansa.' },
+  oso: { nombre: 'Oso', ambiente: 'tierra', jefe: true, vel: 2.85, aguante: 7, tope: 8, mod: { temple: 0.45, zafa: 0.6 }, stat: 'fuerza', armas: ['toro', 'tatu'], d: 'El jefe de la tierra. Lento, enorme, casi no se lo puede tumbar.' },
+  aguila: { nombre: 'Águila', ambiente: 'aire', jefe: true, vel: 3.5, aguante: 5, tope: 6, mod: { dash: -0.25, esquive: 0.2, zafa: 0.4 }, stat: 'agilidad', armas: ['halcon', 'avispa'], d: 'El jefe del aire. Ve todo desde arriba y cae en picada.' },
+};
+for (const k of Object.keys(CLASES)) if (CLASES[k].novato) ESPECIES[k] = { nombre: 'Novato', ambiente: CLASES[k].ambiente, novato: true, vel: 3, mod: {}, arma: k };
+export const ANIMALES = Object.keys(ESPECIES).filter(k => !ESPECIES[k].jefe && !ESPECIES[k].novato); // las seis que se eligen al graduarse
+export const animalesDe = a => ANIMALES.filter(k => ESPECIES[k].ambiente === a);
+// La especie de un gladiador. Sin `especie` (lo de antes), es la de su clase.
+export const especieDe = g => Object.hasOwn(ESPECIES, g.especie ?? '') ? g.especie : g.clase;
+// Cómo se nombra: "Toro" si usa su arma de siempre; "Pulpo con espadón a dos manos" si no.
+export const nombreDe = g => { const e = ESPECIES[especieDe(g)]; return e.novato || e.arma === g.clase ? e.nombre : `${e.nombre} con ${CLASES[g.clase].arma.toLowerCase()}`; };
 
 // ---------- Niveles del 1 al 10 ----------
 // El motor trabaja con valores de 15 (nivel 1) a 90 (nivel 10). Subir cada nivel cuesta un 70% más que el anterior.
@@ -232,10 +259,27 @@ export function conRango(h, rango) {
 }
 // Las que tiene un gladiador. g.elige: { 4: 'a', 5: 'b' }. Sin `elige` (laboratorio y tests) usa la que le dé.
 export const opcionesDe = (clase, nv) => CLASES[clase].habilidades.filter(h => h.nv === nv);
+// g.todas (los jefes): todas las del arma, sin elegir. g.dominio: { id: nivel de 0 a 5 } (ver conDominio).
 export function habilidadesDe(g) {
   const n = nivelesDe(g), sale = CLASES[g.clase].habilidades.filter(h => !h.nv);
-  for (const nv of NIVELES_HAB) { const ops = opcionesDe(g.clase, nv).filter(h => rangoDe(g.clase, h, n)), h = g.elige ? ops.find(h => h.op === g.elige[nv]) : ops[0]; if (h) sale.push(conRango(h, rangoDe(g.clase, h, n))); }
-  return sale;
+  for (const nv of NIVELES_HAB) { const ops = opcionesDe(g.clase, nv).filter(h => rangoDe(g.clase, h, n)); for (const h of g.todas ? ops : [g.elige ? ops.find(h => h.op === g.elige[nv]) : ops[0]]) if (h) sale.push(conRango(h, rangoDe(g.clase, h, n))); }
+  return g.dominio ? sale.map(h => conDominio(h, g.dominio[h.id] ?? 0)) : sale;
+}
+
+// ---------- Dominio: las habilidades mejoran con el uso ----------
+// Además del rango (que piden maestría y stats), cada habilidad tiene un dominio de 0 a 5 que sube usándola en peleas de
+// verdad (servidor/reglas.js: usarHabilidades). Cada nivel mejora un poco: espera 3% menos, golpe 2% más de guardia y 3% más
+// de filo, contra 2% más de ventana, pasiva 3% más, estado 3% más largo. Con dominio 5 rinde cerca de medio rango más.
+// DOMINIO: puntos para llegar a cada nivel. Cada pelea de verdad suma 1 a cada habilidad que tiene, más 1 por cada vez
+// que la usó (hasta 3). Con dos peleas por día, el dominio 5 lleva unos dos o tres meses.
+export const DOMINIO = [10, 40, 100, 200, 350], MAX_DOMINIO = DOMINIO.length, DOM = { espera: 0.03, postura: 0.02, filo: 0.03, ventana: 0.02, mod: 0.03, deja: 0.03 };
+export const dominioDe = p => DOMINIO.filter(x => p >= x).length;
+export function conDominio(h, d) {
+  if (!d) return h; const o = { ...h, dominio: d };
+  if (h.mod) o.mod = Object.fromEntries(Object.entries(h.mod).map(([q, v]) => [q, v * (1 + DOM.mod * d)]));
+  if (h.activa) o.activa = { ...h.activa, ...(h.activa.espera && { espera: h.activa.espera * (1 - DOM.espera * d) }), ...(h.activa.ventana && { ventana: h.activa.ventana * (1 + DOM.ventana * d) }) };
+  if (h.golpe) o.golpe = { ...h.golpe, postura: h.golpe.postura * (1 + DOM.postura * d), filo: h.golpe.filo * (1 + DOM.filo * d) };
+  return o;
 }
 
 // Piedra, papel o tijera: cada táctica le gana a otra (vence). Además, cada clase tiene una táctica que la complica
@@ -249,10 +293,13 @@ export const VENTAJA = { tactica: 0.11, clase: 0.18, ambiente: [0.06, 0.1, 0.15]
 // Etapas de la carrera según la maestría: 0 novato, 1 graduado, 2 avanzado, 3 experto. El elemento pesa más con los años.
 export const etapaDe = m => m < 4 ? 0 : m < 6 ? 1 : m < 8 ? 2 : 3;
 const pesoAmbiente = m => VENTAJA.ambiente[m < 4 ? 0 : m < 8 ? 1 : 2];
-export const ambienteDe = (mia, suya) => { const a = CLASES[mia].ambiente, b = CLASES[suya].ambiente; return AMBIENTES[a].vence === b ? 1 : AMBIENTES[b].vence === a ? -1 : 0; };
+// mia y suya: especies (o clases, que tienen el elemento de quien suele usarlas).
+const elemento = k => (ESPECIES[k] ?? CLASES[k]).ambiente;
+export const ambienteDe = (mia, suya) => { const a = elemento(mia), b = elemento(suya); return AMBIENTES[a].vence === b ? 1 : AMBIENTES[b].vence === a ? -1 : 0; };
 // Lo que suma o resta: el elemento, la táctica contra la del rival, la táctica contra su clase, y la `etapa` de la clase
 // (cuánto rinde esa bestia recién graduada, avanzada y experta: empareja a las que arrancan mejor o terminan mejor).
-export const ventajaDe = (mia, suya, clase, propia, m = 5) => ambienteDe(propia, clase) * pesoAmbiente(m) + (TACTICAS[mia].vence === suya ? 1 : TACTICAS[suya].vence === mia ? -1 : 0) * VENTAJA.tactica
+// eMia y eSuya: las especies, que son las que tienen el elemento. Sin ellas, el de las clases.
+export const ventajaDe = (mia, suya, clase, propia, m = 5, eMia = propia, eSuya = clase) => ambienteDe(eMia, eSuya) * pesoAmbiente(m) + (TACTICAS[mia].vence === suya ? 1 : TACTICAS[suya].vence === mia ? -1 : 0) * VENTAJA.tactica
   + (CLASES[clase].conviene === mia ? 1 : CLASES[clase].evitar === mia ? -1 : 0) * VENTAJA.clase + (CLASES[propia].etapa?.[etapaDe(m) - 1] ?? 0);
 
 export const STATS = {
@@ -274,5 +321,6 @@ export function estiloDe(g) {
   const v = CUERPO.map(k => [k, g[ESTILOS[k].stat]]).sort((a, b) => b[1] - a[1]);
   return v[0][1] - (v[1][1] + v[2][1]) / 2 >= MARGEN ? v[0][0] : g.maestria >= 40 ? 'tecnico' : null;
 }
-export const aguanteDe = g => Math.max(2, Math.min(6, CLASES[g.clase].aguante + (g.resistencia >= 75 ? 1 : g.resistencia < 30 ? -1 : 0)));
+// Lo pone el arma. Los jefes tienen el suyo, más extra según el arma que traen (comun/jefe.js).
+export const aguanteDe = g => { const e = ESPECIES[especieDe(g)], x = g.extra ?? 0, base = (e.aguante ?? CLASES[g.clase].aguante) + x; return Math.max(2, Math.min((e.tope ?? 6) + x, base + (g.resistencia >= 75 ? 1 : g.resistencia < 30 ? -1 : 0))); };
 
