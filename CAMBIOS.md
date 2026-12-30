@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Peleas a las 12 y a las 19, duelos con final y monitor de ludus de la computadora. Toca `servidor/juego.js`, `servidor/reglas.js`, `servidor/web.js`, `comun/combate.js` (arrancar con daño), `web/` (cartelera y vivo), `test/`.
 
 ## Decidido
 
