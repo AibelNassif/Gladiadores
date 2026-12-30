@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Claude (revisión con skills, 30/12): arreglos chicos de la revisión en `comun/jefe.js`, `comun/cuatro.js`, `comun/combate.js` (VERSION), `servidor/juego.js`, `servidor/web.js`, `web/app.js`, `web/estilo.css`.
 
 ## Decidido
 
