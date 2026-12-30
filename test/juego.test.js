@@ -422,3 +422,21 @@ test('heridas por golpes: con uno no pasa nada; desde el segundo, baja y un nive
   for (const x of gs) { const s = Object.values(JSON.parse(x.secuela)).reduce((p, q) => p + q, 0); if (s) assert.ok(x.baja_hasta, 'el que pierde niveles queda herido'); }
   assert.ok(gs.some(x => x.secuela !== '{}'), 'en seis días alguno perdió niveles'); m.j.cerrar();
 });
+
+test('jefe por la web, IP detrás del proxy y el invitado que se va no deja anotaciones', async cx => {
+  const m = mundo(), srv = crearServidor(m.j, { ipReal: 'x-ip' }); cx.after(() => { srv.closeAllConnections(); srv.close(); m.j.cerrar(); }); await new Promise(r => srv.listen(0, r)); const B = `http://localhost:${srv.address().port}`;
+  const post = (r, o, cookie = '', ip = '1') => fetch(B + '/api/' + r, { method: 'POST', headers: { 'content-type': 'application/json', cookie, 'x-ip': ip }, body: JSON.stringify(o) });
+  const r = await post('registro', { nombre: 'Los Jefeados', elemento: 'agua', invitado: true }), c = r.headers.get('set-cookie').split(';')[0], id = m.j.uno("SELECT id FROM ludus WHERE nombre = 'Los Jefeados'").id;
+  for (const g of m.j.todos('SELECT id FROM gladiadores WHERE ludus_id = ?', id)) m.j.hacer('UPDATE gladiadores SET clase = ?, especie = ?, maestria = ? WHERE id = ?', 'pulpo', 'pulpo', puntosDe(9), g.id);
+  assert.equal((await post('jefe', { entra: true }, c)).status, 200, 'anotarse al jefe no pide id');
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE tipo = 'jefe' AND estado = 'pendiente' AND a = ?", id).n, 1);
+  assert.equal((await post('salir', {}, c)).status, 200); assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE tipo = 'jefe' AND a = ?", id).n, 0, 'al irse el invitado se borra su anotación');
+  let ultimo; for (let i = 0; i < 21; i++) ultimo = await post('entrar', { nombre: 'x', clave: 'y' }, '', `inventada-${i}, 9.9.9.9`);
+  assert.equal(ultimo.status, 429, 'cuenta la IP que pone el proxy, no las que manda el navegador');
+});
+
+test('la secuela de una herida vieja no vuelve con una lesión nueva', () => {
+  const m = mundo(), a = m.j.registrar('Los Rengos', 'x', 'agua'), [g] = m.j.todos('SELECT * FROM gladiadores WHERE ludus_id = ?', a);
+  m.j.hacer("UPDATE gladiadores SET secuela = ?, baja_hasta = '2027-01-01' WHERE id = ?", JSON.stringify({ fuerza: 2 }), g.id); m.j.hacer("UPDATE peleas SET estado = 'cancelada'"); pasar(m, 1); // sin peleas: que no se lastime de nuevo
+  assert.deepEqual(JSON.parse(m.j.uno('SELECT secuela FROM gladiadores WHERE id = ?', g.id).secuela), {}, 'curado, al cerrar el día ya no debe nada');
+});

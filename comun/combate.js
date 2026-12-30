@@ -11,7 +11,7 @@ import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE,
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 13; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 14; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -637,7 +637,7 @@ export function avanzar(s) {
     }
   }
   s.proy = s.proy.filter(q => !q.listo);
-  if (!s.fin && s.real >= CONFIG.segundosMax) {
+  if (!s.fin && s.real >= (s.max ?? CONFIG.segundosMax)) {
     const [x, y] = s.g; // por tiempo: menos heridas; si empatan, más trabajo; si empatan, mejor guardia
     const obra = g => g.datos.roces + g.datos.parries * 1.5 + g.datos.fintasOk + g.postura * 0.01;
     s.fin = { ganador: x.puntos * y.aguante !== y.puntos * x.aguante ? (x.puntos * y.aguante < y.puntos * x.aguante ? 0 : 1) : obra(x) >= obra(y) ? 0 : 1, motivo: 'tiempo' };

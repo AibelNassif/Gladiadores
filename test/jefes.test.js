@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { REGLAS, usarHabilidades, ficha, rinde, aprenderPeleando } from '../servidor/reglas.js';
-import { simular, crearCombate, avanzar, foto, explicar, CONFIG } from '../comun/combate.js';
+import { simular, crearCombate, avanzar, foto, explicar, CONFIG, accionPublico } from '../comun/combate.js';
 import { CLASES, ESPECIES, ANIMALES, BESTIAS, puntosDe, interno, habilidadesDe, conDominio, dominioDe, DOMINIO, aguanteDe, nombreDe } from '../comun/clases.js';
 import { fichaJefe, jefeDeSemana, JEFES } from '../comun/jefe.js';
 
@@ -81,4 +81,16 @@ test('graduarse eligiendo animal de su elemento y cualquier arma', () => {
   assert.throws(() => A.graduar(a, { id, clase: 'toro', especie: 'toro' }), /no es de su elemento/); assert.throws(() => A.graduar(a, { id, clase: 'martillo', especie: 'pulpo' }), /arma no existe/);
   A.graduar(a, { id, clase: 'toro', especie: 'pulpo' }); const g = m.j.estado(a).gladiadores.find(x => x.id === id); assert.deepEqual([g.clase, g.especie], ['toro', 'pulpo']);
   assert.equal(m.j.estado(a).ludus.dinero, REGLAS.dineroInicial - CLASES.toro.equipo); assert.ok(m.j.estado(a).novedades.some(n => /pulpo con espadón/.test(n.texto))); m.j.cerrar();
+});
+
+test('jefe: no se gana por tiempo, la tribuna no se recarga al darse vuelta ni al quedar uno, y lo usado cuenta', () => {
+  let gira = 0, solos = 0;
+  for (let i = 0; i < 40; i++) {
+    const J = fichaJefe(['tiburon', 'oso', 'aguila'][i % 3], ['pulpo', 'toro', 'halcon'][i % 3], 'frente'), par = [G('halcon', 'halcon', 10, { id: 1 }), G('toro', 'toro', 10, { id: 2 })], s = crearCombate(par, J, 700 + i), ok = [0, 0];
+    let usados = {};
+    while (!s.fin) { for (const b of [0, 1]) if (accionPublico(s, b, 'alentar').ok) ok[b]++; usados = { ...s.g[0].usos }; const antes = s.s; avanzar(s); if (s.ev.some(e => e.t === 'solo')) { solos++; for (const [k, v] of Object.entries(antes.g[0] === s.g[s.frente] ? usados : {})) assert.ok((s.g[s.frente].usos[k] ?? 0) >= v); } gira += s.ev.some(e => e.t === 'gira'); }
+    assert.ok(ok.every(n => n <= CONFIG.presupuestoPublico), `cada tribuna gasta a lo sumo su influencia: ${ok}`);
+    assert.ok(!(s.fin.motivo === 'tiempo' && s.fin.ganador === 0), 'si se acaba el tiempo, gana el jefe');
+  }
+  assert.ok(gira > 0 && solos > 0, `pasaron las dos cosas: gira ${gira}, solo ${solos}`);
 });

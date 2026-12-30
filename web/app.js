@@ -305,7 +305,7 @@ async function propia(id, g, r, lado, ya) {
   if (E.ludus.invitado && I.google && $('#res')) $('#res').insertAdjacentHTML('beforeend', '<p class="guardar"><strong>¿Querés seguir otro día?</strong> Jugás como invitado: si cerrás sesión, se pierde todo. <a href="/entrar/google">Guardar mi ludus con Google</a></p>');
 }
 // Con los cuatro a la vez, cada ludus aparece con sus dos nombres. Con dos, es la pelea de siempre.
-const equipos = s => s.modo ? [0, 1].map(b => ({ ...s.g[b], nombre: `${s.g[b].nombre} y ${s.g[b + 2].nombre}` })) : s.g;
+const equipos = s => s.modo === 'jefe' ? [{ ...s.g[0], nombre: `${s.g[0].nombre} y ${s.g[2].nombre}` }, s.g[1]] : s.modo ? [0, 1].map(b => ({ ...s.g[b], nombre: `${s.g[b].nombre} y ${s.g[b + 2].nombre}` })) : s.g; // jefe: 0 y 2 son el ludus, 1 el jefe
 function enVivo(id, cortada) {
   const v = marcoPelea(id), es = new EventSource('/api/envivo/' + id); let bando = 0, s, fin = false, votado = false, tomar = 0, propio = null, echado = false;
   const mandar = (r, o) => api(r, { id, ...o }).catch(e => avisar(e.message)), fuera = () => { $('#trib').hidden = true; avisar('Roja: el juez te sacó del estadio. Tu gladiador sigue solo.'); };

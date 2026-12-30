@@ -40,7 +40,7 @@ const entre = (c, [a, b]) => a + azar(c) * (b - a);
 // par: las dos fichas del ludus, el titular primero. jefe: fichaJefe(...).
 export function crearJefe(par, jefe, semilla, juez = null) {
   const c = { modo: 'jefe', semilla: semilla | 0, juez, tick: 0, t: 0, real: 0, lento: 0, ev: [], fin: null, fichas: [par[0], jefe, par[1]], cae: {}, gira: false, cambios: 0, jefeHerido: 0 };
-  c.s = crearCombate(par[0], jefe, (semilla ^ 0x5bd1e995) | 0, juez);
+  c.s = crearCombate(par[0], jefe, (semilla ^ 0x5bd1e995) | 0, juez); c.s.max = Infinity; // el tiempo lo corta jefeMax: si sigue en pie, gana el jefe
   const otro = crearCombate(par[1], jefe, (semilla + 0x2545f491) | 0).g[0]; // el estado del que ayuda: sale de su propia ficha
   c.g = [c.s.g[0], c.s.g[1], otro]; c.frente = 0; // frente: qué lugar pelea de frente (0 o 2)
   c.ayuda = { l: 2, t: CONFIG.ayuda.llega, x: 0, y: CONFIG.arena.ry - 0.6 }; Object.assign(otro, { x: 0, y: CONFIG.arena.ry - 0.6, fx: 0, fy: -1 });
@@ -89,6 +89,7 @@ function ayudar(c, s) {
 function girar(c) {
   const s = c.s, h = c.ayuda, nuevo = c.g[h.l], viejo = s.g[0];
   for (const g of [nuevo, viejo, s.g[1]]) Object.assign(g, { est: g.est === 'herido' || g.est === 'caido' ? g.est : 'libre', te: 0, golpe: null, finta: false, defiende: null, pide: null });
+  nuevo.publico = viejo.publico; nuevo.listo = viejo.listo; // la tribuna del ludus es una sola
   s.g[0] = nuevo; h.l = c.frente; c.frente = 2 - c.frente; h.t = CONFIG.ayuda.llega * 0.6; c.gira = false; c.cambios++;
   s.proy = s.proy.filter(p => p.tipo !== 'red'); // una red en el aire queda en nada: el que la tiró ya no está de frente
   s.fase = 'estudio'; s.faseT = 0.6; s.cruce = null; c.ev.push({ t: 'gira', de: 1, a: c.frente });
@@ -102,6 +103,8 @@ function termino(c) {
   const l = c.ayuda.l, G = c.g[l], J = s.g[1], de = (f, g) => ({ ...f, energia: g.aire, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } });
   const n = crearCombate(de(c.fichas[l], G), de(c.fichas[1], J), (azar(c) * 2 ** 31) | 0, c.juez);
   for (const [a, b] of [[n.g[0], G], [n.g[1], J]]) Object.assign(a, { x: b.x, y: b.y, fx: b.fx, fy: b.fy, armadura: Math.min(a.armadura, b.armadura) });
+  for (const [a, b] of [[n.g[0], s.g[0]], [n.g[1], J]]) { a.publico = b.publico; a.listo = Object.fromEntries(Object.entries(b.listo).map(([k, v]) => [k, v - s.t])); } // misma tribuna, reloj nuevo
+  n.g[0].usos = { ...G.usos }; n.g[1].usos = { ...J.usos }; n.max = Infinity;
   n.real = s.real; n.fase = 'estudio'; n.faseT = 1; n.ojo = s.ojo;
   c.s = n; c.g[l] = n.g[0]; c.g[1] = n.g[1]; c.frente = l; c.ayuda = null; c.gira = false; c.ev.push({ t: 'solo', de: l, a: 1 });
 }

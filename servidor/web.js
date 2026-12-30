@@ -71,7 +71,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
         const nom = datosLudus(nombre, elemento), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id ?? juego.registrar(nom, cuenta, elemento);
         altas.delete(leer(req, 'alta')); abrir(res, id); return json(res, { ok: true });
       }
-      const ip = ipReal && req.headers[ipReal] || req.socket.remoteAddress, n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
+      const ip = ipReal && String(req.headers[ipReal] ?? '').split(',').pop().trim() || req.socket.remoteAddress, /* la última es la que puso el proxy; las de antes las puede inventar cualquiera */ n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
       if (nuevo && invitado) { abrir(res, juego.registrar(datosLudus(nombre, elemento), 'invitado:' + randomBytes(32).toString('hex'), elemento)); return json(res, { ok: true }); }
       if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.');
       if (nuevo) {
@@ -95,7 +95,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
     if (POST) {
       const o = await cuerpo(req);
       if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(leer(req, 'sesion'))); if (juego.invitado(yo)) juego.liberar(yo); galleta(res, '', 0); return json(res, { ok: true }); }
-      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento', 'suceso'].includes(ruta)) throw mal('Falta el id.');
+      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento', 'suceso', 'jefe'].includes(ruta)) throw mal('Falta el id.');
       const r = juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true, ...r } : juego.estado(yo));
     }
     if (ruta === 'estado') { // quien sigue jugando no se queda afuera a los 30 días

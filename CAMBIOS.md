@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- Claude (revisión con skills, 30/12): arreglos chicos de la revisión en `comun/jefe.js`, `comun/cuatro.js`, `comun/combate.js` (VERSION), `servidor/juego.js`, `servidor/web.js`, `web/app.js`, `web/estilo.css`.
+Nada por ahora.
 
 ## Decidido
 
@@ -40,6 +40,15 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Segunda revisión con skills: once arreglos chicos. VERSION 14.
+- **Jefe:** el duelo de adentro cortaba a los 70 s y el ludus podía ganar por tiempo (9 de cada 100 victorias del ludus eran así). Ahora el tiempo lo corta solo `jefeMax` y, si sigue en pie, gana el jefe (`s.max` en `comun/combate.js`). Medido en 360 peleas: el ludus gana igual que antes (52% con todo al 10), pero ninguna por tiempo.
+- **Jefe:** la tribuna volvía a tener 7 al darse vuelta el jefe o al quedar uno solo; ahora sigue con lo que le quedaba. Lo usado en el duelo cuenta para el dominio también en el cuatro (final) y en el jefe (al quedar uno).
+- **Pantalla del jefe:** `equipos` en `web/app.js` rompía en vivo y en la repetición (buscaba un cuarto gladiador).
+- **Servidor:** anotarse al jefe por la web daba "Falta el id"; dos anotados podían caer a la misma hora; el invitado que se iba dejaba su anotación. La clemencia del domingo de cuatro usaba la fama del ganador (ahora la del que pierde, como en 1 contra 1). La secuela de una herida vieja volvía con una lesión de entrenamiento o de un suceso: se borra al cerrar el día si ya está sano.
+- **Seguridad:** con `IP_REAL`, el límite de intentos usaba el encabezado entero y se esquivaba inventando IPs; ahora cuenta la última, la que pone el proxy.
+- **Celular acostado:** se escondía el cartel del juez junto con la influencia; ahora el juez se ve.
+- Lo que es decisión de Aibel quedó en el reporte de la tarea, no en el código. 84 tests; el 1 contra 1 no cambia.
 
 ### Heridas por golpes y enfermería con tres niveles
 - Pedido de Aibel (por voz): que la herida dependa de cuántos golpes recibió, que pierda atributos hasta curarse y que la enfermería se pueda mejorar para curar más rápido.

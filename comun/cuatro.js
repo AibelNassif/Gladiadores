@@ -101,7 +101,7 @@ function termino(c, k) {
 function final(c, la, lb) {
   const de = l => { const g = c.g[l], [x, y, fx, fy] = pos(c, l); return { f: { ...c.fichas[l], energia: g.aire, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } }, x, y, fx, fy }; };
   const A = de(la), B = de(lb), s = crearCombate(A.f, B.f, (azar(c) * 2 ** 31) | 0, c.juez);
-  for (const [g, o] of [[s.g[0], A], [s.g[1], B]]) Object.assign(g, { x: o.x, y: o.y, fx: o.fx, fy: o.fy });
+  for (const [g, o, l] of [[s.g[0], A, la], [s.g[1], B, lb]]) Object.assign(g, { x: o.x, y: o.y, fx: o.fx, fy: o.fy, usos: { ...c.g[l].usos } }); // lo usado en su duelo cuenta para el dominio
   s.real = Math.max(0, c.real - (CONFIG.cuatroMax - CONFIG.segundosMax)); s.fase = 'estudio'; s.faseT = 1;
   c.peleas[2] = s; c.finalistas = [la, lb]; c.g[la] = s.g[0]; c.g[lb] = s.g[1]; delete c.mundo[la]; delete c.mundo[lb];
   c.ev.push({ t: 'final', de: la, a: lb });
