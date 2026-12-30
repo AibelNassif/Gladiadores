@@ -10,6 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
+Nada por ahora.
 
 ## Decidido
 
