@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Entrar con Google:** toca `servidor/web.js`, `servidor/index.js`, `web/app.js` y `web/app.css`.
 
 ## Decidido
 
