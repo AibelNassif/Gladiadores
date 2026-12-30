@@ -252,9 +252,13 @@ test('la práctica es pareja, usa las reglas de siempre y no cambia nada', () =>
   m.j.cerrar();
 });
 
-test('si ninguno puede presentar gladiador, nadie gana ni cobra', () => {
-  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'); m.j.hacer("UPDATE gladiadores SET baja_hasta = '2027-02-01'"); pasar(m, 1);
-  const p = m.j.estado(a).anoche; assert.equal(p.ganador, null); assert.equal(p.mio.plata, 0); assert.ok(m.j.estado(a).novedades.some(n => /no se hizo/.test(n.texto))); assert.ok(m.j.estado(a).tabla.every(l => l.g === 0)); m.j.cerrar();
+test('si ninguno tiene gladiador, nadie gana ni cobra; si están todos heridos, sale el menos lastimado con la herida encima', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), p0 = m.j.estado(a).liga.find(x => x.formato === 'uno' && (x.a === a || x.b === a)); m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE ludus_id IN (?, ?)', p0.a, p0.b); m.t = p0.inicio + 61000; m.j.latido();
+  const p = m.j.estado(a).liga.find(x => x.id === p0.id); assert.equal(p.ganador, null); assert.equal(p.mio.plata, 0); assert.ok(m.j.estado(a).novedades.some(n => /no se hizo/.test(n.texto))); m.j.cerrar();
+  const n = mundo(), b = n.j.registrar('Los Rotos', 'x', 'aire'), q0 = n.j.estado(b).liga.find(x => x.formato === 'uno' && (x.a === b || x.b === b)), lado = q0.a === b ? 'ficha_a' : 'ficha_b';
+  n.j.hacer("UPDATE gladiadores SET baja_hasta = '2027-01-05' WHERE ludus_id = ?", b); const leve = n.j.estado(b).gladiadores[0].id; n.j.hacer("UPDATE gladiadores SET baja_hasta = '2027-01-04' WHERE id = ?", leve);
+  n.t = q0.inicio + 61000; n.j.latido(); const q = n.j.uno('SELECT * FROM peleas WHERE id = ?', q0.id), f = JSON.parse(q[lado]);
+  assert.equal(q.estado, 'terminada'); assert.notEqual(q.ganador, null, 'la pelea se hizo'); assert.equal(f.id, leve, 'salió el menos lastimado'); assert.deepEqual(f.arrastra.puntos, 1, 'con su herida encima'); n.j.cerrar();
 });
 
 test('los minijuegos premian al que juega bien y se ponen más difíciles', () => {
@@ -356,8 +360,8 @@ test('la final arranca con las heridas que trae, y la repetición sale igual', (
   assert.ok(simular({ ...a, arrastra: { puntos: 99, heridas: [] } }, b, 7).historia.length >= 0, 'nunca arranca vencido');
 });
 
-test('con un solo gladiador sano, el segundo duelo es del rival y el que queda tiene que ganar la final', () => {
-  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'agua'), [g1, g2] = m.j.estado(a).gladiadores; m.j.hacer("UPDATE gladiadores SET baja_hasta = '2027-01-09' WHERE id = ?", g2.id);
+test('con un solo gladiador, el segundo duelo es del rival y el que queda tiene que ganar la final', () => {
+  const m = mundo(), a = m.j.registrar('Los Solos', 'x', 'agua'), [g1, g2] = m.j.estado(a).gladiadores; m.j.hacer('UPDATE gladiadores SET muerto = 1 WHERE id = ?', g2.id);
   const s = m.j.estado(a).liga.find(p => p.formato === 'duelos' && (p.a === a || p.b === a)), lado = s.a === a ? 0 : 1; m.t = s.inicio - 1000; m.j.latido(); curar(m, g2.id); m.t = s.inicio + 61000; m.j.latido(); m.t = s.inicio + 10 * 60000; m.j.latido(); // la final, si hay, es a los 5 minutos
   const ds = m.j.todos('SELECT * FROM peleas WHERE serie = ? ORDER BY orden', s.id); assert.equal(JSON.parse(ds[1].resumen).ausente, true); assert.equal(ds[1].ganador, 1 - lado);
   assert.equal(ds[0][lado ? 'gl_b' : 'gl_a'], g1.id); if (ds[0].ganador === lado) { assert.equal(ds.length, 3); assert.equal(JSON.parse(ds[2][lado ? 'ficha_b' : 'ficha_a']).id, g1.id); } else assert.equal(ds.length, 2);
