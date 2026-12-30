@@ -9,7 +9,7 @@
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
 
-export const VERSION = 9; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 10; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -645,9 +645,13 @@ export function explicar(s) {
   const w = s.fin.ganador, L = s.g[1 - w], suyas = s.historia.filter(h => h.de === w), rel = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
   const lineas = suyas.map(h => `${rel(h.t)}. ${causaTexto(h.causa)[0].toUpperCase() + causaTexto(h.causa).slice(1)} y recibió ${h.golpe}${h.zona === 'cabeza' ? '' : ` en ${ZONAS[h.zona]}`}${h.brutal ? ' (brutal)' : h.grave ? ' (grave)' : ''}.`);
   if (s.fin.motivo === 'tiempo') lineas.push('Se acabó el tiempo: ganó quien terminó mejor.');
-  const n = {}; for (const h of suyas) n[h.causa] = (n[h.causa] ?? 0) + 1;
-  const peor = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  // Un consejo para cada uno, sobre lo que más veces lo lastimó.
+  const consejos = [0, 1].map(i => {
+    const n = {}; for (const h of s.historia) if (h.de !== i) n[h.causa] = (n[h.causa] ?? 0) + 1;
+    const peor = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    return peor ? CAUSAS[peor]?.[1] ?? CAUSAS.postura[1] : i === w ? 'Salió sin una herida. Así se gana.' : 'Llegar descansado y con la moral alta ayuda en peleas así.';
+  });
   if (L.ventaja <= -0.1) lineas.push(`${L.nombre} peleó con una táctica que le hacía el juego al rival.`);
   if (L.datos.sinAire > 6) lineas.push(`${L.nombre} estuvo ${Math.round(L.datos.sinAire)} segundos sin aire.`);
-  return { lineas, consejo: peor ? CAUSAS[peor]?.[1] ?? CAUSAS.postura[1] : 'Llegar descansado y con la moral alta ayuda en peleas así.' };
+  return { lineas, consejo: consejos[1 - w], consejos };
 }

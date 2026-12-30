@@ -221,3 +221,23 @@ test('los novatos nunca arrancan en primera: si la división se llena, se abre o
   const id = m.j.uno("SELECT id FROM ludus WHERE nombre = 'Nuevo 0'").id; m.j.liberar(id); assert.ok(m.j.todos('SELECT clase FROM gladiadores WHERE ludus_id = ?', id).every(g => g.clase.startsWith('novato')), 'el reemplazo está a la altura');
   pasar(m, 9); m.j.cerrar();
 });
+
+test('cada uno recibe solo lo que le dejó su pelea, y al volver ve qué pasó y qué cambió', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), b = m.j.registrar('Los Otros', 'x', 'aire'); assert.equal(m.j.estado(a).anoche, null);
+  for (const g of m.j.estado(a).gladiadores) m.j.hacer('UPDATE gladiadores SET agilidad = 9, entrena = ? WHERE id = ?', 'agilidad', g.id);
+  pasar(m, 1);
+  const e = m.j.estado(a), p = e.anoche; assert.equal(p.fecha, '2027-01-04'); assert.equal([p.a, p.b][p.mio.lado], a); assert.equal(e.novedades.find(n => / en la liga/.test(n.texto)).monto, p.mio.plata, 'cuenta lo que cobró'); assert.ok(p.mio.puntos > 0);
+  assert.ok(p.cambios.some(t => /subió a agilidad 2/.test(t)), 'avisa lo que subió de noche'); assert.ok(!p.cambios.some(t => /Abriste/.test(t)));
+  assert.ok(!JSON.stringify(e).includes('saldo')); for (const q of e.liga) assert.equal(!!q.mio, q.estado === 'terminada' && [q.a, q.b].includes(a)); assert.ok(!JSON.stringify(m.j.repeticion(p.id)).includes('"mio"')); assert.equal(m.j.repeticion(p.id, a).pelea.mio.plata, p.mio.plata);
+  assert.equal(m.j.repeticion(p.id).pelea.resumen.consejos.length, 2);
+  m.j.liberar(a); let c, i = 0; do c = m.j.registrar('Heredero ' + i++, 'x', 'agua'); while (c !== a && i < 20); assert.equal(c, a); assert.equal(m.j.estado(a).anoche, null, 'quien llega no hereda la pelea de otro'); m.j.cerrar();
+});
+
+test('la práctica es pareja, usa las reglas de siempre y no cambia nada', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), b = m.j.registrar('Los Otros', 'x', 'aire'), g = m.j.estado(a).gladiadores[0], foto = () => JSON.stringify(['gladiadores', 'ludus', 'novedades', 'peleas'].map(t => m.j.todos('SELECT * FROM ' + t))), antes = foto();
+  const total = f => f.n.fuerza + f.n.agilidad + f.n.resistencia; let gana = 0;
+  for (let i = 0; i < 300; i++) { const [x, y] = m.j.practica(a, g.id); assert.equal(x.nombre, g.nombre); assert.equal(total(x), total(y)); assert.equal(x.n.maestria, y.n.maestria); gana += simular(x, y, i * 7919 + 1).fin.ganador === 0; }
+  assert.ok(gana > 100 && gana < 200, `gana ${gana} de 300`); assert.equal(foto(), antes); assert.throws(() => m.j.practica(b, g.id));
+  m.j.hacer("UPDATE gladiadores SET clase = 'pulpo', maestria = ?, fuerza = ?, agilidad = ? WHERE id = ?", puntosDe(6), puntosDe(5), puntosDe(6), g.id); const [x, y] = m.j.practica(a, g.id); assert.equal(total(x), total(y)); assert.ok(!CLASES[y.clase].novato && Object.keys(y.elige).length);
+  m.j.cerrar();
+});

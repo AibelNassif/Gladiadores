@@ -10,6 +10,7 @@
 - **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
 - **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los únicos otros íconos son los de estado (`iconoEstado`, en `web/pista.js`): figura llena de un color con contorno de tinta. Ni emojis ni librerías.
 - **Niveles del 1 al 10** en diez tramos rectos. Las obras, igual, con los tramos que tengan.
+- **Al entrar al ludus:** primero qué pasó (hueso), después qué se decide hoy (arena), y al final las fichas.
 - **En la pelea, la arena primero.** El marcador va encima, en las esquinas, y los botones pegados abajo.
 
 ## 3D

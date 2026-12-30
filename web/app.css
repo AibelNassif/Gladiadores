@@ -76,3 +76,8 @@ table{border-collapse:collapse;width:100%;margin-top:16px}th{font-size:15px;font
 .sinCuenta{display:grid;gap:8px;border-top:3px solid var(--arena);padding-top:16px}form .ojo{background:var(--oro);padding:11px 14px}
 .cab+.ojo{max-width:none;background:var(--oro);color:var(--tinta);padding-block:9px}.cab+.ojo .tope{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.cab+.ojo a{font-weight:700;padding-block:10px}
 .elige .falta,.elige .falta:hover{background:none;color:inherit;border:2px dashed currentColor;cursor:help}.elige .falta small{display:block;font-weight:400}
+/* Qué pasó anoche, o la invitación a practicar */
+.anoche{background:var(--hueso);color:var(--tinta);border-bottom:6px solid var(--tinta);padding-block:22px 24px}.anoche :focus-visible{outline-color:var(--azul)}.anoche .tope{display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center}.anoche .fig{width:clamp(84px,15vw,170px)}.anoche h2{font-size:clamp(26px,4vw,44px)}.anoche p{margin-top:6px}.anoche ul{list-style:none;padding:0;margin:8px 0 0}.anoche .fila{margin-top:14px}
+@media(max-width:560px){.anoche .tope{align-items:start;gap:8px 14px}}
+.apuesta .tacticas+.fila{margin-top:12px}#res .deja{list-style:none;padding:0;font-size:19px}#res h3{margin-top:16px}
+#res .mas{color:var(--oro)}#res .menos{color:#ff9c88}

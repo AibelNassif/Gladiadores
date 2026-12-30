@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Práctica, final propio y resumen de anoche:** toca `servidor/juego.js`, `servidor/web.js`, `comun/combate.js`, `web/app.js` y `web/app.css`.
+Nada por ahora.
 
 ## Decidido
 
@@ -36,6 +36,14 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Pelea de práctica, final propio y qué pasó anoche. VERSION 10
+- **Práctica** (`#practica/ID`): tu gladiador contra uno parejo, con la táctica elegida. El servidor arma las dos fichas (`practica`) y la pelea corre en el navegador. No da premio, heridas ni maestría, y no guarda nada.
+- **Final propio:** dice si ganaste, cuánto cobraste, qué aprendió, si quedó herido y un consejo para tu gladiador. Quien mira de afuera ve el final de siempre.
+- **Al volver**, arriba de todo va la última pelea y lo que cambió desde entonces. Se va con "Listo", y no aparece si ya viste el final y no hubo novedades.
+- Lo que dejó cada pelea va en `resumen.saldo`. `verPelea` lo saca y le da a cada uno solo lo suyo (`mio`): no mandar `saldo` entero.
+- Las subidas de nivel por entrenamiento ahora son novedades.
+- VERSION sube porque `explicar` da un consejo para cada uno. Las reglas no cambiaron y el balance es idéntico.
 
 ### Errores de la revisión previa a publicar. VERSION 9
 - **Coliseo:** nadie pelea sin aceptar. Quien se registra recibe la invitación sin aceptar, y si no hay suplente la pelea se suspende.

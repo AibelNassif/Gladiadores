@@ -72,7 +72,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       if (ruta === 'cartelera') return json(res, juego.cartelera());
       const m = /^(envivo|repeticion|pelea)\/(\d{1,12})$/.exec(ruta), id = +m?.[2];
       if (m?.[1] === 'pelea') return json(res, juego.peleaPublica(id));
-      if (m?.[1] === 'repeticion') return json(res, juego.repeticion(id));
+      if (m?.[1] === 'repeticion') return json(res, juego.repeticion(id, quien(req)));
       if (m) {
         if (!juego.vivas.has(id)) throw mal('Esa pelea no está en vivo.', 404); if (juego.lleno(id)) throw mal('La tribuna está llena.', 503);
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); return juego.mirar(id, res, quien(req));
@@ -89,6 +89,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       const t = leer(req, 'sesion'), v = Date.now() + DIAS * 864e5; if (juego.hacer('UPDATE sesiones SET vence = ? WHERE token = ? AND vence < ?', v, sha(t), v - 864e5).changes) galleta(res, t, DIAS * 86400);
       return json(res, juego.estado(yo));
     }
+    const pr = /^practica\/(\d{1,12})$/.exec(ruta); if (pr) return json(res, juego.practica(yo, +pr[1]));
     throw mal('No existe.', 404);
   }
   // Vista previa del enlace en WhatsApp y redes. Nunca dice quién ganó.
