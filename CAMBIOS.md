@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Domingo a la tarde: los cuatro a la vez. Toca `comun/combate.js` (exporta la ayuda en el dos contra uno; el 1 contra 1 no cambia), `comun/cuatro.js` (nuevo), `servidor/juego.js` (cerrar y armar esa pelea), `web/coliseo.js`, `web/vista.js` y `web/app.js` (dibujar cuatro), `test/`.
 
 ## Decidido
 
@@ -34,6 +34,7 @@ Nada por ahora.
 
 ## Por decidir
 
+- Qué pasa cuando un ludus no tiene a nadie sano para el turno siguiente. Hoy la pelea no se hace, y pasa demasiado (ver "Sucesos del día").
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
 - Qué ideas de [docs/investigacion-juegos.md](docs/investigacion-juegos.md) se hacen primero.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
@@ -46,8 +47,10 @@ Nada por ahora.
 - Tabla nueva `sucesos` (se crea sola). Se sortea la primera vez que el dueño entra y queda fijo. Efectos al momento, por la acción `suceso`. Los ludus de la computadora no tienen. No toca `comun/`.
 - Una lesión deja sin pelear ni entrenar ese día, y solo puede salir si queda otro sano.
 - Aparece al entrar a Pelea, después de lo de anoche. "Decidir después" lo deja en Entrenar, botón rojo "Hoy".
-- Medido en 28 días, 30 ludus por forma de elegir: suma entre 7 y 12% de puntos. La primera salida da más fama y cansa; la segunda conserva energía y plata.
+- Medido en 28 días, 16 ludus por forma de elegir: suma cerca de 20% de puntos contra no elegir nunca, y las dos salidas rinden parecido. La primera salida da más fama y cansa; la segunda conserva energía y plata.
 - De paso: una acción propia ya no vuelve a abrir "Anoche ganaste"; Pelea y Entrenar entran en celular con tres gladiadores.
+- **Arreglado:** desde la VERSION 12 ningún gladiador guardaba récord, cansancio, maestría, heridas ni muerte: un comentario `//` a mitad de línea en `cerrarPelea` anulaba el `guardar`. Las medidas de economía de esa entrada conviene repetirlas.
+- **Sin resolver, por ese arreglo:** ahora que las heridas cuentan, con dos turnos por día se quedan sin rival 43 de cada 100 peleas de las 12 y 61 de cada 100 series de las 19 (28 días, 6 mundos). Propuesta medida, sin aplicar: si no queda nadie sano, sale el menos lastimado; baja a casi 0.
 - **Arreglado:** después de los duelos de las 19 el ludus no abría (`vAnoche` buscaba un gladiador que la serie no tiene). Ahora `vAnocheSerie` cuenta duelo por duelo. En medio de una serie no se puede decidir el suceso.
 
 ### Cada bestia con su aspecto propio
