@@ -8,7 +8,12 @@
 - **Tinta.** Los contornos y los marcos son violeta casi negro, gruesos y rectos. Sin sombras difusas, vidrios ni esquinas redondeadas.
 - **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
 - **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
-- **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los únicos otros íconos son los de estado (`iconoEstado`, en `web/pista.js`): figura llena de un color con contorno de tinta. Ni emojis ni librerías.
+- **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los íconos de estado están en `web/pista.js` (`iconoEstado`).
+- **Menos texto, más dibujo.** Menú, solapas, stats, plata, fama, energía, equipo y botones de compra van con su dibujo de `web/iconos.js` (`ic`). Se pintan como las bestias: color plano, una franja de sombra abajo a la derecha con rayado de tinta y contorno fino, en una grilla de 24. Ni emojis ni librerías.
+- **El nombre nunca se pierde.** Todo dibujo que se toca lleva `aria-label` y su cuadrito (`data-pista`). La solapa y el banderín elegidos muestran además su nombre. Los avisos y los motivos ("te faltan 150") siguen escritos.
+- **El menú son banderines** colgados de la baranda dorada, como los de la arena: violeta, y el elegido en oro y más largo. Arriba en computadora, abajo en celular vertical.
+- **Fondos del escenario, no colores lisos:** la arena rastrillada en círculos donde se decide la pelea y los tablones de la tribuna en las hojas. Son gradientes de CSS: no pesan.
+- **Stats en filas finas:** el dibujo en un cuadrado de su color (fuerza naranja, agilidad celeste, resistencia rojo, maestría verde), diez tramos y el número. Lo entrenado va en tinta y lo que suma el equipo en oro.
 - **Niveles del 1 al 10** en diez tramos rectos. Las obras, igual, con los tramos que tengan.
 - **Nada se desliza.** Cada pantalla entra entera. Lo que no entra pasa de página con botones, rueda o dedo; nunca con barra de desplazamiento. Probar en 360×640, 390×700, 844×390, 1280×720 y 1920×1080.
 - **Al entrar al ludus:** primero qué pasó, en pantalla propia, y después qué se decide hoy.

@@ -101,3 +101,44 @@ table{border-collapse:collapse;width:100%;background:var(--hueso);color:var(--ti
 /* En pantallas grandes, todo crece junto */
 @media(min-width:1600px) and (min-height:900px){.casa,.lugar{zoom:1.3}}
 @media(min-width:2300px) and (min-height:1250px){.casa,.lugar{zoom:1.75}}
+/* Íconos, banderines y fondos (web/iconos.js). Lo que se toca muestra su dibujo; el nombre sale en el cuadrito y, en lo elegido, al lado. */
+.ic2{display:inline-block;vertical-align:-.28em;flex:none}
+main.arena{background:var(--arena) repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#f0bc5c 15px 18px)}
+main.hoja{background:repeating-linear-gradient(90deg,#0000 0 86px,#2b134d 86px 92px),var(--violeta)}
+.cab>p span{display:inline-flex;align-items:center;gap:6px}.cab>p .ic2{width:26px;height:26px}
+.cab button{text-decoration:none;min-width:48px;display:grid;place-items:center}.cab button .ic2{width:30px;height:30px}
+/* El menú son banderines colgados de la baranda dorada */
+nav{align-self:stretch;border-top:12px solid var(--oro);box-shadow:inset 0 3px 0 var(--tinta);gap:6px;padding:0 10px}
+nav a,.casa:has(main) nav a[aria-current]{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;width:66px;min-height:60px;padding:6px 0 16px;color:var(--tinta);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 80' preserveAspectRatio='none'%3E%3Cpath d='M2 0h62v64L33 78 2 64Z' fill='%235a2b94' stroke='%2322123a' stroke-width='4' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M44 2h18v61l-18 7Z' fill='%233d1a6b' opacity='.6'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;font:400 11px/1 var(--tit)}
+.casa:has(main) nav a[aria-current]{color:var(--tinta);min-height:74px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 80' preserveAspectRatio='none'%3E%3Cpath d='M2 0h62v64L33 78 2 64Z' fill='%23ffc02e' stroke='%2322123a' stroke-width='4' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M44 2h18v61l-18 7Z' fill='%23d98a16' opacity='.6'/%3E%3C/svg%3E")}
+nav a span{display:none}nav a[aria-current] span{display:block}nav a:hover{color:var(--tinta);filter:brightness(1.12)}nav a .ic2{width:34px;height:34px}
+/* Solapas: el dibujo, y el nombre solo en la elegida */
+.subs a{gap:8px;min-width:52px;justify-content:center;padding:4px 10px;border:3px solid var(--tinta)}.subs a span{display:none}.subs a[aria-current] span{display:inline}.subs a .ic2{width:30px;height:30px}
+/* Stats en filas finas: dibujo, tramos (lo entrenado en tinta, lo que suma el equipo en oro) y el número */
+.stats .fila-st{grid-template-columns:auto 1fr auto;gap:0 12px;padding:0 12px 0 0;min-height:50px;align-items:stretch}
+.fila-st .sq{grid-row:1;display:grid;place-items:center;width:54px;background:var(--s);border-right:3px solid var(--tinta)}
+.st-fuerza{--s:#ffa04a}.st-agilidad{--s:#38c1d9}.st-resistencia{--s:#ff5a3c}.st-maestria{--s:#86cf4c}.st-descanso{--s:#3a1a63}
+.fila-st .nv{grid-column:2;grid-row:1;align-self:center;height:12px;background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 3px),var(--f1,var(--hueso)) calc(10% - 3px) 10%),linear-gradient(var(--c),var(--c)) 0/var(--n) 100% no-repeat,linear-gradient(var(--oro),var(--oro)) 0/var(--e,0) 100% no-repeat,linear-gradient(#a58ab0,#a58ab0) 0/var(--f) 100% no-repeat,#e2cfa6}
+.fila-st b{grid-column:3;grid-row:1;align-self:center;font-size:26px}.fila-st b small{font:700 13px/1 Asap,sans-serif;color:#8a5a00;margin-left:3px;vertical-align:super}
+.fila-st .en{grid-column:2/-1;grid-row:1;align-self:center;justify-self:end;font:400 20px/1 var(--tit)}
+.stats button.fila-st[aria-pressed=true]{background:var(--oro);--f1:var(--oro)}
+.en{display:inline-flex;align-items:center;gap:3px;font-weight:700}
+/* Equipo puesto: tres lugares que llevan a la armería */
+.stats .equipo{grid-column:1/-1}.equipo{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;background:var(--hueso);color:var(--tinta);border:3px solid var(--tinta);text-decoration:none}.eq:hover{background:#fff}
+.eq.vacio{background:#fff0cf66;border-style:dashed}.eq.vacio .ic2{opacity:.3}.eq .mas{position:absolute;top:2px;right:7px;font:400 20px/1 var(--tit);color:var(--tinta)}
+.bons{display:flex;gap:8px}.chip{display:inline-flex;align-items:center;gap:1px;font:400 15px/1 var(--tit)}
+.gotas{display:flex;justify-content:center}.ritmos .en{font-size:15px}
+.carta dl.chicas div{align-items:center}.carta dl.chicas dt{display:flex}
+.cuantos{display:flex;align-items:center;gap:10px;font:400 24px var(--tit)}
+.lista .datos{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px;font-weight:700}.lista .datos>span{display:inline-flex;align-items:center;gap:5px}
+.precio{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;font-family:var(--tit);min-width:110px}.precio small{flex-basis:100%;text-align:center;font:700 13px/1.1 Asap,sans-serif;color:#b3200c}
+.armeria .pieza{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.armeria .pieza>span:nth-child(2){min-width:150px}.armeria .pieza b{font:400 17px/1.1 var(--tit);display:block;margin-bottom:4px}.armeria .pieza small{font-weight:700;color:#174ab0}.armeria .ya{background:#ffe9b8;margin-inline:-18px;padding-inline:18px!important}
+@media(orientation:portrait){
+  nav{border-top-width:10px;gap:4px;padding:0 6px env(safe-area-inset-bottom)}nav a,.casa:has(main) nav a[aria-current]{flex:1;width:auto;min-height:54px;padding-bottom:14px}.casa:has(main) nav a[aria-current]{min-height:66px}
+  .fila-st .sq{width:46px}.fila-st .sq .ic2{width:30px;height:30px}.stats .fila-st{min-height:44px}.equipo .eq{min-height:50px}.eq .ic2{width:34px;height:34px}.armeria .ya{margin-inline:-12px;padding-inline:12px!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+  nav{border-top-width:8px}nav a,.casa:has(main) nav a[aria-current]{width:54px;min-height:46px;padding:3px 0 12px}.casa:has(main) nav a[aria-current]{min-height:54px}nav a .ic2{width:26px;height:26px}nav a span{display:none!important}
+  .subs a .ic2{width:24px;height:24px}.stats .fila-st{min-height:42px}.fila-st .sq{width:40px}.fila-st .sq .ic2{width:26px;height:26px}.equipo .eq{min-height:44px}
+}

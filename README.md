@@ -50,6 +50,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `comun/clases.js` | Clases, golpes, habilidades, tácticas. Solo números y textos |
 | `comun/jefe.js` | Jefes del Coliseo: sus fichas y la pelea de dos contra uno |
 | `comun/combate.js` | Reglas de la pelea. Corre en el servidor, en el laboratorio y en las repeticiones |
+| `comun/equipo.js` | Arma, casco y armadura: qué suma cada pieza y cuánto cuesta |
 | `comun/entreno.js` | Minijuegos de entrenamiento: qué toca hoy y qué nota lleva |
 | `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
 | `servidor/sucesos.js` | Sucesos del día: situaciones, efectos, sorteo |
@@ -57,6 +58,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `servidor/web.js` | HTTP, sesiones, API |
 | `servidor/google.js` | Ida y vuelta para entrar con Google |
 | `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta, dibujos del pelaje y poses. `unir()` junta piezas para dibujar menos |
+| `web/iconos.js` | Los íconos de la interfaz, pintados como las bestias |
 | `web/aspecto.js` | El aspecto de cada gladiador: color, dibujo, piel y rarezas, a partir de su número |
 | `web/retrato.js` | El retrato propio de cada gladiador, sacado del modelo 3D en el navegador |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados. Medidor con `?medir` |

@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- Íconos, fondos, ficha compacta y equipo (arma, casco, armadura) por gladiador. Rama `claude/iconos-equipo`. Toca `web/` (app.js, app.css, estilo.css, íconos nuevos), `servidor/juego.js` y `servidor/reglas.js` (comprar equipo), `comun/` (catálogo de equipo y sumarlo a las stats), `DESIGN.md`, `test/`.
+Nada por ahora.
 
 ## Decidido
 
@@ -40,6 +40,17 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Íconos, banderines, fondos y equipo por gladiador
+- **Íconos:** `web/iconos.js` dibuja 46 íconos propios en SVG, pintados como las bestias. El menú son banderines colgados de la baranda; las solapas muestran el dibujo y, la elegida, su nombre. Todo lleva `aria-label` y cuadrito. Reglas nuevas en DESIGN.md.
+- **Fondos:** la arena rastrillada y los tablones de la tribuna, con gradientes de CSS.
+- **Entrenar:** las stats son filas finas con su dibujo; arriba, los tres lugares del equipo.
+- **Equipo:** `comun/equipo.js`. Arma, casco y armadura; todos arrancan con espada de hierro (+1 de fuerza). Se compra en Ludus > Armería; la pieza que se cambia se vende sola por la mitad. Suma hasta 3 por stat, ninguna pasa de 10 y nunca suma maestría. Las habilidades salen de lo entrenado; el estilo de pelea sí cuenta el equipo, porque sale de las stats con que pelea.
+- **Balance:** `node herramientas/equipo.js [peleas] "fuerza:1;resistencia:2"` mide cuánto gana un gladiador con esa pieza contra el mismo sin ella. Con nivel 4 en todo, +1 en una stat gana cerca del 60%, y todo al máximo (+3 fuerza y +3 resistencia) el 70%. La resistencia por encima de +1 casi no suma con nivel 4, pero sí con nivel 7.
+- **Ludus de la computadora:** sus graduados traen equipo según su maestría (`equipoPara`).
+- **Base:** columna nueva `equipo` en gladiadores; los que ya existían reciben la espada de hierro. El campo que el estado mandaba como `equipo` (lo que cuesta graduarse en cada clase) ahora se llama `costoClase`.
+- No toca `comun/combate.js`, así que `VERSION` sigue igual: las repeticiones usan la ficha guardada de cada pelea.
+- Probado con las 86 pruebas y dibujando cada pantalla en un DOM falso. Falta mirarlo en un navegador.
 
 ### El juez se ve en su palco
 - **Por qué:** en la segunda revisión, el juez era solo un texto en una esquina. Aibel eligió verlo darse vuelta.

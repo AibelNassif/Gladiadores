@@ -505,7 +505,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   function rivalDe(yo) {
     const p = uno("SELECT * FROM peleas WHERE estado = 'pendiente' AND tipo <> 'jefe' AND (a = ? OR b = ?) ORDER BY inicio, id", yo, yo); if (!p) return null; const id = p.a === yo ? p.b : p.a;
     const l = uno('SELECT nombre, elemento FROM ludus WHERE id = ?', id);
-    return { pelea: p.id, ludus: l.nombre, elemento: l.elemento, gladiadores: plantel(id).map(g => ({ nombre: g.nombre, clase: g.clase, especie: g.especie ?? g.clase, aspecto: g.aspecto, n: g.n, sano: g.baja_hasta < p.fecha })) };
+    return { pelea: p.id, ludus: l.nombre, elemento: l.elemento, gladiadores: plantel(id).map(g => ({ nombre: g.nombre, clase: g.clase, especie: g.especie ?? g.clase, aspecto: g.aspecto, n: g.n, equipo: g.equipo, sano: g.baja_hasta < p.fecha })) };
   }
   function estado(yo) {
     const { clave, ...l } = ludusDe(yo), f = hoy(), sem = lunesDe(f), gs = plantel(yo), ents = todos('SELECT * FROM entrenadores WHERE ludus_id = ?', yo), lug = Object.fromEntries(AREAS.map(a => [a, nivelEspacio(l.espacios[a], f)])), esp = Object.fromEntries(AREAS.map(a => [a, { ...l.espacios[a], anda: nivelEspacio(l.espacios[a], f) }]));
