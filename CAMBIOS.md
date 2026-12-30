@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Íconos, fondos, ficha compacta y equipo (arma, casco, armadura) por gladiador. Rama `claude/iconos-equipo`. Toca `web/` (app.js, app.css, estilo.css, íconos nuevos), `servidor/juego.js` y `servidor/reglas.js` (comprar equipo), `comun/` (catálogo de equipo y sumarlo a las stats), `DESIGN.md`, `test/`.
 
 ## Decidido
 
