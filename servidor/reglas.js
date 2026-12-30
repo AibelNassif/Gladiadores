@@ -1,5 +1,6 @@
 // Números de la economía y el entrenamiento, y generación de personajes. Sin base de datos.
 // Las stats y la maestría se guardan en puntos ganados; el nivel del 1 al 10 sale de nivelDe (comun/clases.js).
+import { conEquipo, equipoPara, EQUIPO_INICIAL } from '../comun/equipo.js';
 import { CLASES, BESTIAS, ESPECIES, STATS, GRADUA, NIVELES_HAB, TOPE, nivelDe, puntosDe, interno, novatoDe, bestiasDe, animalesDe, opcionesDe, cumple, requisitos, habilidadesDe, dominioDe, especieDe } from '../comun/clases.js';
 
 export const REGLAS = {
@@ -72,12 +73,12 @@ export function nuevoNovato(elemento, puerta = 1) {
   const orientado = puerta >= 3 && Math.random() < 0.5 ? al(bestiasDe(elemento)) : null; if (orientado) { const c = CLASES[orientado]; orden.sort((a, b) => (b === c.principal) * 2 + (b === c.secundaria) - (a === c.principal) * 2 - (a === c.secundaria)); }
   const especialista = Math.random() < 0.5; for (let i = 0; i < extra; i++) { const k = orden[especialista ? n[orden[0]] < 5 ? 0 : 1 : i % 2]; n[k]++; }
   const maestria = puerta >= 5 && Math.random() < 0.5 ? 3 : orientado ? 2 : 1, arma = puerta >= 4 && orientado && Math.random() < 0.5 ? orientado : null;
-  return { nombre: `${al(NOMBRES)} ${al(APODOS)}`, clase: novatoDe(elemento), ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, puntosDe(v)])), maestria: puntosDe(maestria), maestrias: {}, elige: {}, orientado, arma, prima: 40 * extra + 30 * (maestria - 1) + (arma ? 80 : 0) };
+  return { nombre: `${al(NOMBRES)} ${al(APODOS)}`, clase: novatoDe(elemento), ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, puntosDe(v)])), maestria: puntosDe(maestria), maestrias: {}, elige: {}, equipo: { ...EQUIPO_INICIAL }, orientado, arma, prima: 40 * extra + 30 * (maestria - 1) + (arma ? 80 : 0) };
 }
 // Uno ya graduado, para los ludus de la computadora.
 export function nuevoGraduado(elemento, maestria) {
   const g = nuevoNovato(elemento), especie = al(animalesDe(elemento)), clase = Math.random() < 0.8 ? ESPECIES[especie].arma : al(BESTIAS), c = CLASES[clase], n = lim(maestria, 4, 10); // dos de cada diez usan un arma que no es la de su especie
-  Object.assign(g, { especie, clase, maestria: puntosDe(n), [c.principal]: puntosDe(lim(n, 1, 10)), [c.secundaria]: puntosDe(lim(n - 1, 1, 10)) }); const otra = Object.keys(STATS).find(k => k !== c.principal && k !== c.secundaria); g[otra] = puntosDe(lim(n - 2, 1, 10)); g.elige = eleccionSola(g); return g;
+  Object.assign(g, { especie, clase, maestria: puntosDe(n), [c.principal]: puntosDe(lim(n, 1, 10)), [c.secundaria]: puntosDe(lim(n - 1, 1, 10)) }); const otra = Object.keys(STATS).find(k => k !== c.principal && k !== c.secundaria); g[otra] = puntosDe(lim(n - 2, 1, 10)); g.equipo = equipoPara(n); g.elige = eleccionSola(g); return g;
 }
 // Elige al azar entre lo que le da: para los de la computadora.
 export function eleccionSola(g) { const n = niveles(g), e = { ...g.elige }; for (const nv of NIVELES_HAB) { if (e[nv]) continue; const ops = opcionesDe(g.clase, nv).filter(h => cumple(n, requisitos(g.clase, h))); if (ops.length) e[nv] = al(ops).op; } return e; }
@@ -130,5 +131,6 @@ export function ficha(g, fecha = '') {
   const n = niveles(g), elige = { ...g.elige }; if (g.estudia_hasta > fecha) delete elige[g.estudia];
   if (fecha && g.baja_hasta >= fecha) for (const [k, v] of Object.entries(g.secuela ?? {})) n[k] = Math.max(1, n[k] - v); // herido: pelea sin lo que perdió
   const dominio = Object.fromEntries(Object.entries(g.dominio ?? {}).map(([k, v]) => [k, dominioDe(v)]).filter(([, d]) => d > 0));
-  return { id: g.id, nombre: g.nombre, clase: g.clase, ...(g.especie && { especie: g.especie }), ...(Object.keys(dominio).length && { dominio }), aspecto: g.aspecto, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
+  // n queda con lo entrenado (las habilidades salen de ahí); en la pelea cuenta además el equipo.
+  return { id: g.id, nombre: g.nombre, clase: g.clase, ...(g.especie && { especie: g.especie }), ...(Object.keys(dominio).length && { dominio }), aspecto: g.aspecto, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(conEquipo(n, g.equipo)).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
 }

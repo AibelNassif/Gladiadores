@@ -63,7 +63,7 @@ test('los voluntarios nacen novatos, con el perfil que dice la Puerta', () => {
 test('graduarse: maestría 4, animal del elemento y equipo pago; después elige habilidades', () => {
   const m = mundo(), a = m.j.registrar('Los Firmes', 'x', 'agua'), b = m.j.registrar('Otros', 'x', 'aire'), id = m.j.estado(a).gladiadores[0].id, A = m.j.acciones, g = () => m.j.estado(a).gladiadores.find(x => x.id === id), pone = (k, n) => m.j.hacer(`UPDATE gladiadores SET ${k} = ? WHERE id = ?`, puntosDe(n), id);
   assert.throws(() => A.graduar(a, { id, clase: 'pulpo' }), /maestría 4/); pone('maestria', 4); assert.throws(() => A.graduar(a, { id, clase: 'toro' }), /no es de su elemento/); assert.throws(() => A.graduar(a, { id, clase: 'constructor' }), /no es de su elemento/); assert.throws(() => A.graduar(b, { id, clase: 'pulpo' }), /no es de tu ludus/);
-  assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'a' }), /Todavía/); assert.deepEqual([g().equipo.pulpo, g().equipo.cangrejo, Object.keys(g().equipo).length], [550, 500, 6]); assert.deepEqual(g().animales, ['pulpo', 'cangrejo']); A.graduar(a, { id, clase: 'pulpo' }); assert.equal(g().clase, 'pulpo'); assert.equal(m.j.estado(a).ludus.dinero, 650); assert.throws(() => A.graduar(a, { id, clase: 'cangrejo' }), /Ya se graduó/);
+  assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'a' }), /Todavía/); assert.deepEqual([g().costoClase.pulpo, g().costoClase.cangrejo, Object.keys(g().costoClase).length], [550, 500, 6]); assert.deepEqual(g().animales, ['pulpo', 'cangrejo']); A.graduar(a, { id, clase: 'pulpo' }); assert.equal(g().clase, 'pulpo'); assert.equal(m.j.estado(a).ludus.dinero, 650); assert.throws(() => A.graduar(a, { id, clase: 'cangrejo' }), /Ya se graduó/);
   A.elegir(a, { id, nivel: 4, op: 'b' }); assert.deepEqual(g().elige, { 4: 'b' }); assert.throws(() => A.elegir(a, { id, nivel: 5, op: 'a' }), /no cumple/); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'c' }), /no existe/); assert.equal(m.j.estado(a).ludus.dinero, 650, 'elegir por primera vez es gratis');
   A.elegir(a, { id, nivel: 4, op: 'a' }); assert.equal(m.j.estado(a).ludus.dinero, 450); assert.ok(g().estudiando); assert.throws(() => A.elegir(a, { id, nivel: 4, op: 'b' }), /aprendiendo otra/); pasar(m, 3); assert.ok(!g().estudiando);
   m.j.hacer('UPDATE ludus SET dinero = 10 WHERE id = ?', a); const otro = m.j.estado(a).gladiadores.find(x => x.id !== id); m.j.hacer('UPDATE gladiadores SET maestria = 60 WHERE id = ?', otro.id); assert.throws(() => A.graduar(a, { id: otro.id, clase: 'pulpo' }), /No te alcanza/); m.j.cerrar();
@@ -439,4 +439,23 @@ test('la secuela de una herida vieja no vuelve con una lesión nueva', () => {
   const m = mundo(), a = m.j.registrar('Los Rengos', 'x', 'agua'), [g] = m.j.todos('SELECT * FROM gladiadores WHERE ludus_id = ?', a);
   m.j.hacer("UPDATE gladiadores SET secuela = ?, baja_hasta = '2027-01-01' WHERE id = ?", JSON.stringify({ fuerza: 2 }), g.id); m.j.hacer("UPDATE peleas SET estado = 'cancelada'"); pasar(m, 1); // sin peleas: que no se lastime de nuevo
   assert.deepEqual(JSON.parse(m.j.uno('SELECT secuela FROM gladiadores WHERE id = ?', g.id).secuela), {}, 'curado, al cerrar el día ya no debe nada');
+});
+
+test('equipo: todos arrancan con espada de hierro, comprar cambia la pieza y vende la anterior por la mitad', () => {
+  const m = mundo(), a = m.j.registrar('Los Leones', 'x', 'agua'), g = m.j.estado(a).gladiadores[0], plata = () => m.j.estado(a).ludus.dinero; m.j.hacer('UPDATE ludus SET dinero = 3000 WHERE id = ?', a);
+  assert.deepEqual(g.equipo, { arma: 'espadaHierro' });
+  const sin = ficha({ ...g, equipo: {} }), con = ficha(g); assert.ok(con.fuerza > sin.fuerza, 'la espada suma fuerza en la pelea'); assert.deepEqual(con.n, sin.n, 'pero no a lo entrenado');
+  const antes = plata(); m.j.acciones.equipar(a, { id: g.id, pieza: 'espadaBronce' }); assert.equal(plata(), antes - 600, 'la de hierro no costó nada');
+  m.j.acciones.equipar(a, { id: g.id, pieza: 'espadaLiviana' }); assert.equal(plata(), antes - 600 - 900 + 300, 'la de bronce vuelve por la mitad');
+  m.j.acciones.equipar(a, { id: g.id, pieza: 'cascoCuero' }); assert.deepEqual(m.j.estado(a).gladiadores[0].equipo, { arma: 'espadaLiviana', casco: 'cascoCuero' });
+  assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'cascoCuero' }), /Ya la tiene/); assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'escudoMagico' }), /no existe/);
+  assert.throws(() => m.j.acciones.sacarEquipo(a, { id: g.id, lugar: 'arma' }), /Sin arma/);
+  const x = plata(); m.j.acciones.sacarEquipo(a, { id: g.id, lugar: 'casco' }); assert.equal(plata(), x + 100); assert.ok(!m.j.estado(a).gladiadores[0].equipo.casco);
+  m.j.hacer('UPDATE ludus SET dinero = 100 WHERE id = ?', a); assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'segmentada' }), /No te alcanza/); m.j.cerrar();
+});
+
+test('equipo: suma hasta 3 por stat y ninguna pasa de 10', async () => {
+  const { conEquipo, sumaEquipo } = await import('../comun/equipo.js');
+  assert.deepEqual(sumaEquipo({ arma: 'espadaNorico', casco: 'galea', armadura: 'segmentada' }), { fuerza: 3, resistencia: 3, agilidad: 1 });
+  assert.deepEqual(conEquipo({ fuerza: 9, agilidad: 2, resistencia: 4, maestria: 3 }, { arma: 'espadaNorico', armadura: 'cueroGlad' }), { fuerza: 10, agilidad: 3, resistencia: 5, maestria: 3 });
 });
