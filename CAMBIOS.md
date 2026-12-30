@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Jugar como invitado:** toca `servidor/`, `web/app.js` y `web/app.css`.
 
 ## Decidido
 
