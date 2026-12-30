@@ -6,6 +6,7 @@ import { VERSION, CONFIG, juezDe, crearCombate, avanzar, accionPublico, accionJu
 import { reloj, sumarDias, diaSemana, lunesDe } from './tiempo.js';
 import { JUEGOS, areaDe, nota, reto } from '../comun/entreno.js';
 import { REGLAS, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, ficha } from './reglas.js';
+import { crearSucesos } from './sucesos.js';
 
 export class ErrorJuego extends Error {}
 const falla = t => { throw new ErrorJuego(t); };
@@ -215,7 +216,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       let l = deAbajo(); if (!l) { const d = nuevaDivision(); fixture(lunesDe(hoy()), d); l = deAbajo(); }
       // Toma el lugar de un ludus de la computadora, con sus fechas de liga. El Coliseo lo tiene que aceptar.
       for (const m of ['a', 'b']) hacer(`UPDATE peleas SET acepta_${m} = 0 WHERE tipo = 'coliseo' AND estado = 'pendiente' AND ${m} = ?`, l.id);
-      hacer('DELETE FROM gladiadores WHERE ludus_id = ?', l.id); hacer('DELETE FROM novedades WHERE ludus_id = ?', l.id);
+      hacer('DELETE FROM gladiadores WHERE ludus_id = ?', l.id); hacer('DELETE FROM novedades WHERE ludus_id = ?', l.id); sucesos.olvidar(l.id);
       hacer('UPDATE ludus SET nombre = ?, clave = ?, dinero = ?, fama = ?, titular = NULL, elemento = ?, mejoras = ?, espacios = ? WHERE id = ?', nombre, clave, REGLAS.dineroInicial, REGLAS.famaInicial, elemento, JSON.stringify(mejorasNuevas()), JSON.stringify(espaciosNuevos()), l.id);
 for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento)); tanda(ludusDe(l.id));
       meta('alta' + l.id, ahora()); pagar(l.id, 0, `Abriste tu ludus de ${min(AMBIENTES[elemento].nombre)} con dos novatos.`); return l.id;
@@ -224,6 +225,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   // Un invitado no tiene cómo volver: al cerrar sesión, o cuando se le vence, su ludus pasa a la computadora y sigue la liga.
   const invitado = id => !!uno("SELECT 1 FROM ludus WHERE id = ? AND clave LIKE 'invitado:%'", id);
   const liberar = id => tx(() => {
+    sucesos.olvidar(id);
     const { division } = ludusDe(id); hacer('DELETE FROM gladiadores WHERE ludus_id = ? OR espera_en = ?', id, id); for (const t of ['sesiones', 'entrenadores', 'novedades']) hacer(`DELETE FROM ${t} WHERE ludus_id = ?`, id);
     hacer('UPDATE ludus SET nombre = ?, clave = NULL, dinero = 0, fama = ?, titular = NULL, mejoras = ?, espacios = ? WHERE id = ?', nombreBot(), famaBot(division), JSON.stringify(mejorasNuevas()), JSON.stringify(espaciosNuevos()), id);
     hacer("UPDATE peleas SET estado = 'cancelada' WHERE tipo = 'evento' AND estado = 'pendiente' AND (a = ? OR b = ?)", id, id); for (const m of ['a', 'b']) hacer(`UPDATE peleas SET acepta_${m} = 1 WHERE tipo = 'coliseo' AND estado = 'pendiente' AND ${m} = ?`, id);
@@ -236,7 +238,9 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   const afuera = (v, yo) => { if ((v.tarjetas.get(yo) ?? 0) >= 2) falla(`${juezDe(v.s.juez)?.nombre ?? 'El juez'} te sacó del estadio. Tu gladiador sigue solo.`); };
   const duenio = (v, yo) => v.p.a === yo ? 0 : v.p.b === yo ? 1 : falla('Ese gladiador no es tuyo.');
   function mandar(v, bando, o) { const a = { tick: v.s.tick, bando, ...o }, r = accionJugador(v.s, bando, a); if (r.ok) { v.acciones.push(a); hacer('UPDATE peleas SET acciones = ? WHERE id = ?', JSON.stringify(v.acciones), v.p.id); } return r; }
+  const sucesos = crearSucesos({ uno, todos, hacer, tx, hoy, sumarDias, plantel, guardar, ludusDe, pagar, ocupado, falla, azar: randomInt, desde: id => { const t = meta('alta' + id); return t ? R.fecha(+t) : ''; } });
   const acciones = {
+    suceso: (yo, o) => sucesos.elegir(yo, o),
     gladiador(yo, { id, entrena, tactica, titular, ritmo }) {
       mio(yo, id);
       if (entrena !== undefined) { if (typeof entrena !== 'string' || !entrenable(entrena)) falla('Ese entrenamiento no existe.'); hacer('UPDATE gladiadores SET entrena = ? WHERE id = ?', entrena, id); }
@@ -347,7 +351,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   }
   function estado(yo) {
     const { clave, ...l } = ludusDe(yo), f = hoy(), sem = lunesDe(f), gs = plantel(yo), ents = todos('SELECT * FROM entrenadores WHERE ludus_id = ?', yo), lug = Object.fromEntries(AREAS.map(a => [a, nivelEspacio(l.espacios[a], f)])), esp = Object.fromEntries(AREAS.map(a => [a, { ...l.espacios[a], anda: nivelEspacio(l.espacios[a], f) }]));
-    return { ahora: ahora(), hoy: f, hora, zona, ludus: { ...l, invitado: clave.startsWith('invitado:'), espacios: esp, camas: camas(l), lugaresEntrenador: REGLAS.maxEntrenadores + l.mejoras.casa, ingresos: ingresos(l.mejoras, l.fama, gs.reduce((n, g) => n + g.victorias, 0)) }, reglas: REGLAS, mejoras: MEJORAS, novatos: l.division === ultima(), gladiadores: gs.map(g => ({ ...g, sano: g.baja_hasta < f, riesgo: riesgoDe(g), marcaHoy: marcaDe(g, f), suma: JUEGOS[areaDe(g.entrena)] && g.baja_hasta < f && !(g.estudia_hasta > f) ? rinde(g, ents, lug, f) : 0, estudiando: g.estudia_hasta > f, equipo: CLASES[g.clase].novato ? Object.fromEntries(bestiasDe(l.elemento).map(c => [c, costoEquipo(g, c)])) : null })), elegido: disponible(yo, f)?.id ?? null, rival: rivalDe(yo), anoche: anoche(yo), entrenadores: ents,
+    return { ahora: ahora(), hoy: f, hora, zona, ludus: { ...l, invitado: clave.startsWith('invitado:'), espacios: esp, camas: camas(l), lugaresEntrenador: REGLAS.maxEntrenadores + l.mejoras.casa, ingresos: ingresos(l.mejoras, l.fama, gs.reduce((n, g) => n + g.victorias, 0)) }, reglas: REGLAS, mejoras: MEJORAS, novatos: l.division === ultima(), gladiadores: gs.map(g => ({ ...g, sano: g.baja_hasta < f, riesgo: riesgoDe(g), marcaHoy: marcaDe(g, f), suma: JUEGOS[areaDe(g.entrena)] && g.baja_hasta < f && !(g.estudia_hasta > f) ? rinde(g, ents, lug, f) : 0, estudiando: g.estudia_hasta > f, equipo: CLASES[g.clase].novato ? Object.fromEntries(bestiasDe(l.elemento).map(c => [c, costoEquipo(g, c)])) : null })), elegido: disponible(yo, f)?.id ?? null, rival: rivalDe(yo), anoche: anoche(yo), suceso: sucesos.ver(yo), entrenadores: ents,
       voluntarios: todos('SELECT * FROM gladiadores WHERE espera_en = ? ORDER BY id', yo).map(glad), mercado: { entrenadores: todos('SELECT * FROM entrenadores WHERE ludus_id IS NULL') },
       tabla: tabla(sem, l.division), divisiones: divisiones().length, liga: todos("SELECT * FROM peleas WHERE tipo = 'liga' AND semana = ? AND division = ? ORDER BY inicio, id", sem, l.division).map(p => verPelea(p, yo)),
       eventos: todos("SELECT * FROM peleas WHERE tipo = 'evento' AND estado <> 'cancelada' AND semana >= ? AND (a = ? OR b = ?) ORDER BY inicio, id", sumarDias(sem, -7), yo, yo).map(p => verPelea(p, yo)), rivales: l.mejoras.arena > 2 ? todos('SELECT id, nombre FROM ludus WHERE id <> ? ORDER BY clave IS NULL, nombre', yo) : [],

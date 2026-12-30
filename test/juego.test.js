@@ -298,3 +298,22 @@ test('el juez: la trampa vista no cuenta, la primera es amarilla y la segunda sa
   }
   m.j.cerrar();
 });
+
+const siguiente = m => { m.t += DIA; m.j.latido(); }, pone = (m, a, tipo, ids, bestia = null) => { m.j.hacer('DELETE FROM sucesos WHERE ludus_id = ?', a); m.j.hacer('INSERT INTO sucesos (ludus_id, fecha, tipo, quienes, bestia) VALUES (?,?,?,?,?)', a, m.j.hoy(), tipo, JSON.stringify(ids), bestia); };
+test('el suceso del día: uno por día, distinto, y sin castigo por no elegir', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'); assert.equal(m.j.estado(a).suceso, null, 'el primer día no hay'); assert.throws(() => m.j.acciones.suceso(a, { opcion: 0 }));
+  const vistos = []; for (let i = 0; i < 14; i++) { siguiente(m); const e = m.j.estado(a), s = e.suceso; if (!s) continue; assert.deepEqual(m.j.estado(a).suceso, s, 'recargar no lo cambia'); assert.equal(s.opciones.length, 2); vistos.push(s.titulo); }
+  assert.ok(vistos.length >= 12); for (let i = 0; i < vistos.length; i++) assert.ok(!vistos.slice(i + 1, i + 6).includes(vistos[i]), 'no se repite seguido');
+  assert.equal(m.j.uno("SELECT COUNT(*) n FROM sucesos s JOIN ludus l ON l.id = s.ludus_id WHERE l.clave IS NULL").n, 0); m.j.cerrar();
+});
+test('elegir en un suceso cobra lo que dice, una sola vez, y no deja si no alcanza', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), A = m.j.acciones; siguiente(m); const [g, h] = m.j.estado(a).gladiadores, ver = id => m.j.estado(a).gladiadores.find(x => x.id === id), plata = () => m.j.estado(a).ludus.dinero;
+  const sano = o => m.j.hacer("UPDATE gladiadores SET energia = ?, moral = 50, baja_hasta = '' WHERE ludus_id = ?", o ?? 90, a);
+  sano(); pone(m, a, 'campeon', [g.id]); const d0 = plata(), m0 = ver(g.id).maestria; for (const opcion of [2, -1, '0', null, undefined, '__proto__']) assert.throws(() => A.suceso(a, { opcion })); A.suceso(a, { opcion: 0 });
+  assert.equal(ver(g.id).maestria - m0, 12); assert.equal(ver(g.id).energia, 50); assert.equal(plata(), d0); assert.throws(() => A.suceso(a, { opcion: 1 }), /Ya lo decidiste/); assert.equal(m.j.estado(a).suceso.elegida, 0);
+  sano(20); pone(m, a, 'campeon', [g.id]); assert.match(m.j.estado(a).suceso.opciones[0].traba, /cansado/); assert.throws(() => A.suceso(a, { opcion: 0 }), /cansado/); m.j.hacer('UPDATE ludus SET dinero = 10 WHERE id = ?', a); assert.throws(() => A.suceso(a, { opcion: 1 }), /faltan 70/);
+  m.j.hacer('UPDATE ludus SET dinero = 500 WHERE id = ?', a); const hoy = m.j.hoy(); m.j.hacer('UPDATE gladiadores SET baja_hasta = ? WHERE id = ?', hoy, g.id); pone(m, a, 'curandera', [g.id]); A.suceso(a, { opcion: 0 }); assert.ok(ver(g.id).sano); assert.equal(plata(), 350);
+  sano(); pone(m, a, 'visita', [g.id], 'toro'); const t0 = ver(g.id).maestrias.toro ?? 0; A.suceso(a, { opcion: 0 }); assert.equal(ver(g.id).maestrias.toro - t0, 15);
+  pone(m, a, 'campeon', [g.id]); m.j.hacer('UPDATE gladiadores SET baja_hasta = ? WHERE id = ?', hoy, g.id); assert.equal(m.j.estado(a).suceso, null, 'si se lastimó, ya no corre'); assert.throws(() => A.suceso(a, { opcion: 0 }));
+  let bien = 0, mal = 0; for (let i = 0; i < 200; i++) { sano(); pone(m, a, 'acrobatas', [g.id]); A.suceso(a, { opcion: 0 }); ver(g.id).sano ? bien++ : mal++; assert.ok(ver(h.id).sano); } assert.ok(bien > 135 && mal > 15, `${bien} y ${mal}`); m.j.cerrar();
+});

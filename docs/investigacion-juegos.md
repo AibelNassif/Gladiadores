@@ -36,7 +36,7 @@ Una decisión interesa si ninguna opción gana siempre y se entiende qué se pie
 - Minijuego: suma hasta 30% por tres noches. Cambiar de stat lo pierde.
 
 **Propuestas, por orden**
-1. **Suceso del día**, dos opciones con costo claro: "Llegó un maestro de paso: maestría doble hoy, pero queda agotado".
+1. **Suceso del día** (hecho: `servidor/sucesos.js`), dos opciones con costo claro: "Llegó un maestro de paso: maestría doble hoy, pero queda agotado".
 2. **Entrenar de a dos:** se acercan las stats del más débil a las del más fuerte, que ese día no avanza.
 3. **Preparar al rival de la semana:** ver una de sus peleas y ganar conocimiento contra esa bestia, en vez de entrenar.
 4. **Meta de la semana:** tres noches seguidas de lo mismo dan un extra; cortar para descansar lo pierde.

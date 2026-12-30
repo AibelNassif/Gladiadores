@@ -11,7 +11,6 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 ## En curso
 
 - Peleas a las 12 y a las 19, duelos con final y monitor de ludus de la computadora. Toca `servidor/juego.js`, `servidor/reglas.js`, `servidor/web.js`, `comun/combate.js` (arrancar con daño), `web/` (cartelera y vivo), `test/`.
-- Sucesos del día. Todo lo que se pueda en `servidor/sucesos.js` (nuevo). Toca poco de `servidor/juego.js` (cierre del día, `estado`, una acción), `web/app.js` (pantalla Entrenar o Pelea), `web/app.css` y `test/`. No toca horarios, duelos ni `comun/`.
 
 ## Decidido
 
@@ -40,6 +39,15 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Sucesos del día
+- Desde el segundo día, cada ludus tiene un suceso por día: 14 situaciones, dos salidas cada una, con costo, premio y riesgo a la vista. Vale por hoy; no elegir no cuesta nada. No se repite ninguno de los últimos siete.
+- Todo está en `servidor/sucesos.js`: para agregar uno, sumar una entrada a `SUCESOS`. Los puntos van en `noches` (lo que rinde una noche normal en ese espacio), así valen parecido al principio y al final.
+- Tabla nueva `sucesos` (se crea sola). Se sortea la primera vez que el dueño entra y queda fijo. Efectos al momento, por la acción `suceso`. Los ludus de la computadora no tienen. No toca `comun/`.
+- Una lesión deja sin pelear ni entrenar ese día, y solo puede salir si queda otro sano.
+- Aparece al entrar a Pelea, después de lo de anoche. "Decidir después" lo deja en Entrenar, botón rojo "Hoy".
+- Medido en 28 días, 30 ludus por forma de elegir: suma entre 7 y 12% de puntos. La primera salida da más fama y cansa; la segunda conserva energía y plata.
+- De paso: una acción propia ya no vuelve a abrir "Anoche ganaste"; Pelea y Entrenar entran en celular con tres gladiadores.
 
 ### El juez y las tarjetas. VERSION 11
 - Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).

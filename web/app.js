@@ -24,7 +24,7 @@ async function api(ruta, datos) {
 }
 const enHora = e => { Z = { hoy: e.hoy, zona: e.zona }; desfase = e.ahora - Date.now(); return e; }; // Z: día y zona del servidor, con o sin cuenta
 const recibir = e => { E = enHora(e); };
-async function hacer(ruta, datos, ok) { try { recibir(await api(ruta, datos)); if (ok) avisar(ok); dibujar(); } catch (e) { avisar(e.message); dibujar(); } }
+async function hacer(ruta, datos, ok) { const v = E.anoche && guardado.get('visto') === verla(E.anoche) && E.anoche.id; try { recibir(await api(ruta, datos)); if (v && E.anoche?.id === v) guardado.set('visto', verla(E.anoche)); /* lo que hace uno mismo no es novedad */ if (ok) avisar(ok); dibujar(); } catch (e) { avisar(e.message); dibujar(); } }
 
 const COLOR = ['rojo', 'azul'], K = BESTIAS, min = t => t.toLowerCase();
 const fig = (c, color) => `<img class="fig" src="/web/bestia-${c}-${color}.webp" width="560" height="660" alt="" draggable="false">`;
@@ -79,10 +79,10 @@ function agendar() {
 
 // ---------- Marco: todo entra en la pantalla. Lo que no, pasa de página (hojas.js) ----------
 // Cada solapa de abajo (o de arriba, en computadora) agrupa pantallas; las de adentro van en una segunda fila.
-const VER = { ludus: vPelea, entrenar: vEntrenar, obras: vObras, puerta: vPuerta, entrenadores: vEntrenadores, cuentas: vCuentas, liga: vLiga, fechas: vFechas, coliseo: vColiseo, clases: vClases };
-const TABS = [['Pelea', { ludus: 0 }], ['Entrenar', { entrenar: 0 }], ['Ludus', { obras: 'Obras', puerta: 'Puerta', entrenadores: 'Entrenadores', cuentas: 'Cuentas' }], ['Liga', { liga: 'Tabla', fechas: 'Fechas', coliseo: 'Coliseo' }], ['Bestias', { clases: 0 }]];
+const VER = { ludus: vPelea, entrenar: vEntrenar, suceso: vSuceso, obras: vObras, puerta: vPuerta, entrenadores: vEntrenadores, cuentas: vCuentas, liga: vLiga, fechas: vFechas, coliseo: vColiseo, clases: vClases };
+const TABS = [['Pelea', { ludus: 0 }], ['Entrenar', { entrenar: 0, suceso: 0 }], ['Ludus', { obras: 'Obras', puerta: 'Puerta', entrenadores: 'Entrenadores', cuentas: 'Cuentas' }], ['Liga', { liga: 'Tabla', fechas: 'Fechas', coliseo: 'Coliseo' }], ['Bestias', { clases: 0 }]];
 const todas = () => [...E.liga, ...E.coliseo, ...E.eventos].sort((a, b) => a.inicio - b.inicio), mia = p => p.a === E.ludus.id || p.b === E.ludus.id;
-const donde = () => { const [t, ...r] = location.hash.slice(1).split('/'); return [Object.hasOwn(VER, t) ? t : 'ludus', ...r]; };
+const donde = () => { const [t, ...r] = location.hash.slice(1).split('/'); return [Object.hasOwn(VER, t) && (t !== 'suceso' || E.suceso) ? t : 'ludus', ...r]; };
 // Hasta la primera pelea de verdad se muestra solo lo que hace falta para jugarla.
 const primerDia = () => !E.anoche && !E.gladiadores.some(g => g.victorias + g.derrotas) && !E.entrenadores.length;
 function dibujar() {
@@ -92,7 +92,7 @@ function dibujar() {
   app.innerHTML = `<div class="casa"><header class="cab"><h1>${icono(L.elemento, true)}${esc(L.nombre)}</h1><p class="num"><span class="plata">${$$(L.dinero)} sestercios</span> <span>Fama ${$$(L.fama)}</span></p><button data-a="salir">Salir</button></header>
     <nav>${TABS.filter(([, s]) => !dia1 || t in s || !('obras' in s)).map(([n, s]) => `<a href="#${Object.keys(s)[0]}" ${t in s ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
     ${L.invitado ? `<p class="ojo"><span>Jugás como invitado: <strong>si cerrás sesión, se pierde todo.</strong></span>${I.google ? ' <a href="/entrar/google">Guardar con Google</a>' : ''}</p>` : ''}
-    <main class="${t === 'ludus' ? 'arena' : 'hoja'}">${Object.keys(subs).length > 1 ? `<div class="subs">${Object.entries(subs).map(([k, n]) => `<a href="#${k}" ${k === t ? 'aria-current="true"' : ''}>${n}</a>`).join('')}</div>` : ''}${VER[t]()}</main></div>`;
+    <main class="${t === 'ludus' || t === 'suceso' ? 'arena' : 'hoja'}">${Object.values(subs)[0] ? `<div class="subs">${Object.entries(subs).map(([k, n]) => `<a href="#${k}" ${k === t ? 'aria-current="true"' : ''}>${n}</a>`).join('')}</div>` : ''}${VER[t]()}</main></div>`;
   if (rival && $(`#rival option[value="${rival}"]`)) $('#rival').value = rival;
   proxima(); repartir(); if (foco) $(`[data-f="${foco}"]`)?.focus();
   alVer('ayuda', $('.elige [data-pista]') ?? $('.hab'), 6000, 'Qué hace cada una|Pasá el mouse por encima. En el celular, dejá el dedo apoyado.');
@@ -103,7 +103,7 @@ function proxima() {
   const c = $('.cita'); if (!c || !E) return; const t = Date.now() + desfase, viva = todas().filter(p => p.estado === 'envivo'), v = viva.find(mia) ?? viva[0], p = v ?? todas().find(x => mia(x) && x.estado === 'pendiente') ?? todas().find(x => x.estado === 'pendiente');
   const quienes = p && `<p class="quienes"><span class="rojo">${esc(p.ludus[0])}</span> contra <span class="azul">${esc(p.ludus[1])}</span></p>`; let h, falta = '';
   if (v) h = `<h2>En vivo</h2>${quienes}<p class="pie"><a class="boton fuerte" href="#vivo/${v.id}">Ir a la tribuna</a></p>`;
-  else if (p) { const s = Math.max(0, (p.inicio - t) / 1000 | 0), f = n => String(n).padStart(2, '0'); falta = `${s >= 86400 ? (s / 86400 | 0) + ' d ' : ''}${f((s / 3600 | 0) % 24)}:${f((s / 60 | 0) % 60)}:${f(s % 60)}`; h = `<h2>${cuando(p.fecha)} ${horaDe(p.inicio)}</h2>${quienes}<p class="pie">${mia(p) && !p.acepta[p.a === E.ludus.id ? 0 : 1] ? '<a href="#coliseo"><strong>Falta aceptar la invitación.</strong></a> ' : ''}${p.juez && CONFIG.jueces[p.juez] ? `Juez: <strong>${CONFIG.jueces[p.juez].nombre}</strong>. ` : ''}Faltan <strong class="num" id="falta"></strong> <button class="suelto" data-a="compartir" data-id="${p.id}" data-n="${esc(p.ludus.join(' contra '))}">Invitar a mirar</button>${mia(p) ? '<button class="suelto" data-a="agendar">Recordármelo</button>' : ''}</p>`; }
+  else if (p) { const s = Math.max(0, (p.inicio - t) / 1000 | 0), f = n => String(n).padStart(2, '0'); falta = `${s >= 86400 ? (s / 86400 | 0) + ' d ' : ''}${f((s / 3600 | 0) % 24)}:${f((s / 60 | 0) % 60)}:${f(s % 60)}`; h = `<h2>${cuando(p.fecha)} ${horaDe(p.inicio)}</h2>${quienes}<p class="pie"><span>${mia(p) && !p.acepta[p.a === E.ludus.id ? 0 : 1] ? '<a href="#coliseo"><strong>Falta aceptar la invitación.</strong></a> ' : ''}${p.juez && CONFIG.jueces[p.juez] ? `Juez: <strong>${CONFIG.jueces[p.juez].nombre}</strong>. ` : ''}Faltan <strong class="num" id="falta"></strong></span> <button class="suelto" data-a="compartir" data-id="${p.id}" data-n="${esc(p.ludus.join(' contra '))}">Invitar a mirar</button>${mia(p) ? '<button class="suelto" data-a="agendar">Recordármelo</button>' : ''}</p>`; }
   else h = '<h2>Hasta el lunes</h2><p class="pie">No quedan peleas esta semana. El lunes empieza otra fecha de liga.</p>';
   if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
   const x = $('#falta'); if (x) x.textContent = falta;
@@ -123,9 +123,17 @@ function vAnoche() {
   return `<section class="anoche">${G ? fig(G.clase, COLOR[i]) : ''}<div><h2>${n === 0 ? 'Hoy' : n === 1 ? 'Anoche' : `El ${dia(p.fecha).split(/[ ,]/)[0]}`} ${nadie ? 'no hubo pelea' : gano ? 'ganaste' : 'perdiste'}</h2><p>${nadie ? 'Ninguno de los dos ludus tenía a nadie en condiciones de pelear.' : falto ? gano ? `${esc(p.ludus[1 - i])} no pudo presentar gladiador.` : 'No tenías a nadie en condiciones de pelear.' : `${esc(G.nombre)} ${gano ? 'le ganó a' : 'perdió contra'} ${esc(p.glad[1 - i].nombre)}, de ${esc(p.ludus[1 - i])}.`}</p>
     <ul class="pag" data-p="anoche">${[...dejo(p, G?.nombre), ...p.cambios.map(esc)].map(x => `<li>${x}</li>`).join('')}</ul><p class="fila"><button class="fuerte" data-a="visto">Preparar la de hoy</button>${p.repetible ? `<a class="boton" href="#ver/${p.id}">Ver la repetición</a>` : ''}</p></div></section>`;
 }
+// Algo que pasó hoy y pide elegir entre dos salidas. Aparece al entrar y después queda en Entrenar.
+const sucesoDeHoy = () => `${E.ludus.id}:${E.hoy}`;
+function vSuceso() {
+  const s = E.suceso, enPelea = donde()[0] === 'ludus', que = xs => xs.map(([t, bien]) => `<small class="${bien ? 'mejor' : 'peor'}">${t}</small>`).join(''), listo = s.elegida !== null, seguir = `<button class="${listo ? 'fuerte' : 'suelto'}" data-a="luego">${!listo ? 'Decidir después' : enPelea ? 'Preparar la pelea' : 'Volver a entrenar'}</button>`;
+  const grupo = `<div class="grupo">${s.quienes.map(g => fig(g.clase, 'rojo')).join('')}${s.bestia ? fig(s.bestia, 'azul') : ''}</div>`;
+  if (listo) return `<section class="anoche suceso">${grupo}<div><h2>${s.bien === null ? s.titulo : s.bien ? 'Salió bien' : 'Salió mal'}</h2><p>${s.opcion}.</p><ul class="pag" data-p="suceso">${s.que.map(([t, bien]) => `<li class="${bien ? 'mejor' : 'peor'}">${t}</li>`).join('')}${s.notas.map(n => `<li><strong>${esc(n)}</strong></li>`).join('')}</ul><p class="fila">${seguir}</p></div></section>`;
+  return `<section class="anoche suceso">${grupo}<div><h2>${s.titulo}</h2><p>${esc(s.texto)}</p><div class="salidas">${s.opciones.map((o, i) => `<button data-a="suceso" data-v="${i}" data-f="s${i}" ${o.traba ? 'disabled' : ''}><b>${o.n}</b>${que(o.seguro)}${o.azar.map(x => que([[`${x.p}%: ${x.que.map(([t]) => t).join(', ')}`, x.que[0][1]]])).join('')}${o.traba ? `<small><strong>${esc(o.traba)}</strong></small>` : ''}</button>`).join('')}</div><p class="fila">${seguir}<span class="chico">Vale solo por hoy.</span></p></div></section>`;
+}
 // La apuesta: a quién mando, con qué táctica, y cómo le iría contra cada uno de los tres que puede mandar el rival.
 function vPelea() {
-  const an = vAnoche(); if (an) return an;
+  const an = vAnoche(); if (an) return an; if (E.suceso && guardado.get('suceso') !== sucesoDeHoy()) return vSuceso();
   const g = E.gladiadores.find(x => x.id === E.elegido), r = E.rival, p = r && todas().find(x => x.id === r.pelea), yo = p?.b === E.ludus.id ? 1 : 0, tit = E.gladiadores.find(x => x.id === E.ludus.titular);
   const mios = E.gladiadores.map(x => `<button class="carta" data-a="titular" data-id="${x.id}" data-f="m${x.id}" aria-pressed="${x === g}" ${x.sano ? '' : 'disabled'}>${fig(x.clase, COLOR[yo])}<b>${esc(x.nombre)}</b><span>${clase(x.clase)}</span><small>${x.sano ? x === g ? 'Sale a pelear' : `Energía ${Math.round(x.energia)}` : 'Herido'}</small></button>`).join('');
   const cruce = x => { const q = ambienteDe(g.clase, x.clase), c = CLASES[x.clase]; return `<small class="${['peor', '', 'mejor'][q + 1]}">${['Te gana de ambiente', 'Ambiente parejo', 'Le ganás de ambiente'][q + 1]}</small>${c.novato ? '' : `<small class="${c.conviene === g.tactica ? 'mejor' : c.evitar === g.tactica ? 'peor' : ''}">${c.conviene === g.tactica ? 'Tu táctica lo complica' : c.evitar === g.tactica ? 'Tu táctica le sirve' : `Lo complica ${min(TACTICAS[c.conviene].nombre)}`}</small>`}`; };
@@ -179,7 +187,7 @@ function vEntrenar() {
   const cuerpo = sub === 'saber' ? `<ul class="habs pag hueso" data-p="h${g.id}">${CLASES[g.clase].novato ? novato(g) : habilidades(g)}</ul>`
     : sub === 'ficha' ? `<div class="pag hueso datos" data-p="f${g.id}"><h3>${esc(g.nombre)}</h3><p>${clase(g.clase)}. Ganó ${g.victorias} y perdió ${g.derrotas}.</p>${modo(g)}<p>Energía ${Math.round(g.energia)}, moral ${Math.round(g.moral)}. Cobra ${g.sueldo} por día.</p>${conoce(g)}${libres > 0 ? `<p>Te ${libres === 1 ? 'queda una cama libre' : `quedan ${libres} camas libres`}. <a href="#puerta">Ver quién espera en la puerta</a></p>` : ''}<p><button data-a="despedir" data-id="${g.id}" data-n="${esc(g.nombre)}">Despedir a ${esc(g.nombre)}</button></p></div>`
       : `<div class="pag dosCol" data-p="plan">${entreno(g)}</div>`;
-  return `<div class="fichero">${fila(lista, g.id)}<div class="detalle"><div class="subs">${Object.entries(S).map(([k, n]) => `<a href="#entrenar/${g.id}/${k}" ${k === (S[sub] ? sub : 'plan') ? 'aria-current="true"' : ''}>${n}</a>`).join('')}</div>${cuerpo}</div></div>`;
+  return `<div class="fichero">${fila(lista, g.id)}<div class="detalle"><div class="subs">${Object.entries(S).map(([k, n]) => `<a href="#entrenar/${g.id}/${k}" ${k === (S[sub] ? sub : 'plan') ? 'aria-current="true"' : ''}>${n}</a>`).join('')}${E.suceso?.elegida === null ? '<a class="hoy" href="#suceso">Hoy</a>' : ''}</div>${cuerpo}</div></div>`;
 }
 function vPuerta() {
   const L = E.ludus, lleno = E.gladiadores.length >= L.camas, boton = x => lleno ? '' : plata(x.prima) ? `<button disabled>Cuesta ${$$(x.prima)}, ${plata(x.prima)}</button>` : `<button class="fuerte" data-a="contratar" data-id="${x.id}">Contratar por ${$$(x.prima)}</button>`;
@@ -229,6 +237,8 @@ app.addEventListener('click', e => {
   if (a === 'salir' && E.ludus.invitado && !confirm(`Jugás como invitado. Si cerrás sesión, ${E.ludus.nombre} se pierde para siempre. ¿Cerrar igual?`)) return;
   if (a === 'salir') return api('salir', {}).then(() => { E = null; location.hash = ''; I.alta = false; entrada(); }).catch(x => avisar(x.message));
   if (a === 'visto') { E.anoche ? guardado.set('visto', verla(E.anoche)) : guardado.set('practico', E.ludus.id); return dibujar(); }
+  if (a === 'luego') { guardado.set('suceso', sucesoDeHoy()); if (donde()[0] === 'suceso') location.hash = 'entrenar'; return dibujar(); }
+  if (a === 'suceso') { if (donde()[0] !== 'ludus') guardado.set('suceso', sucesoDeHoy()); return hacer(a, { opcion: +b.dataset.v }); }
   if (a === 'entrena' || a === 'ritmo') return hacer('gladiador', { id, [a]: b.dataset.v }); if (a === 'denuevo') return ruta();
   if (a === 'agendar') return agendar();
   if (a === 'compartir') return compartir(id, b.dataset.n);

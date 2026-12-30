@@ -94,7 +94,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
     if (POST) {
       const o = await cuerpo(req);
       if (ruta === 'salir') { juego.hacer('DELETE FROM sesiones WHERE token = ?', sha(leer(req, 'sesion'))); if (juego.invitado(yo)) juego.liberar(yo); galleta(res, '', 0); return json(res, { ok: true }); }
-      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento'].includes(ruta)) throw mal('Falta el id.');
+      if (!Object.hasOwn(juego.acciones, ruta)) throw mal('No existe.', 404); if (!Number.isInteger(o.id) && !['obra', 'mejorar', 'evento', 'suceso'].includes(ruta)) throw mal('Falta el id.');
       const r = juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true, ...r } : juego.estado(yo));
     }
     if (ruta === 'estado') { // quien sigue jugando no se queda afuera a los 30 días
