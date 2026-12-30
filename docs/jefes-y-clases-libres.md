@@ -2,7 +2,7 @@
 
 Pedido de Aibel (30/12/2026): que cualquier especie pueda usar cualquier clase, que las habilidades mejoren con el uso y que haya jefes (tiburón de agua, oso de tierra, águila de aire) con todo al máximo, para pelearles 2 contra 1 en el Coliseo.
 
-Está en la rama `claude/jefes-clases-libres`, sin juntar con la del juego hasta que Aibel lo vea. **Las decisiones marcadas como "Elegido por Claude" son recomendaciones: se pueden cambiar.**
+Se hizo en la rama `claude/jefes-clases-libres` y Aibel pidió juntarlo con la del juego el 30/12/2026. **Las decisiones marcadas como "Elegido por Claude" son recomendaciones: se pueden cambiar.**
 
 ## 1. Especie y arma por separado
 

@@ -41,7 +41,7 @@ Nada por ahora.
 
 ## Hecho
 
-### Clases libres, dominio de habilidades y jefes del Coliseo. VERSION 13. **Rama aparte: `claude/jefes-clases-libres`, sin juntar**
+### Clases libres, dominio de habilidades y jefes del Coliseo. VERSION 13.
 - Todo, con las decisiones y las mediciones, en [docs/jefes-y-clases-libres.md](docs/jefes-y-clases-libres.md). Las que dicen "Elegido por Claude" esperan el visto bueno de Aibel.
 - **Especie y arma por separado:** la especie pone velocidad, elemento, rasgos y una stat de nacimiento; el arma (la clase de siempre) pone golpes, defensa, aguante y habilidades. Al graduarse se elige animal del elemento y cualquier arma. Con su arma de siempre la pelea sale idéntica (test y `npm run balance` iguales).
 - **Dominio de 0 a 5** por habilidad, que sube peleando. Dominio 5 en todo gana 50 a 55 de cada 100 contra 0.
