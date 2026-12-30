@@ -41,6 +41,12 @@ Nada por ahora.
 
 ## Hecho
 
+### El juez se ve en su palco
+- **Por qué:** en la segunda revisión, el juez era solo un texto en una esquina. Aibel eligió verlo darse vuelta.
+- **Qué:** `web/juez.js` arma al Caracol y a la Lechuza de juguete, con faja a rayas y tarima de oro. Se dibujan en un cuadrito (`.palco`) al lado de la cuenta de la tribuna, en el mismo lienzo de la arena (`Coliseo.dibujarPalco`, con tijera). De frente te mira; de espaldas, la silla pasa. Gira lo que dura su giro de verdad (`s.ojo`), y levanta la amarilla o la roja dos segundos. El marco se pone rojo cuando mira y oro cuando está de espaldas.
+- **Por qué no en la arena:** en celular vertical y con la cámara cerca, cualquier lugar de la tribuna queda afuera de cuadro.
+- Suma unos 9 dibujos por cuadro. Probado el dibujo con headless-gl (`gladiadores-aspecto/juez-palco.png` en la carpeta del proyecto); la pantalla entera falta verla en el navegador, sobre todo en 360×640.
+
 ### Segunda revisión con skills: once arreglos chicos. VERSION 14.
 - **Jefe:** el duelo de adentro cortaba a los 70 s y el ludus podía ganar por tiempo (9 de cada 100 victorias del ludus eran así). Ahora el tiempo lo corta solo `jefeMax` y, si sigue en pie, gana el jefe (`s.max` en `comun/combate.js`). Medido en 360 peleas: el ludus gana igual que antes (52% con todo al 10), pero ninguna por tiempo.
 - **Jefe:** la tribuna volvía a tener 7 al darse vuelta el jefe o al quedar uno solo; ahora sigue con lo que le quedaba. Lo usado en el duelo cuenta para el dominio también en el cuatro (final) y en el jefe (al quedar uno).

@@ -60,6 +60,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `web/aspecto.js` | El aspecto de cada gladiador: color, dibujo, piel y rarezas, a partir de su número |
 | `web/retrato.js` | El retrato propio de cada gladiador, sacado del modelo 3D en el navegador |
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados. Medidor con `?medir` |
+| `web/juez.js` | El juez (caracol o lechuza) que se ve en su palco, al lado de la tribuna |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |
 | `web/entreno.js` | Dibujo y toques de los minijuegos |

@@ -1,5 +1,6 @@
 // Arena circular vista a 45 grados. El sol baja mientras pelean y la arena guarda cada paso.
 import { T, V, PI, suave, pinta, pieza, bola, torno, lamina, unir, Bestia, mallaRed, sombraU, res, grosor, TINTA, BANDO } from './bestias.js';
+import { modeloJuez } from './juez.js';
 const R = 6.75, N = 1024, SOL = [['#fff3d6', '#7d6fd0'], ['#ffd9a0', '#7a52b8'], ['#ff9d6b', '#6b2f8f']].map(p => p.map(c => new T.Color(c)));
 const silla = () => { const g = new T.Group(), m = pinta('#a8623f'); g.add(pieza(new T.BoxGeometry(0.56, 0.08, 0.56), m), pieza(new T.BoxGeometry(0.56, 0.6, 0.08), m, 0, 0.34, -0.25)); for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) g.add(pieza(new T.BoxGeometry(0.08, 0.5, 0.08), m, x, -0.28, z)); return g; };
 export class Coliseo {
@@ -12,6 +13,8 @@ export class Coliseo {
     const s = this.sol = new T.DirectionalLight('#fff', 1); s.castShadow = true; s.shadow.mapSize.setScalar(chico ? 1024 : 2048); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 }); s.shadow.bias = -0.0015; s.shadow.normalBias = 0.03; e.add(s, s.target); this.poneSol(0);
     this.suelo(); this.gradas(); unir(e, { quietos: true, excluir: this.telas }); this.efectos(); this.g = []; this.vuelan = [];
     this.medidor();
+    // El palco del juez: una escena chiquita que se dibuja en el cuadrito .palco de la tribuna, en el mismo lienzo.
+    const pe = this.palcoE = new T.Scene(); pe.background = new T.Color('#3a1a63'); const luz = new T.DirectionalLight('#fff', 1); luz.position.set(2, 4, 5); pe.add(luz); this.palcoCam = new T.PerspectiveCamera(30, 1, 0.5, 20); this.palcoCam.position.set(0, 1.2, 3.7); this.palcoCam.lookAt(0, 0.7, 0);
   }
   // Medidor para probar en el celular: abrir el juego con ?medir (y ?medir=no para sacarlo). Muestra cuadros por segundo y dibujos por cuadro.
   medidor() {
@@ -55,9 +58,11 @@ export class Coliseo {
   }
   larga(k, x, y, z, n, f, sube = 1, tam = 1) { for (let i = 0; i < n; i++) { const L = this[k], p = L[this.ix[k]++ % L.length]; p.visible = true; p.position.set(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3); p.v.set((Math.random() - 0.5) * f, (0.3 + Math.random()) * f * 0.5 * sube, (Math.random() - 0.5) * f); p.vida = p.tot = 0.35 + Math.random() * 0.4; p.tam = tam * (0.5 + Math.random()); p.rotation.set(Math.random() * 6, Math.random() * 6, 0); } }
   estalla(x, y, z, tam, c = '#ffc02e') { const g = this.golpes[this.gi++ % 5]; g.visible = true; g.position.set(x, y, z); g.k = 0; g.tam = tam; g.c.material.color.set(c); g.giro = Math.random() * 6; }
-  preparar(s, asp = []) { this.rastrillar(); for (const g of this.g) { this.e.remove(g.raiz); g.raiz.traverse(x => x.geometry?.dispose()); } for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, g.bando ?? i, asp[i])); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); }
+  preparar(s, asp = []) { this.rastrillar(); for (const g of this.g) { this.e.remove(g.raiz); g.raiz.traverse(x => x.geometry?.dispose()); } for (const v of this.vuelan) this.e.remove(v.m); this.vuelan = []; this.g = s.g.map((g, i) => new Bestia(g, g.bando ?? i, asp[i])); for (const g of this.g) this.e.add(g.raiz); this.golpeCam = 0; this.fin = null; this.poneSol(0); this.ponerJuez(s.juez); }
+  ponerJuez(id) { if (this.juezId === id) return; this.juezId = id; if (this.juez) this.palcoE.remove(this.juez.raiz); this.juez = id ? modeloJuez(id) : null; if (this.juez) this.palcoE.add(this.juez.raiz); }
   eventos(s, ev) {
     for (const q of ev) {
+      if (q.t === 'tarjeta' && this.juez) { this.juez.carta.visible = true; this.juez.carta.material.color.set(q.tarjeta === 'roja' ? '#e8361f' : '#ffc02e'); this.cartaT = 1.8; continue; } // la levanta 2 segundos
       // Con cuatro en la arena, q.a dice contra quién fue; fest va por ludus.
       const o = q.a ?? 1 - q.de, B = i => s.g[i]?.bando ?? i, a = s.g[q.de], b = s.g[o]; if (!a || !b) continue; const dx = b.x - a.x, dz = b.y - a.y, l = Math.sqrt(dx * dx + dz * dz) || 1, mx = a.x + dx * 0.62, mz = a.y + dz * 0.62;
       if (q.t === 'dash') this.larga('nubes', a.x, 0.15, a.y, 7, 2.4, 0.5, 1);
@@ -90,6 +95,10 @@ export class Coliseo {
     for (const g of this.golpes) if (g.visible) { g.k += dt * 7; g.quaternion.copy(this.cam.quaternion); g.rotateZ(g.giro); g.scale.setScalar(g.tam * (0.45 + 0.55 * Math.min(1, g.k * 3)) * (g.k > 0.6 ? (1 - g.k) / 0.4 : 1) + 0.001); if (g.k >= 1) g.visible = false; }
     for (const m of [...this.tajos, ...this.puntas]) if (m.visible) { m.k += dt * 5; for (const h of m.children) h.material.opacity = m.k < 0.55 ? 1 : Math.max(0, 1 - (m.k - 0.55) / 0.45); if (m.k >= 1) m.visible = false; }
     this.fest = this.fest.map(f => Math.max(0, f - dt * 0.7)); if (!this.calmo) this.gente.forEach((g, i) => { const f = Math.min(1, this.fest[i > 2 ? 1 : 0] + (s.fin && s.fin.ganador === (i > 2 ? 1 : 0) ? 1 : 0)); g.position.y = Math.abs(Math.sin(t * (6 + i * 0.6) + i)) * (0.02 + f * 0.32); for (const b of g.brazos) b.position.y = 0.05 + f * 0.33; }); this.telas.forEach((f, i) => { f.rotation.y = Math.sin(t * 1.7 + i) * 0.35; });
+    if (this.juez) { // de frente (0) mira a la tribuna; de espaldas (PI), la silla pasa. Gira lo que dura el giro de verdad.
+      const o = s.ojo, k = o?.dura ? Math.min(1, Math.max(0, 1 - o.t / o.dura)) : 1, meta = !o ? 0 : o.est === 'espalda' ? PI : o.est === 'va' ? k * PI : o.est === 'vuelve' ? PI + k * PI : 0, g = this.juez.gira;
+      const d = ((meta - g.rotation.y) % (2 * PI) + 3 * PI) % (2 * PI) - PI; g.rotation.y += d * Math.min(1, dt * 14); g.position.y = Math.abs(Math.sin(t * 2.2)) * 0.03;
+      if ((this.cartaT = (this.cartaT ?? 0) - dt) <= 0) this.juez.carta.visible = false; }
     this.camara(s, dt);
   }
   aparte(g, r) { let x = g.x - r.x, z = g.y - r.y; const l = Math.sqrt(x * x + z * z) || 1; if (Math.abs(x) < 0.5) x = g.x > 0 ? -1 : 1; return [Math.sign(x) * Math.max(0, 2.3 - Math.abs(g.x - r.x)), Math.max(0, 0.5 - (g.y - r.y)) * 0.5 / Math.max(1, l * 0.5)]; } // el que gana se corre y saluda
@@ -100,7 +109,13 @@ export class Coliseo {
     const P = this.g.map(g => g.raiz.position), a = { x: Math.min(...P.map(p => p.x)), z: Math.min(...P.map(p => p.z)) }, b = { x: Math.max(...P.map(p => p.x)), z: Math.max(...P.map(p => p.z)) }, dx = b.x - a.x, dz = b.z - a.z, t = this.t; this.tension = !s.fin && (s.vel < 1 || s.g.some(g => !g.fuera && ['abierto', 'enredado', 'caido'].includes(g.est)));
     const obj = Math.max(this.tension ? 11 : 14.5, ((dx + 3.2) / as / 0.573), (dz * 0.72 + 4.2) / 0.573 / k) + (s.fin ? -1.5 : 0), v = this.calmo ? 8 : this.tension ? 4 : 2; this.dist = suave(this.dist, Math.min(as < 1.2 ? 27 : 20, obj), v, dt);
     this.foco.set(suave(this.foco.x, (a.x + b.x) * 0.42, 3, dt), suave(this.foco.y, 0.9, 3, dt), suave(this.foco.z, (a.z + b.z) * 0.36 - 0.9, 3, dt)); this.golpeCam = Math.max(0, this.golpeCam - dt * 5); const te = this.calmo ? 0 : this.golpeCam * 0.07, d = this.dist * 0.7071; // 45 grados justos
-    this.cam.position.set(this.foco.x + Math.sin(t * 70) * te, this.foco.y + d + Math.cos(t * 83) * te, this.foco.z + d); this.cam.lookAt(this.foco); this.r.render(this.e, this.cam); this.alMedir?.();
+    this.cam.position.set(this.foco.x + Math.sin(t * 70) * te, this.foco.y + d + Math.cos(t * 83) * te, this.foco.z + d); this.cam.lookAt(this.foco); this.r.render(this.e, this.cam); this.dibujarPalco(); this.alMedir?.();
+  }
+  dibujarPalco() {
+    if (!this.juez) return; if (!this.palco?.isConnected && (this.busca = (this.busca ?? 0) + 1) % 30 === 1) this.palco = document.querySelector('.palco'); const el = this.palco;
+    if (!el?.isConnected || !el.offsetParent) return; const a = el.getBoundingClientRect(), b = this.cv.getBoundingClientRect(), w = a.width - 6, h = a.height - 6, x = a.left + 3 - b.left, y = b.bottom - a.bottom + 3; if (w < 8 || h < 8) return; // 3: el borde de tinta
+    const r = this.r, q = r.getPixelRatio(), viejo = res.value.clone(); res.value.set(w * q, h * q); this.palcoCam.aspect = w / h; this.palcoCam.updateProjectionMatrix();
+    r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h); r.render(this.palcoE, this.palcoCam); r.setScissorTest(false); r.setViewport(0, 0, this.W, this.H); res.value.copy(viejo);
   }
   festejar(k = 1.5) { this.fest = [k, k]; }
   veredicto(vive) { if (!vive) this.fin = 'muere'; this.festejar(vive ? 2.4 : 1); }
