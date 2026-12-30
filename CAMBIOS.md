@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Rendimiento en celular y pulido visual (rama `claude/visual-rendimiento`): unir piezas para dibujar menos, nitidez y sombras en pantallas chicas, medidor `?medir`. Toca `web/bestias.js`, `web/coliseo.js` y `web/retrato.js`. No cambia cómo se ve ni `comun/`.
 
 ## Decidido
 
