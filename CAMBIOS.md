@@ -11,6 +11,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 ## En curso
 
 - Peleas a las 12 y a las 19, duelos con final y monitor de ludus de la computadora. Toca `servidor/juego.js`, `servidor/reglas.js`, `servidor/web.js`, `comun/combate.js` (arrancar con daño), `web/` (cartelera y vivo), `test/`.
+- Sucesos del día. Todo lo que se pueda en `servidor/sucesos.js` (nuevo). Toca poco de `servidor/juego.js` (cierre del día, `estado`, una acción), `web/app.js` (pantalla Entrenar o Pelea), `web/app.css` y `test/`. No toca horarios, duelos ni `comun/`.
 
 ## Decidido
 
