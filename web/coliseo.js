@@ -1,14 +1,23 @@
 // Arena circular vista a 45 grados. El sol baja mientras pelean y la arena guarda cada paso.
-import { T, V, PI, suave, pinta, pieza, bola, torno, lamina, Bestia, mallaRed, sombraU, res, grosor, TINTA, BANDO } from './bestias.js';
+import { T, V, PI, suave, pinta, pieza, bola, torno, lamina, unir, Bestia, mallaRed, sombraU, res, grosor, TINTA, BANDO } from './bestias.js';
 const R = 6.75, N = 1024, SOL = [['#fff3d6', '#7d6fd0'], ['#ffd9a0', '#7a52b8'], ['#ff9d6b', '#6b2f8f']].map(p => p.map(c => new T.Color(c)));
 const silla = () => { const g = new T.Group(), m = pinta('#a8623f'); g.add(pieza(new T.BoxGeometry(0.56, 0.08, 0.56), m), pieza(new T.BoxGeometry(0.56, 0.6, 0.08), m, 0, 0.34, -0.25)); for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) g.add(pieza(new T.BoxGeometry(0.08, 0.5, 0.08), m, x, -0.28, z)); return g; };
 export class Coliseo {
   constructor(cv, { calmo = false } = {}) {
     this.cv = cv; this.calmo = calmo; this.t = 0; this.sangre = true; this.golpeCam = 0; this.fest = [0, 0];
-    const r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true }); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    // En celular: menos píxeles y sombra más chica, que casi no se notan y alivian mucho la placa.
+    const chico = Math.min(globalThis.innerWidth ?? 1e4, globalThis.innerHeight ?? 1e4) < 600 || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+    const r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true }); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.setPixelRatio(Math.min(devicePixelRatio || 1, chico ? 1.5 : 2));
     const e = this.e = new T.Scene(); e.background = new T.Color('#24123f'); this.cam = new T.PerspectiveCamera(32, 1, 1, 60); this.foco = V(0, 0.8, 0); this.dist = 16;
-    const s = this.sol = new T.DirectionalLight('#fff', 1); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 }); s.shadow.bias = -0.0015; s.shadow.normalBias = 0.03; e.add(s, s.target); this.poneSol(0);
-    this.suelo(); this.gradas(); this.efectos(); this.g = []; this.vuelan = [];
+    const s = this.sol = new T.DirectionalLight('#fff', 1); s.castShadow = true; s.shadow.mapSize.setScalar(chico ? 1024 : 2048); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 }); s.shadow.bias = -0.0015; s.shadow.normalBias = 0.03; e.add(s, s.target); this.poneSol(0);
+    this.suelo(); this.gradas(); unir(e, { quietos: true, excluir: this.telas }); this.efectos(); this.g = []; this.vuelan = [];
+    this.medidor();
+  }
+  // Medidor para probar en el celular: abrir el juego con ?medir (y ?medir=no para sacarlo). Muestra cuadros por segundo y dibujos por cuadro.
+  medidor() {
+    const q = globalThis.location?.search ?? '', ls = globalThis.localStorage; if (/[?&]medir=no/.test(q)) ls?.removeItem('medir'); else if (/[?&]medir/.test(q)) ls?.setItem('medir', '1'); if (ls?.getItem('medir') !== '1') return;
+    const d = this.caja = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99;padding:6px 10px;background:var(--tinta,#22123a);color:var(--hueso,#fff0cf);border:2px solid var(--oro,#ffc02e);font:600 15px/1.3 Asap,sans-serif;pointer-events:none;white-space:pre'; document.body.append(d);
+    let n = 0, t0 = performance.now(); this.alMedir = () => { n++; const t = performance.now(); if (t - t0 < 1000) return; const i = this.r.info.render; d.textContent = `${Math.round(n * 1000 / (t - t0))} cuadros por segundo\n${i.calls} dibujos · ${Math.round(i.triangles / 1000)} mil triángulos\nnitidez ${this.r.getPixelRatio()}`; n = 0; t0 = t; };
   }
   poneSol(k) { const el = (56 - 33 * k) * PI / 180, az = (205 + 50 * k) * PI / 180, d = 22; this.sol.position.set(Math.cos(az) * Math.cos(el) * d, Math.sin(el) * d, -Math.sin(az) * Math.cos(el) * d * 0.8); const i = Math.min(1, Math.floor(k * 2)), q = k * 2 - i; this.sol.color.copy(SOL[i][0]).lerp(SOL[i + 1][0], q); sombraU.value.copy(SOL[i][1]).lerp(SOL[i + 1][1], q); this.tinte?.color.set('#ffffff').lerp(this.sol.color, 0.75); }
   suelo() {
@@ -91,10 +100,10 @@ export class Coliseo {
     const P = this.g.map(g => g.raiz.position), a = { x: Math.min(...P.map(p => p.x)), z: Math.min(...P.map(p => p.z)) }, b = { x: Math.max(...P.map(p => p.x)), z: Math.max(...P.map(p => p.z)) }, dx = b.x - a.x, dz = b.z - a.z, t = this.t; this.tension = !s.fin && (s.vel < 1 || s.g.some(g => !g.fuera && ['abierto', 'enredado', 'caido'].includes(g.est)));
     const obj = Math.max(this.tension ? 11 : 14.5, ((dx + 3.2) / as / 0.573), (dz * 0.72 + 4.2) / 0.573 / k) + (s.fin ? -1.5 : 0), v = this.calmo ? 8 : this.tension ? 4 : 2; this.dist = suave(this.dist, Math.min(as < 1.2 ? 27 : 20, obj), v, dt);
     this.foco.set(suave(this.foco.x, (a.x + b.x) * 0.42, 3, dt), suave(this.foco.y, 0.9, 3, dt), suave(this.foco.z, (a.z + b.z) * 0.36 - 0.9, 3, dt)); this.golpeCam = Math.max(0, this.golpeCam - dt * 5); const te = this.calmo ? 0 : this.golpeCam * 0.07, d = this.dist * 0.7071; // 45 grados justos
-    this.cam.position.set(this.foco.x + Math.sin(t * 70) * te, this.foco.y + d + Math.cos(t * 83) * te, this.foco.z + d); this.cam.lookAt(this.foco); this.r.render(this.e, this.cam);
+    this.cam.position.set(this.foco.x + Math.sin(t * 70) * te, this.foco.y + d + Math.cos(t * 83) * te, this.foco.z + d); this.cam.lookAt(this.foco); this.r.render(this.e, this.cam); this.alMedir?.();
   }
   festejar(k = 1.5) { this.fest = [k, k]; }
   veredicto(vive) { if (!vive) this.fin = 'muere'; this.festejar(vive ? 2.4 : 1); }
-  cerrar() { this.r.dispose(); this.r.forceContextLoss(); }
+  cerrar() { this.caja?.remove(); this.r.dispose(); this.r.forceContextLoss(); }
   aPantalla(x, y, z) { const p = V(x, y, z).project(this.cam); return [(p.x + 1) / 2 * this.W, (1 - p.y) / 2 * this.H]; }
 }

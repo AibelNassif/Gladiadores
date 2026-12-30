@@ -24,6 +24,7 @@
 - Los estados que deja el rival van en íconos al pie, con cuenta regresiva. Los propios se ven además en el cuerpo: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
 - Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
 - La arena guarda la pelea: huellas, arrastres y sangre. El sol baja a medida que pasa el tiempo.
+- **Liviano en celular.** Todo se arma con `pieza()` y `unir()` junta las del mismo grupo: no agregar mallas sueltas por fuera. Antes de cerrar un cambio en 3D, mirar `?medir`: una pelea de dos tiene que quedar cerca de 135 dibujos por cuadro, y la de cuatro, cerca de 225.
 
 ## Tipografía
 - **Dela Gothic One:** títulos, nombres y números. Nunca en párrafos. Es ancha: probar los nombres largos en 390 px.

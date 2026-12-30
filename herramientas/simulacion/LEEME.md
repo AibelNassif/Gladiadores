@@ -12,6 +12,12 @@ El primer número son las peleas por categoría (novato, intermedio, avanzado, e
 - `AJUSTES=archivo.json`: prueba números sin tocar el juego. El formato está arriba de todo en `simular.mjs`.
 - `JSON=1`: imprime todo como JSON.
 
+## Clases libres y jefes
+
+- `node herramientas/simulacion/jefes.mjs 1200 6,8,10`: cuántas de cada 100 ganan dos gladiadores de ese nivel contra cada jefe. `AJ='{"oso":{"aguante":6}}'` y `CJ='{"devuelve":0.5}'` prueban números sin tocar el juego.
+- `node herramientas/simulacion/cruces.mjs 1200`: cada especie con cada arma contra las bestias de siempre.
+- `node herramientas/simulacion/dominio.mjs 2000 5`: dominio 5 contra 0, y cuántas veces se usa cada habilidad por pelea.
+
 ## Lo anterior, como registro
 
 El resto de los archivos midió el diseño antes de implementarlo, sobre una copia de `comun/` parchada. Los parches buscan texto exacto del commit 47a43b1: **con el código actual no andan**. Para repetirlo hay que sacar `comun/` de ese commit.

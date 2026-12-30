@@ -142,4 +142,5 @@ export function explicarCuatro(c) {
   return { lineas, consejo: consejos[1 - w], consejos };
 }
 // Para cerrar la pelea en el servidor: cómo quedó cada uno.
-export const comoQuedo = c => [0, 1, 2, 3].map(l => ({ id: c.fichas[l].id, bando: l % 2, puntos: c.g[l].puntos, aguante: c.g[l].aguante, cayo: c.cae[l]?.motivo ?? null, rival: c.fichas[l ^ 1].clase, usos: c.g[l].usos ?? {} }));
+export const comoQuedo = c => [0, 1, 2, 3].map(l => ({ id: c.fichas[l].id, bando: l % 2, puntos: c.g[l].puntos - (c.fichas[l].arrastra?.puntos ?? 0), // solo lo de esta pelea
+  aguante: c.g[l].aguante, cayo: c.cae[l]?.motivo ?? null, rival: c.fichas[l ^ 1].clase, usos: c.g[l].usos ?? {} }));

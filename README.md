@@ -20,6 +20,7 @@ npm start          # http://localhost:3000
 |---|---|---|
 | `HORA` | `12:00` | Hora de la pelea de la mañana, 1 contra 1. Para probar en vivo, poné dentro de un par de minutos y borrá `datos/`. |
 | `TARDE` | `19:00` | Hora de la pelea de la tarde: duelos con final. Tiene que ser después de `HORA` |
+| `JEFE` | `16:00` | Hora del jefe del Coliseo, los sábados |
 | `MONITOR_CLAVE` | | Clave del monitor, de 16 caracteres o más: `/monitor?clave=...` muestra los ludus de la computadora y los jugadores, las peleas de hoy y cuánto gana cada clase. Sin clave, esa página no existe |
 | `ZONA` | `America/Argentina/Buenos_Aires` | Zona horaria del juego |
 | `PUERTO` | `3000` | |
@@ -47,6 +48,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | Archivo | Qué hace |
 |---|---|
 | `comun/clases.js` | Clases, golpes, habilidades, tácticas. Solo números y textos |
+| `comun/jefe.js` | Jefes del Coliseo: sus fichas y la pelea de dos contra uno |
 | `comun/combate.js` | Reglas de la pelea. Corre en el servidor, en el laboratorio y en las repeticiones |
 | `comun/entreno.js` | Minijuegos de entrenamiento: qué toca hoy y qué nota lleva |
 | `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
@@ -54,10 +56,10 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `servidor/juego.js` | Base de datos, liga, Coliseo, mercado, cierre del día, peleas en vivo |
 | `servidor/web.js` | HTTP, sesiones, API |
 | `servidor/google.js` | Ida y vuelta para entrar con Google |
-| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta, dibujos del pelaje y poses |
+| `web/bestias.js` | Los novatos y las seis bestias en 3D: modelos, tinta, dibujos del pelaje y poses. `unir()` junta piezas para dibujar menos |
 | `web/aspecto.js` | El aspecto de cada gladiador: color, dibujo, piel y rarezas, a partir de su número |
 | `web/retrato.js` | El retrato propio de cada gladiador, sacado del modelo 3D en el navegador |
-| `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados |
+| `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados. Medidor con `?medir` |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
 | `web/app.js` | Pantallas del ludus |
 | `web/entreno.js` | Dibujo y toques de los minijuegos |
@@ -77,6 +79,8 @@ El aspecto visual está explicado en [DESIGN.md](DESIGN.md).
 | Aire: ágiles, aguantan poco | Agua | Halcón (dos espadas), avispa (lanza aguijón) |
 
 El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los niveles.
+
+**Especie y arma van por separado** (`ESPECIES` y `CLASES` en `comun/clases.js`): cualquier animal puede usar cualquiera de las seis armas. La especie pone velocidad, elemento y una stat de nacimiento; el arma, golpes, aguante y habilidades. Cada habilidad sube su dominio (0 a 5) peleando. Los sábados hay un **jefe** (tiburón, oso o águila) para pelearle con dos gladiadores: [docs/jefes-y-clases-libres.md](docs/jefes-y-clases-libres.md).
 
 ## El ludus
 
