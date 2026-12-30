@@ -222,3 +222,18 @@ test('la pantalla no delata la finta: mismo tiempo y mismo aire que un golpe', (
 test('atrapado en la red no se contraataca', () => {
   let n = 0; for (let i = 0; i < 400; i++) { const s = crearCombate(g('pulpo'), g(C[i % 6]), i * 104729 + 1); while (!s.fin) { avanzar(s); if (s.ev.some(e => e.t === 'enreda' && e.de === 0)) { n++; assert.equal(s.g[1].ventana, 0); } } } assert.ok(n > 50);
 });
+
+test('el juez: ve las trampas salvo de espaldas, se da vuelta con aviso, la vista no pega y la repetición sale igual', () => {
+  const tira = juez => { let vistas = 0, pegan = 0, espalda = 0; const N = 600; for (let i = 0; i < N; i++) { const s = crearCombate(g(C[i % 6]), g(C[(i / 6 | 0) % 6]), i * 7919 + 3, juez); for (let t = 0; t < 20 + (i * 37) % 300 && !s.fin; t++) avanzar(s); if (s.fin) continue;
+    const libre = s.ojo?.est === 'espalda', r = accionPublico(s, i & 1, 'silla'); espalda += libre; assert.equal(r.visto, !!s.ojo && !libre); if (r.visto) vistas++; while (s.proy.length && !s.fin) for (const e of avanzar(s)) if (e.t === 'silla' && e.acierto) { pegan++; assert.ok(!e.visto); } } return [vistas / N, pegan / N, espalda / N]; };
+  const [v0, p0] = tira(null); assert.equal(v0, 0); assert.ok(p0 > 0.5, 'sin juez la silla pega como siempre');
+  for (const k of Object.keys(CONFIG.jueces)) { const [v, , e] = tira(k); assert.ok(v > 0.4 && v < 0.85, `${k} ve ${v}`); assert.ok(e > 0.15, `${k}: de espaldas ${e}`); }
+  // El giro dura lo que dice su juez y avisa antes de volver a mirar.
+  for (const [k, j] of Object.entries(CONFIG.jueces)) { const s = crearCombate(g('toro'), g('tatu'), 7, k), vistos = []; let desde = 0; while (!s.fin && vistos.length < 6) for (const e of avanzar(s)) if (e.t === 'juez') { vistos.push([e.est, s.real - desde]); desde = s.real; }
+    for (let i = 1; i < vistos.length; i++) if (['espalda', 'mira'].includes(vistos[i][0])) assert.ok(Math.abs(vistos[i][1] - j.giro) < 0.15, `${k} gira en ${vistos[i][1]}`);
+    assert.deepEqual(vistos.map(x => x[0]).slice(0, 4), ['va', 'espalda', 'vuelve', 'mira'].slice(0, Math.min(4, vistos.length))); }
+  assert.equal(accionPublico(crearCombate(g('halcon'), g('halcon'), 1, 'lechuza'), 0, 'alentar').visto, false, 'alentar no es trampa');
+  assert.equal(crearCombate(g('halcon'), g('halcon'), 1, 'constructor').juez, null);
+  for (let i = 0; i < 30; i++) { const a = g(C[i % 6]), b = g('tatu'), s = crearCombate(a, b, i * 31, 'caracol'), ac = []; while (!s.fin) { if (s.tick % 150 === 60) { const x = { tick: s.tick, bando: i & 1, tipo: 'silla' }; if (aplicar(s, x).ok) ac.push(x); } avanzar(s); } assert.deepEqual(foto(simular(a, b, i * 31, ac, 'caracol')), foto(s)); }
+  const f = foto(crearCombate(g('toro'), g('tatu'), 7, 'caracol')); assert.deepEqual(f.ojo, { est: 'mira' }, 'no dice cuándo se va a dar vuelta');
+});

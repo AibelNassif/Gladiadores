@@ -117,7 +117,7 @@ test('por HTTP: registro, pelea en vivo, acción del público y repetición idé
   for await (const t of s.body.pipeThrough(new TextDecoderStream())) { buf += t; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const d = JSON.parse(buf.slice(6, i)); buf = buf.slice(i + 2); assert.ok(!JSON.stringify(d).includes('semilla'));
     if (d.k === 'foto') { ult = d.f; if (d.f.ev.some(x => x.t === 'publico')) vio = true; if (!tocó && d.f.t > 1) { tocó = true; assert.equal((await post('publico', { id: p.id, tipo: 'alentar', bando: 1 - lado }, ck)).status, 400); assert.equal((await post('publico', { id: p.id, tipo: 'alentar', bando: lado }, ck)).status, 200); } } if (d.k === 'fin') fin = d.r; } }
   assert.ok(vio && fin); assert.equal(fin.ganador, ult.fin.ganador);
-  const re = await (await fetch(U + '/api/repeticion/' + p.id, { headers: { cookie: ck } })).json(), x = simular(re.a, re.b, re.semilla, re.acciones);
+  const re = await (await fetch(U + '/api/repeticion/' + p.id, { headers: { cookie: ck } })).json(), x = simular(re.a, re.b, re.semilla, re.acciones, re.juez);
   assert.equal(x.fin.ganador, fin.ganador); assert.equal(Math.round(x.real * 100), Math.round(ult.real * 100)); assert.equal(re.acciones.length, 1);
 });
 
@@ -131,7 +131,7 @@ test('si se cae en plena pelea, cuenta lo que hizo el público', () => {
   m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 50; i++) avanzar(v.s);
   m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }); m.j.cerrar();
   const t = m.t, j = crearJuego({ ahora: () => t, ...o }); j.iniciar(); const r = j.repeticion(p.id); assert.deepEqual(r.acciones, [{ tick: 50, bando: lado, tipo: 'silla' }]);
-  assert.equal(simular(r.a, r.b, r.semilla, r.acciones).fin.ganador, r.pelea.ganador); j.cerrar(); rmSync(dir, { recursive: true });
+  assert.equal(simular(r.a, r.b, r.semilla, r.acciones, r.juez).fin.ganador, r.pelea.ganador); j.cerrar(); rmSync(dir, { recursive: true });
 });
 
 test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta el final', { timeout: 30000 }, async cx => {
@@ -278,4 +278,23 @@ test('entrenar fuerte rinde más, cansa más y lastima solo si está cansado', (
   const [s, n, f] = ['suave', 'normal', 'fuerte'].map(ritmo => va({ ritmo, energia: 70 }, 0)); assert.ok(s[0] < n[0] && n[0] < f[0]); assert.ok(s[1] > n[1] && n[1] > f[1]); assert.ok(!s[2] && !n[2] && !f[2]);
   const mal = va({ ritmo: 'fuerte', energia: 30 }, 0.1); assert.ok(mal[2]); assert.equal(mal[0], 0); assert.ok(!va({ ritmo: 'fuerte', energia: 30 }, 0.9)[2]); assert.ok(!va({ ritmo: 'normal', energia: 5 }, 0)[2]);
   const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), g = m.j.estado(a).gladiadores[0]; assert.throws(() => m.j.acciones.gladiador(a, { id: g.id, ritmo: 'constructor' })); m.j.acciones.gladiador(a, { id: g.id, ritmo: 'fuerte' }); assert.equal(m.j.estado(a).gladiadores[0].ritmo, 'fuerte'); m.j.cerrar();
+});
+
+test('el juez: la trampa vista no cuenta, la primera es amarilla y la segunda saca del estadio a quien la hizo', () => {
+  const m = mundo({ previa: 1000 }), a = m.j.registrar('Los Tramposos', 'x', 'aire'), c = m.j.registrar('Los de Afuera', 'x', 'agua'), p = m.j.estado(a).liga.find(x => (x.a === a || x.b === a) && x.a !== c && x.b !== c), lado = p.a === a ? 0 : 1;
+  assert.equal(p.juez, 'caracol', 'el juez se ve antes de la pelea'); assert.equal(m.j.estado(a).liga.find(x => x.id === p.id).juez, p.juez, 'y no cambia');
+  m.t = p.inicio + 100; m.j.latido(); const v = m.j.vivas.get(p.id); v.etapa = 'pelea'; for (let i = 0; i < 40; i++) avanzar(v.s);
+  const mira = () => { v.s.ojo.est = 'mira'; v.s.ojo.t = 5; };
+  {
+    m.j.acciones.manual(a, { id: p.id, valor: true }); assert.equal(v.s.g[lado].manual, true);
+    v.s.ojo.est = 'espalda'; v.s.ojo.t = 5; assert.deepEqual(m.j.acciones.publico(c, { id: p.id, tipo: 'silla', bando: lado }), {}, 'de espaldas no ve'); v.ultima.clear(); v.s.g[lado].listo.silla = 0; v.s.g[lado].publico = 7;
+    mira(); assert.deepEqual(m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }), { tarjeta: 'amarilla' }); assert.equal(v.s.proy.at(-1).acierto, false, 'la silla vista no pega');
+    assert.deepEqual(m.j.acciones.publico(c, { id: p.id, tipo: 'silla', bando: 1 - lado }), { tarjeta: 'amarilla' }, 'cada uno con sus tarjetas');
+    v.ultima.clear(); v.s.g[lado].listo.silla = 0; mira();
+    assert.deepEqual(m.j.acciones.publico(a, { id: p.id, tipo: 'silla', bando: lado }), { tarjeta: 'roja' });
+    assert.equal(v.s.g[lado].manual, false, 'su gladiador sigue solo'); assert.ok(v.publico.some(e => e.t === 'tarjeta' && e.tarjeta === 'roja'));
+    assert.throws(() => m.j.acciones.publico(a, { id: p.id, tipo: 'alentar', bando: lado }), /estadio/); assert.throws(() => m.j.acciones.manual(a, { id: p.id, valor: true }), /estadio/); assert.throws(() => m.j.acciones.habilidad(a, { id: p.id, hab: 'x' }), /estadio/);
+    v.ultima.clear(); assert.deepEqual(m.j.acciones.publico(c, { id: p.id, tipo: 'alentar', bando: 1 - lado }), {}, 'alentar no es trampa');
+  }
+  m.j.cerrar();
 });

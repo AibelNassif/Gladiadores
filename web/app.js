@@ -103,7 +103,7 @@ function proxima() {
   const c = $('.cita'); if (!c || !E) return; const t = Date.now() + desfase, viva = todas().filter(p => p.estado === 'envivo'), v = viva.find(mia) ?? viva[0], p = v ?? todas().find(x => mia(x) && x.estado === 'pendiente') ?? todas().find(x => x.estado === 'pendiente');
   const quienes = p && `<p class="quienes"><span class="rojo">${esc(p.ludus[0])}</span> contra <span class="azul">${esc(p.ludus[1])}</span></p>`; let h, falta = '';
   if (v) h = `<h2>En vivo</h2>${quienes}<p class="pie"><a class="boton fuerte" href="#vivo/${v.id}">Ir a la tribuna</a></p>`;
-  else if (p) { const s = Math.max(0, (p.inicio - t) / 1000 | 0), f = n => String(n).padStart(2, '0'); falta = `${s >= 86400 ? (s / 86400 | 0) + ' d ' : ''}${f((s / 3600 | 0) % 24)}:${f((s / 60 | 0) % 60)}:${f(s % 60)}`; h = `<h2>${cuando(p.fecha)} ${horaDe(p.inicio)}</h2>${quienes}<p class="pie">${mia(p) && !p.acepta[p.a === E.ludus.id ? 0 : 1] ? '<a href="#coliseo"><strong>Falta aceptar la invitación.</strong></a> ' : ''}Faltan <strong class="num" id="falta"></strong> <button class="suelto" data-a="compartir" data-id="${p.id}" data-n="${esc(p.ludus.join(' contra '))}">Invitar a mirar</button>${mia(p) ? '<button class="suelto" data-a="agendar">Recordármelo</button>' : ''}</p>`; }
+  else if (p) { const s = Math.max(0, (p.inicio - t) / 1000 | 0), f = n => String(n).padStart(2, '0'); falta = `${s >= 86400 ? (s / 86400 | 0) + ' d ' : ''}${f((s / 3600 | 0) % 24)}:${f((s / 60 | 0) % 60)}:${f(s % 60)}`; h = `<h2>${cuando(p.fecha)} ${horaDe(p.inicio)}</h2>${quienes}<p class="pie">${mia(p) && !p.acepta[p.a === E.ludus.id ? 0 : 1] ? '<a href="#coliseo"><strong>Falta aceptar la invitación.</strong></a> ' : ''}${p.juez && CONFIG.jueces[p.juez] ? `Juez: <strong>${CONFIG.jueces[p.juez].nombre}</strong>. ` : ''}Faltan <strong class="num" id="falta"></strong> <button class="suelto" data-a="compartir" data-id="${p.id}" data-n="${esc(p.ludus.join(' contra '))}">Invitar a mirar</button>${mia(p) ? '<button class="suelto" data-a="agendar">Recordármelo</button>' : ''}</p>`; }
   else h = '<h2>Hasta el lunes</h2><p class="pie">No quedan peleas esta semana. El lunes empieza otra fecha de liga.</p>';
   if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
   const x = $('#falta'); if (x) x.textContent = falta;
@@ -266,8 +266,9 @@ async function propia(id, g, r, lado, ya) {
   if (E.ludus.invitado && I.google && $('#res')) $('#res').insertAdjacentHTML('beforeend', '<p class="guardar"><strong>¿Querés seguir otro día?</strong> Jugás como invitado: si cerrás sesión, se pierde todo. <a href="/entrar/google">Guardar mi ludus con Google</a></p>');
 }
 function enVivo(id, cortada) {
-  const v = marcoPelea(id), es = new EventSource('/api/envivo/' + id); let bando = 0, s, fin = false, votado = false, tomar = 0, propio = null;
-  const mandar = (r, o) => api(r, { id, ...o }).catch(e => avisar(e.message)), tribuna = botonesTribuna($('#acc'), tipo => mandar('publico', { tipo, bando }));
+  const v = marcoPelea(id), es = new EventSource('/api/envivo/' + id); let bando = 0, s, fin = false, votado = false, tomar = 0, propio = null, echado = false;
+  const mandar = (r, o) => api(r, { id, ...o }).catch(e => avisar(e.message)), fuera = () => { $('#trib').hidden = true; avisar('Roja: el juez te sacó del estadio. Tu gladiador sigue solo.'); };
+  const tribuna = botonesTribuna($('#acc'), tipo => mandar('publico', { tipo, bando }).then(r => { if (r?.tarjeta === 'amarilla') avisar('Amarilla: el juez te vio. Si te ve otra trampa, te saca del estadio.'); if (r?.tarjeta === 'roja') { echado = true; fuera(); } }));
   // Quién decide se recuerda de una pelea a otra.
   const poder = botonesHabilidad($('#mando'), hab => mandar('habilidad', { hab }), lado => mandar('esquivar', { lado }), valor => { try { localStorage.mando = valor ? 1 : ''; } catch { } mandar('manual', { valor }); });
   const act = (s, b) => { tribuna(s, b); if (!$('#mando').hidden) poder(s, b); };
@@ -275,7 +276,7 @@ function enVivo(id, cortada) {
     const d = JSON.parse(m.data);
     if (d.k === 'hola') {
       s = d.f; v.preparar(s); if (d.falta > 0) { v.arena.festejar(); v.cartel(`${s.g[0].nombre} contra ${s.g[1].nombre}`, d.falta * 1000); }
-      propio = d.a === E?.ludus.id ? 0 : d.b === E?.ludus.id ? 1 : null; bando = propio ?? 0; $('#trib').hidden = !E; $('#mando').hidden = propio === null; let aMano = false; try { aMano = !!localStorage.mando; } catch { } if (propio !== null && aMano && !s.g[bando].manual && !s.fin) tomar = setTimeout(() => mandar('manual', { valor: true }), d.falta * 1000 + 300);
+      propio = d.a === E?.ludus.id ? 0 : d.b === E?.ludus.id ? 1 : null; bando = propio ?? 0; echado = !!d.fuera; $('#trib').hidden = !E || echado; $('#mando').hidden = propio === null; let aMano = false; try { aMano = !!localStorage.mando; } catch { } if (propio !== null && aMano && !echado && !s.g[bando].manual && !s.fin) tomar = setTimeout(() => mandar('manual', { valor: true }), d.falta * 1000 + 300);
       const lado = () => { $('#lado').innerHTML = propio !== null ? '' : `<span>Apoyo a</span>${[0, 1].map(i => `<button data-l="${i}" aria-pressed="${i === bando}">${esc(s.g[i].nombre)}</button>`).join('')}`; }; lado(); $('#lado').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { bando = +b.dataset.l; lado(); act(s, bando); } }; act(s, bando);
     }
     if (d.k === 'foto') { s = d.f; v.mostrar(s); act(s, bando); }
@@ -286,7 +287,7 @@ function enVivo(id, cortada) {
   return () => { clearTimeout(tomar); es.close(); v.cerrar(); };
 }
 function repetir(id) {
-  const v = marcoPelea(id); let s, d, i = 0, acum = -2; api('repeticion/' + id).then(x => { d = x; s = crearCombate(d.a, d.b, d.semilla); v.preparar(foto(s)); }).catch(e => avisar(e.message));
+  const v = marcoPelea(id); let s, d, i = 0, acum = -2; api('repeticion/' + id).then(x => { d = x; s = crearCombate(d.a, d.b, d.semilla, d.juez); v.preparar(foto(s)); }).catch(e => avisar(e.message));
   v.alCuadro = dt => { if (!s || s.fin) return; acum += dt; let paso; while (!s.fin && acum >= (paso = CONFIG.dt / (s.lento > 0 ? 0.35 : 1))) { acum -= paso; while (i < d.acciones.length && d.acciones[i].tick <= s.tick) aplicar(s, d.acciones[i++]); avanzar(s); v.mostrar(foto(s)); } if (s.fin) { if (d.pelea.resumen.vive === false) setTimeout(() => v.arena.veredicto(false), 1500); const r = { ganador: s.fin.ganador, ...d.pelea.resumen }, lado = d.pelea.mio?.lado; lado === undefined ? resultado(s.g, r) : propia(id, s.g, r, lado, d.pelea); otra(id); } };
   return () => v.cerrar();
 }

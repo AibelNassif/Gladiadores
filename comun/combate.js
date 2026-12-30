@@ -9,7 +9,7 @@
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
 
-export const VERSION = 10; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 11; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -27,9 +27,18 @@ export const CONFIG = {
     alentar:  { nombre: 'Alentar', d: 'Le sube la moral', costo: 1, espera: 5, moral: 5 },
     consejo:  { nombre: 'Gritar consejo', d: 'Lee mejor 5 segundos', costo: 2, espera: 12, dura: 5, leer: 0.05 },
     abuchear: { nombre: 'Abuchear', d: 'Baja la moral rival', costo: 1, espera: 5, moral: -4 },
-    silla:    { nombre: 'Tirar una silla', d: 'Una sola por pelea. Distrae', costo: 3, espera: 999, acierto: 0.6, postura: 12 },
+    silla:    { nombre: 'Tirar una silla', d: 'Distrae. Es trampa: si el juez te ve, no cuenta y te saca tarjeta', costo: 3, espera: 20, acierto: 0.6, postura: 12, trampa: true },
+  },
+  // El juez es un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas:
+  // en cualquier otro momento la ve. giro: segundos que tarda en darse vuelta, que es el aviso para darse cuenta.
+  // mira y espalda: cuánto se queda de cada lado, entre esos dos valores (segundos reales). pelea: en qué peleas está.
+  // Si te ve una vez, amarilla. Si te ve otra, te saca del estadio (eso lo lleva el servidor, que sabe quién la hizo).
+  jueces: {
+    caracol: { nombre: 'El Caracol', d: 'Se da vuelta despacio: tarda 2 segundos, y se lo ve venir', giro: 2, mira: [4, 8], espalda: [3, 5], pelea: ['liga', 'evento'] },
+    lechuza: { nombre: 'La Lechuza', d: 'Gira la cabeza en medio segundo: hay que estar muy atento', giro: 0.5, mira: [3, 7], espalda: [1.5, 3], pelea: ['coliseo'] },
   },
 };
+export const juezDe = id => Object.hasOwn(CONFIG.jueces, id ?? '') ? CONFIG.jueces[id] : null;
 
 const lim = (n, a, b) => Math.max(a, Math.min(b, n));
 const largo = (x, y) => Math.sqrt(x * x + y * y);
@@ -70,10 +79,23 @@ function preparar(g, i, r) {
   };
 }
 
-export function crearCombate(a, b, semilla) {
-  return { semilla: semilla | 0, tick: 0, t: 0, real: 0, lento: 0, g: [preparar(a, 0, b), preparar(b, 1, a)],
+// juez: una clave de CONFIG.jueces, o nada (sin juez nadie ve las trampas: práctica y pruebas).
+export function crearCombate(a, b, semilla, juez = null) {
+  const s = { semilla: semilla | 0, juez: juezDe(juez) ? juez : null, ojo: null, tick: 0, t: 0, real: 0, lento: 0, g: [preparar(a, 0, b), preparar(b, 1, a)],
     fase: 'estudio', faseT: 2, cruce: null, proy: [], nProy: 0, historia: [], fin: null, ev: [] };
+  if (s.juez) { const t = entre(s, CONFIG.jueces[s.juez].mira); s.ojo = { est: 'mira', t, dura: t }; }
+  return s;
 }
+const entre = (s, [a, b]) => a + azar(s) * (b - a);
+// mira → se va (gira) → espalda → vuelve (gira) → mira. Corre con el reloj real, así la cámara lenta no cambia el aviso.
+const PASA = { mira: 'va', va: 'espalda', espalda: 'vuelve', vuelve: 'mira' };
+function girar(s) {
+  const o = s.ojo, j = CONFIG.jueces[s.juez]; o.t -= CONFIG.dt / velocidad(s); if (o.t > 0) return;
+  o.est = PASA[o.est]; o.t = o.dura = o.est === 'va' || o.est === 'vuelve' ? j.giro : entre(s, j[o.est]);
+  s.ev.push({ t: 'juez', est: o.est });
+}
+// Solo de espaldas no ve. Mientras se da vuelta, todavía ve.
+export const veTrampa = s => !!s.ojo && s.ojo.est !== 'espalda';
 
 // Cámara lenta en los momentos clave. La marca el motor para que todos la vean a la vez.
 export const velocidad = s => s.lento > 0 ? 0.35 : 1;
@@ -85,11 +107,12 @@ export function accionPublico(s, bando, tipo) {
   if (g.publico < c.costo) return { ok: false, motivo: 'sin-influencia' };
   if ((g.listo[tipo] ?? 0) > s.t) return { ok: false, motivo: 'espera' };
   g.publico -= c.costo; g.listo[tipo] = s.t + c.espera;
+  const visto = !!c.trampa && veTrampa(s); // el juez la vio: se gasta igual, pero no hace efecto
   if (tipo === 'alentar') g.moral = lim(g.moral + c.moral, 0, 100);
   if (tipo === 'abuchear') r.moral = lim(r.moral + c.moral, 0, 100);
   if (tipo === 'consejo') g.consejo = c.dura;
-  if (tipo === 'silla') s.proy.push({ id: s.nProy++, tipo: 'silla', de: bando, x0: r.x * 0.6, y0: -CONFIG.arena.ry - 3, x: r.x, y: r.y, t: 0, dura: 0.8, acierto: azar(s) < c.acierto });
-  return { ok: true, tipo, bando };
+  if (tipo === 'silla') s.proy.push({ id: s.nProy++, tipo: 'silla', de: bando, x0: r.x * 0.6, y0: -CONFIG.arena.ry - 3, x: r.x, y: r.y, t: 0, dura: 0.8, acierto: !visto && azar(s) < c.acierto, visto });
+  return { ok: true, tipo, bando, visto };
 }
 
 // Lo que hace el dueño del gladiador: tomar el mando o usar una habilidad. Con manual en false decide el gladiador.
@@ -570,7 +593,7 @@ function ritmo(s) {
 
 export function avanzar(s) {
   if (s.fin) return [];
-  s.ev = []; s.tick++; s.real += CONFIG.dt / velocidad(s); s.lento = Math.max(0, s.lento - CONFIG.dt); s.t = s.tick * CONFIG.dt;
+  s.ev = []; if (s.ojo) girar(s); s.tick++; s.real += CONFIG.dt / velocidad(s); s.lento = Math.max(0, s.lento - CONFIG.dt); s.t = s.tick * CONFIG.dt;
   ritmo(s);
   const p = azar(s) < 0.5 ? 0 : 1; actualizar(s, s.g[p], s.g[1 - p]); if (!s.fin) actualizar(s, s.g[1 - p], s.g[p]);
   const [a, b] = s.g, dx = b.x - a.x, dy = b.y - a.y, d = largo(dx, dy) || 0.01;
@@ -579,7 +602,7 @@ export function avanzar(s) {
     q.t += CONFIG.dt; if (q.t < q.dura || s.fin) continue;
     const r = s.g[1 - q.de]; q.listo = true;
     if (q.tipo === 'silla') {
-      s.ev.push({ t: 'silla', de: q.de, acierto: q.acierto });
+      s.ev.push({ t: 'silla', de: q.de, acierto: q.acierto, visto: q.visto });
       if (q.acierto && !VENDIDO.includes(r.est)) { // distrae y desgasta, pero nunca deja vendido
         r.est = 'aturdido'; r.te = 0.4; r.ventana = 0; r.golpe = null; r.finta = false; r.defiende = null; r.postura = Math.max(5, r.postura - CONFIG.acciones.silla.postura);
       }
@@ -601,8 +624,8 @@ export function avanzar(s) {
 }
 
 // acciones: [{ tick, bando, tipo }] en orden. Sirve para resolver sin público y para repetir.
-export function simular(a, b, semilla, acciones = []) {
-  const s = crearCombate(a, b, semilla); let i = 0;
+export function simular(a, b, semilla, acciones = [], juez = null) {
+  const s = crearCombate(a, b, semilla, juez); let i = 0;
   while (!s.fin) { while (i < acciones.length && acciones[i].tick <= s.tick) aplicar(s, acciones[i++]); avanzar(s); }
   return s;
 }
@@ -610,7 +633,7 @@ export function simular(a, b, semilla, acciones = []) {
 // Lo mínimo que necesita la pantalla para dibujar un instante.
 const r2 = n => Math.round(n * 100) / 100;
 export const foto = s => ({
-  t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
+  t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, juez: s.juez, ojo: s.ojo && (s.ojo.est === 'va' || s.ojo.est === 'vuelve' ? { est: s.ojo.est, t: r2(s.ojo.t), dura: s.ojo.dura } : { est: s.ojo.est }), /* cuánto le queda de cada lado no se dice: hay que mirarlo */ fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
   proy: s.proy.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), x0: r2(p.x0), y0: r2(p.y0), t: r2(p.t) })),
   g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: g.est === 'prepara' ? +(g.te > 0.1) : r2(g.te), /* el tiempo justo y el aire gastado delatarían la finta */ manual: g.manual, ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
     postura: Math.round(g.postura), aire: Math.round(g.est === 'prepara' ? g.aireVe : g.aire), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),

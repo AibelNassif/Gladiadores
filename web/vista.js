@@ -1,7 +1,7 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
 import { CLASES, AMBIENTES, ESTILOS, ESTADOS, rangoDe } from '/comun/clases.js';
-import { CONFIG, ZONAS, causaTexto } from '/comun/combate.js';
+import { CONFIG, ZONAS, causaTexto, juezDe } from '/comun/combate.js';
 import { Coliseo } from './coliseo.js';
 import { iconoEstado, pistaHab, pistaEstado, unaVez, esc } from './pista.js';
 
@@ -67,6 +67,7 @@ export class Vista {
   }
   contar(s, e) {
     if (e.t === 'fin') { const p = s.g[1 - e.ganador].nombre; if (e.motivo !== 'nocaut') this.cartel(e.motivo === 'tiempo' ? 'Se acabó el tiempo' : `${p} se rinde`, 2500); return; }
+    if (e.t === 'tarjeta') { const j = juezDe(e.juez)?.nombre ?? 'El juez'; if (e.tarjeta === 'roja') { this.cartel('¡Roja!'); return this.decir(`${j} le saca la segunda a ${e.quien} y lo echa del estadio.`); } this.flota(e.de, 'amarilla', 'o'); return this.decir(`${j} vio la trampa de ${e.quien}: amarilla.`); }
     if (e.t === 'publico') return this.decir(`${e.quien} ${{ alentar: 'alienta a', consejo: 'le grita un consejo a', abuchear: 'abuchea al rival de', silla: 'tira una silla para ayudar a' }[e.tipo]} ${s.g[e.de].nombre}.`);
     const o = 1 - e.de, A = s.g[e.de].nombre, B = s.g[o].nombre, G = e.golpe && golpeDe(s.g[e.de].clase, e.golpe);
     switch (e.t) {
@@ -99,7 +100,7 @@ export class Vista {
       case 'red': this.decir(`${A} tira la red.`); break;
       case 'enreda': this.cartel('¡Atrapado!'); break;
       case 'red-falla': this.flota(o, e.zafa ? 'zafa' : 'falla'); break;
-      case 'silla': this.ruido(300, 0.25, 0.6); this.decir(e.acierto ? `Una silla le pega a ${B}.` : `Una silla le pasa cerca a ${B}.`); break;
+      case 'silla': this.ruido(300, 0.25, 0.6); this.decir(e.visto ? `${juezDe(s.juez)?.nombre ?? 'El juez'} vio la silla: no cuenta.` : e.acierto ? `Una silla le pega a ${B}.` : `Una silla le pasa cerca a ${B}.`); break;
     }
   }
   // Sonido hecho con ruido, sin archivos.
@@ -143,6 +144,10 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
 export function botonesTribuna(caja, alTocar) {
   caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}" data-pista="${a.nombre}|${a.d}.|Cuesta ${a.costo} de influencia.">${a.nombre}<small>${a.costo}</small><i></i></button>`).join('');
   const queda = document.createElement('p'); queda.className = 'queda'; queda.dataset.pista = 'Influencia|Es lo que tu tribuna puede gastar en toda la pelea.'; caja.prepend(queda);
+  // El juez de esta pelea y hacia dónde mira. Una trampa pasa solo con el juez de espaldas: si te ve, amarilla; la segunda, afuera.
+  const juez = document.createElement('p'); juez.className = 'queda juez'; caja.prepend(juez); let visto = null;
+  const OJO = { mira: 'te mira', va: 'se da vuelta…', espalda: 'de espaldas', vuelve: '¡vuelve a mirar!' };
   caja.onclick = e => { const b = e.target.closest('button'); if (b) alTocar(b.dataset.k); };
-  return (s, bando) => { queda.textContent = `Tribuna: ${s.g[bando].publico}`; for (const b of caja.querySelectorAll('button')) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t); b.disabled = !!s.fin || falta > 0 || g.publico < c.costo; b.lastElementChild.style.width = c.espera > 100 ? 0 : 100 * falta / c.espera + '%'; } };
+  return (s, bando) => { queda.textContent = `Tribuna: ${s.g[bando].publico}`; if (visto !== s.juez) { visto = s.juez; const j = juezDe(s.juez); juez.hidden = !j; if (j) juez.dataset.pista = `${j.nombre}|Es el juez. Mira a la tribuna y cada tanto se da vuelta. ${j.d}.|La silla es trampa: pasa solo si está de espaldas. Si te ve, amarilla. Si te ve otra, te saca del estadio.`; }
+    const ojo = s.ojo?.est ?? ''; if (juez.dataset.est !== ojo) { juez.dataset.est = ojo; juez.textContent = ojo ? `${juezDe(s.juez).nombre}: ${OJO[ojo]}` : ''; } caja.querySelector('[data-k=silla]')?.classList.toggle('ya', ojo === 'espalda'); for (const b of caja.querySelectorAll('button')) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t); b.disabled = !!s.fin || falta > 0 || g.publico < c.costo; b.lastElementChild.style.width = c.espera > 100 ? 0 : 100 * falta / c.espera + '%'; } };
 }

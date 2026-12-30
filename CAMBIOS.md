@@ -40,6 +40,16 @@ Nada por ahora.
 
 ## Hecho
 
+### El juez y las tarjetas. VERSION 11
+- Pedido: que tirar la silla sea una apuesta. Cada pelea tiene un **juez**, un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas: si te ve, la silla no hace efecto (la influencia se gasta igual).
+- **Tarjetas:** la primera trampa vista es amarilla; la segunda, roja, y quien la hizo queda afuera del estadio el resto de esa pelea: no puede usar la tribuna, y si es el dueño su gladiador pasa a pelear solo. La tarjeta es para el ludus que hizo la trampa, nunca para el gladiador que apoya, así nadie puede hacer sancionar a otro. Sin multas.
+- **Jueces** (`CONFIG.jueces`, en `comun/combate.js`): el Caracol en liga y eventos, que tarda 2 segundos en darse vuelta; la Lechuza en el Coliseo, que gira en medio segundo. El giro es el aviso. Cuánto se queda de cada lado varía y no se manda al navegador: hay que mirarlo.
+- La silla ya no es una sola por pelea: espera 20 segundos, y con 7 de influencia alcanza para dos. Es la única trampa por ahora (`trampa: true`); las que se destraben en el ludus se agregan igual.
+- El giro corre con el reloj real y la tirada es del motor: la repetición sale idéntica. `crearCombate` y `simular` reciben el juez al final; sin juez nadie ve nada (práctica, `npm run balance`).
+- La pelea guarda su juez (columna `juez`, se agrega sola). Las tarjetas viven solo durante la pelea en vivo.
+- Peso medido (4.000 peleas, stats 50): dos sillas con el juez de espaldas suman unos 3 puntos de cada 100; tiradas sin mirar, 1 con el Caracol y nada con la Lechuza. Toda la tribuna de espaldas, unos 5. El test de tribuna a pleno sigue por debajo de 59.
+- En la tribuna se ve el juez y hacia dónde mira; el botón de la silla se ilumina cuando está de espaldas. Falta dibujarlo en la arena 3D.
+
 ### Todo en una pantalla y minijuegos de entrenamiento
 - **Nada se desliza.** La pelea ocupa toda la pantalla y los controles van en las esquinas. En el resto, lo que no entra se reparte en páginas: `paginar` (`web/hojas.js`) sobre cualquier caja con clase `pag`. Un título con `data-junto` no queda solo al final de una página.
 - **Cinco pestañas:** Pelea, Entrenar, Ludus (obras, puerta, entrenadores, cuentas), Liga (tabla, fechas, Coliseo) y Bestias. El primer día no se muestra Ludus.

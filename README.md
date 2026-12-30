@@ -105,6 +105,8 @@ Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la re
 
 **Tácticas:** ir al frente le gana a moverse, moverse le gana a esperar y esperar le gana a ir al frente. Además, cada clase tiene una táctica que la complica (`conviene`) y otra que le hace el juego (`evitar`).
 
+**Tribuna y juez:** quien mira puede alentar, abuchear, gritar un consejo o tirar una silla, con 7 de influencia por bando. La silla es trampa: pasa solo si el juez (Caracol en la semana, Lechuza en el Coliseo) está de espaldas. Si te ve, amarilla; la segunda, afuera del estadio.
+
 **A mano:** el dueño puede tomar el mando en vivo ("Lo manejo yo"): saltar a un costado y usar las habilidades. Da una ventaja chica a quien está atento, y tocar al voleo perjudica.
 
 **Habilidades:** las toca el dueño o las decide el gladiador, que espera el momento justo: rival vendido, mal parado o con la guardia por romperse. El contraataque frena cualquier golpe y lo devuelve; a mano y clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
