@@ -9,7 +9,7 @@
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe } from './clases.js';
 
-export const VERSION = 11; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 12; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -62,6 +62,7 @@ function preparar(g, i, r) {
     if (h.golpe) golpes[h.id] = { ...h.golpe, activa: true };
     for (const k in h.mod) mod[k] = (mod[k] ?? 0) + h.mod[k];
   }
+  // arrastra (opcional): heridas y puntos que trae de un duelo anterior, en la final de los duelos.
   return {
     nombre: g.nombre, clase: g.clase, tactica: tacticaDe(g), ventaja: ventajaDe(tacticaDe(g), tacticaDe(r), r.clase, g.clase, n.maestria), conoce: novato ? 0 : g.clase === r.clase || CLASES[r.clase].novato ? g.maestria : g.maestrias?.[r.clase] ?? 0,
     fuerza: g.fuerza, agilidad: g.agilidad, resistencia: g.resistencia, maestria: g.maestria,
@@ -70,7 +71,7 @@ function preparar(g, i, r) {
     muralla: 0, furia: 0, oculto: 0, clavado: 0, rapido: 0, apura: 0, filosa: false, pasos: 0, quedan: 0, entran: 0, encadena: false, // ver HACE
     n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
     manual: false, pide: null, ventana: 0, justo: 0, moral: g.moral ?? 50,
-    postura: 100, aire: g.energia ?? 100, tope: 100, heridas: [], puntos: 0, aguante: aguanteDe(g), estilo: estiloDe(g), leido: false, impulso: 0, paso: 0, aMano: false, armadura: mod.armadura ?? 0,
+    postura: 100, aire: g.energia ?? 100, tope: 100, heridas: [...(g.arrastra?.heridas ?? [])], puntos: Math.min(g.arrastra?.puntos ?? 0, aguanteDe(g) - 1), aguante: aguanteDe(g), estilo: estiloDe(g), leido: false, impulso: 0, paso: 0, aMano: false, armadura: mod.armadura ?? 0,
     x: i ? 5 : -5, y: 0, vx: 0, vy: 0, fx: i ? -1 : 1, fy: 0,
     est: 'libre', te: 0, golpe: null, finta: false, ult: null, piensa: 0.3, mx: 0, my: 0, orbita: i ? 1 : -1,
     defiende: null, invul: 0, contra: 0, expuesto: 0, causa: null, red: 4, consejo: 0, entra: 0, sale: 0,
