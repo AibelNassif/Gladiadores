@@ -43,7 +43,8 @@ Nada por ahora.
 
 ### Tercera revisión con skills
 - **Vender equipo:** `sacarEquipo` con un lugar raro (`__proto__`, `toString`) rompía con error 500 en vez de contestar; ahora se rechaza. Si una pieza guardada deja de existir en `EQUIPO`, cambiarla o venderla ya no rompe (vale 0). Test nuevo.
-- Lo demás de la revisión (confirmar la compra, contraste del +1 sobre oro, equipo de los bots que ya existían) quedó para que decida Aibel.
+- **Armería:** comprar ahora pregunta antes de cobrar, como vender ("¿Comprar espada de bronce por 300? Vendés espada de hierro por la mitad."). Lo pidió Aibel.
+- Lo demás de la revisión (contraste del +1 sobre oro, equipo de los bots que ya existían) quedó para que decida Aibel.
 
 ### Íconos, banderines, fondos y equipo por gladiador
 - **Íconos:** `web/iconos.js` dibuja 46 íconos propios en SVG, pintados como las bestias. El menú son banderines colgados de la baranda; las solapas muestran el dibujo y, la elegida, su nombre. Todo lleva `aria-label` y cuadrito. Reglas nuevas en DESIGN.md.
