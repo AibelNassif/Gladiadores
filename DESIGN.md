@@ -24,7 +24,7 @@
 - Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
 - Luz en dos planos: color pleno y sombra violeta, con un rayado de tinta en el borde (`pinta`, en `web/bestias.js`).
 - El novato es una persona con casco liso. La cresta dice su elemento: ola, picos o plumas.
-- **Cada bestia es única.** Lo animal (cabeza, caparazón, alas, cola, tentáculos) lleva el color y el dibujo de su `aspecto` (`web/aspecto.js`). El bando va en la ropa y el equipo: pecho, paños, brazales, casco del novato y escudos. Una de cada 50 sale rara, y pelea igual.
+- **Cada bestia es única.** Lo animal (cabeza, caparazón, alas, cola, tentáculos) lleva el color y el dibujo de su `aspecto` (`web/aspecto.js`). La ropa es de cuero para todos, sin color de bando (se distinguen por el lado del que salen); el equipo puesto se ve: arma y metal de su nivel, escudo o red, y armadura del color de su rama (tierra, agua o aire). Una de cada 50 sale rara, y pelea igual.
 - **Cuadrito de ayuda:** fondo hueso, borde de tinta, título y una o dos líneas, al lado de lo que explica. Lo que hace una habilidad va ahí, no en la pantalla. En celular, durante la pelea, va debajo del marcador.
 - **El juez** se ve en su palco, un cuadrito al lado de la tribuna (`web/juez.js`, dibujado por `Coliseo.dibujarPalco` en el mismo lienzo): de frente te mira y la silla no pasa; de espaldas, pasa. Gira lo que dura su giro de verdad y levanta la tarjeta. No va en la arena porque en celular vertical y con la cámara cerca quedaría afuera de cuadro.
 - Los estados que deja el rival van en íconos al pie, con cuenta regresiva. Los propios se ven además en el cuerpo: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
