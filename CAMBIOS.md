@@ -41,11 +41,12 @@ Nada por ahora.
 
 ## Hecho
 
-### Íconos pintados (primera tanda: 30 de 46)
+### Íconos pintados: los 46
 - **Por qué:** a Aibel los SVG le parecieron básicos y algunos se veían rotos. Mandó el paquete gratis "Ancient Rome Icons" como referencia.
 - **Qué:** 30 íconos pasan a ser imágenes del paquete (`web/icono-*.webp`, 96 px, 100 KB en total), elegidos por lo que significan: pelea, coliseo, moneda, resistencia, maestría, energía, obras, ludus, liga, fechas, cuentas, ficha, entrenadores, armería, fama, bestias, entrenamiento, herido y todo el equipo. Los niveles del equipo salen de recolorear el metal (bronce, Nórico, cuero, liviano). `ic()` devuelve `<img>` para esos; el resto sigue en SVG.
 - **Licencia:** se pueden usar y modificar en juegos, sin atribución. No se pueden revender ni repartir sueltos como paquete.
-- **Faltan 16** que el paquete gratis no tiene: fuerza, agilidad, entrenar, habilidades, tabla, puerta, salir, descansar, mirar, avisar, esperar, engañar, frente, tambor, gota y montaña.
+- **Los otros 16** (fuerza, agilidad, entrenar, habilidades, tabla, puerta, salir, descansar, mirar, avisar, esperar, engañar, frente, tambor, gota y montaña) los generó Aibel en Gemini con la hoja del paquete como modelo, en una grilla de 4×4 sobre magenta; se recortaron, se sacó el fondo y el halo, y se bajaron a 96 px.
+- `web/iconos.js` quedó en los nombres y las ayudas: `ic()` devuelve siempre la imagen. Se fue el SVG pintado a mano (máscaras y rayado), que en algunos íconos se veía roto. Los 46 pesan 224 KB.
 
 ### Tercera revisión con skills
 - **Vender equipo:** `sacarEquipo` con un lugar raro (`__proto__`, `toString`) rompía con error 500 en vez de contestar; ahora se rechaza. Si una pieza guardada deja de existir en `EQUIPO`, cambiarla o venderla ya no rompe (vale 0). Test nuevo.
