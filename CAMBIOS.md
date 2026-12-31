@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Mejoras de la primera prueba de Aibel** (31/12): pelea (controles abajo a la izquierda, tribuna con espera y sin influencia, juez en la práctica, pasos), nombres y motes, ficha de A quién mandás, arranque por raza, sin energía, pestaña Ludus. Toca `comun/combate.js`, `comun/clases.js`, `comun/jefe.js`, `servidor/reglas.js`, `servidor/juego.js`, `web/app.js`, `web/vista.js`, `web/bestias.js`, `web/coliseo.js`, `web/app.css`, `web/estilo.css`, `DESIGN.md`.
 
 ## Decidido
 
