@@ -117,7 +117,7 @@ test('48 habilidades: dos por nivel, con requisitos y tres rangos', () => {
     const ops = opcionesDe(c, x); assert.deepEqual(ops.map(h => h.op), ['a', 'b']); assert.notEqual(ops[0].id, ops[1].id);
     for (const h of ops) { const q = requisitos(c, h), justo = { fuerza: 1, agilidad: 1, resistencia: 1, ...q }, tiene = n => habilidadesDe({ clase: c, n, elige: { [x]: h.op } }).find(y => y.id === h.id); assert.equal(tiene(justo)?.rango, 1); for (const k in q) if (q[k] > 1) assert.ok(!tiene({ ...justo, [k]: q[k] - 1 }), `${c} ${h.id} sin ${k}`); assert.equal(tiene({ fuerza: 1, agilidad: 1, resistencia: 1, ...requisitos(c, h, 2) }).rango, 2); assert.equal(tiene(N10).rango, 3); for (const v of Object.values(requisitos(c, h, 3))) assert.ok(v <= 10); }
   }
-  assert.deepEqual(requisitos('avispa', opcionesDe('avispa', 7)[0], 3), { maestria: 9, agilidad: 7, resistencia: 4 });
+  assert.deepEqual(requisitos('avispa', opcionesDe('avispa', 7)[0], 3), { maestria: 9, agilidad: 7, fuerza: 4 });
   assert.deepEqual([1, 2, 3].map(x => conRango(opcionesDe('avispa', 7)[0], x).golpe.serie), [2, 2, 3]);
   assert.equal(habilidadesDe({ clase: 'toro', n: N10, elige: {} }).length, 0, 'sin elegir no hay habilidad'); assert.equal(habilidadesDe({ clase: 'pulpo', n: N10, elige: {} })[0].id, 'red', 'la red viene con el equipo');
 });
@@ -172,7 +172,7 @@ test('manejar a mano da una ventaja chica: el que manda es el mánager', () => {
 // Corre la pelea paso a paso y le muestra a mira(s, eventos) cada momento.
 const seguir = (a, b, semilla, mira) => { const s = crearCombate(a, b, semilla); while (!s.fin) mira(s, avanzar(s)); return s; };
 const CON = BESTIAS.flatMap(c => CLASES[c].habilidades.filter(h => h.deja).map(h => ({ c, h })));
-const con = (c, h, o = {}) => g(c, { fuerza: 78, agilidad: 78, resistencia: 60, maestria: 82, elige: { [h.nv]: h.op }, ...o });
+const con = (c, h, o = {}) => g(c, { fuerza: 78, agilidad: 78, resistencia: 68, maestria: 82, elige: { [h.nv]: h.op }, ...o });
 
 test('catorce de las 24 habilidades nuevas dejan un estado, y todas lo aplican peleando', () => {
   assert.equal(CON.length, 14); assert.ok(CON.every(({ h }) => h.op === 'b')); assert.deepEqual(new Set(CON.map(x => x.h.deja)), new Set(Object.keys(ESTADOS)));

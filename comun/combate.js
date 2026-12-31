@@ -11,7 +11,7 @@ import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE,
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 15; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 16; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,

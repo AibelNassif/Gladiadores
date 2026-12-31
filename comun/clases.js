@@ -15,7 +15,7 @@
 //   pesado: no se puede desviar con parry, hay que esquivarlo o cubrirse.
 // conviene / evitar: tácticas del rival que lo complican o le hacen el juego.
 // Habilidades: en cada nivel de maestría (nv 4, 5, 7 y 9) el dueño elige una de dos: op 'a' pide la stat principal de
-// la clase y op 'b' la secundaria (ver PIDE). Las que tienen `activa` se usan en la pelea (las toca el jugador o las
+// la clase y op 'b' la secundaria (ver PIDE). Son las que da su arma (comun/equipo.js): conviene usar la de su clase. Las que tienen `activa` se usan en la pelea (las toca el jugador o las
 // decide el gladiador); las otras son pasivas y suman un mod. activa.espera: segundos entre usos.
 //   contra: durante `ventana` segundos frena cualquier golpe y lo devuelve; si no viene nada, queda expuesto.
 //     efecto: empuja (abre a escudazos), testarudo (se come una herida leve y contesta seguro), paso (cruza de costado;
@@ -38,7 +38,7 @@ export const CLASES = {
     ventaja: 'El que más aguanta: caparazón y escudo frenan casi todo.',
     contra: 'Es el más lento y pega poco. Sufre a quien lo rodea.',
     conviene: 'mover', evitar: 'frente',
-    principal: 'resistencia', secundaria: 'fuerza', equipo: 600, etapa: [-0.07, -0.03, 0.025],
+    principal: 'fuerza', secundaria: 'resistencia', equipo: 600, etapa: [-0.07, -0.03, 0.025],
     aguante: 5, dist: 1.6, escudo: 0.78, def: { bloqueo: 7.5, parry: 0.8, esquive: 0.2 }, mod: { bloqueo: 0.3, leer: 0.03 },
     golpes: {
       estocada: { nombre: 'una estocada corta', tipo: 'estocada', alcance: 1.45, avance: 0.8, prep: 0.44, rec: 0.45, postura: 27, filo: 0.23, peso: 5 },
@@ -107,7 +107,7 @@ export const CLASES = {
     ventaja: 'Pica de lejos y se va antes de que le contesten.',
     contra: 'Un solo golpe firme la deja mal. De cerca, la lanza le estorba.',
     conviene: 'mover', evitar: 'contra',
-    principal: 'agilidad', secundaria: 'resistencia', equipo: 500, etapa: [-0.025, 0.065, 0.095],
+    principal: 'agilidad', secundaria: 'fuerza', equipo: 500, etapa: [-0.025, 0.065, 0.095],
     aguante: 2, dist: 2.6, escudo: 0.32, def: { bloqueo: 1.4, parry: 1, esquive: 5 }, mod: { frena: 0.25 },
     golpes: {
       picadura: { nombre: 'una picadura', tipo: 'estocada', alcance: 2.35, cerca: 1.2, avance: 0.8, prep: 0.36, rec: 0.38, postura: 24, filo: 0.34, peso: 5 },
@@ -130,7 +130,7 @@ export const CLASES = {
     ventaja: 'Pelea de lejos. Si la red atrapa, el golpe que sigue es decisivo.',
     contra: 'Sin escudo: si le entran de cerca, sufre.',
     conviene: 'frente', evitar: 'contra',
-    principal: 'resistencia', secundaria: 'agilidad', equipo: 550, etapa: [0.035, 0.02, -0.005],
+    principal: 'fuerza', secundaria: 'agilidad', equipo: 550, etapa: [0.035, 0.02, -0.005],
     aguante: 3, dist: 2.7, escudo: 0.2, def: { bloqueo: 1.6, parry: 1.8, esquive: 2.2 }, mod: {},
     red: { espera: 21, enreda: 1.35 },
     golpes: {

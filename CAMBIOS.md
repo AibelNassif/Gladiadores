@@ -41,6 +41,13 @@ Nada por ahora.
 
 ## Hecho
 
+### Las habilidades piden lo que da el arma de su clase. VERSION 16
+- **Por qué:** Aibel quiere que a quien busca las habilidades más fuertes de una clase le convenga comprar y mejorar el arma de esa clase, aunque pueda usar otra.
+- **Qué:** cambian la stat principal y la secundaria (las que piden las habilidades `a` y `b`) de tres clases, para que sean las que da su arma: tatú fuerza y resistencia (antes resistencia y fuerza; la resistencia la pone el escudo grande), avispa agilidad y fuerza (antes agilidad y resistencia), pulpo fuerza y agilidad (antes resistencia y agilidad; la agilidad la pone la red). Toro, halcón y cangrejo ya coincidían. Lo aprobó Aibel.
+- Esto también cambia cómo reparten stats los graduados de la computadora, los voluntarios orientados y el rival de práctica, y qué entrenan los bots.
+- **Balance:** `npm run balance` no cambia. Con `node herramientas/equipo.js`, todas equipadas al máximo entre sí, nivel 6: tatú 39, toro 49, halcón 50, avispa 46, pulpo 56, cangrejo 43 (antes 48, 45, 43, 39, 63, 40); nivel 8: 40, 46, 44, 50, 62, 47. Avispa y halcón suben, el pulpo baja pero sigue arriba y el tatú queda abajo.
+- **Pruebas:** en combate.test.js, el gladiador de las pruebas de estados pasa de resistencia 60 a 68 para que el tatú llegue a Terremoto. Ojo: con resistencia 78, la prueba de frenos encuentra un cangrejo aturdido de nuevo a los 2,45 s, antes de los 3 de inmunidad. Queda para revisar en el motor.
+
 ### Equipo: armas con tres niveles, escudos, red y armaduras de tierra, agua y aire. Sin cascos. VERSION 15
 - **Por qué:** Aibel pidió armaduras que vayan para guerrero pesado (más resistencia) y otras para agilidad, más armas que la espada, escudo chico y escudo grande con mejoras, lanzas y redes, y sacar los cascos: lo que distingue a cada especie es la cabeza.
 - **Armas (lo definió Aibel; daño = fuerza, velocidad = agilidad):** cada clase usa la suya y la mejora en tres niveles (hierro, bronce, Nórico). Espada (novatos y tatú): F1, F2, F2 A1. Dos espadas livianas (halcón): A1, A1 F1, A2 F2. Mandoble (toro): F1 R1, F2 R1, F3 R1, y rompe la guardia (`rompe` 0,07 a 0,22). Lanza (avispa): F1, F1 A1, F2 A2, y frena al que entra corriendo. Tridente (pulpo): F1, F1 M1, F2 M2. Pinza (cangrejo): F1, F1 M1, F1 A1 M2. Solo las armas de agua suman maestría. El nivel 1 viene con la clase; el 2 cuesta 600 a 800 y el 3, 1.800 a 2.200.
