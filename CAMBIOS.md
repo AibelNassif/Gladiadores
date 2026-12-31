@@ -41,6 +41,12 @@ Nada por ahora.
 
 ## Hecho
 
+### Íconos del equipo nuevo
+- Aibel generó en Gemini una hoja de 12 dibujos (dos espadas, espadón, mandoble, lanza, tridente, pinza, escudo redondo, scutum, red, túnica, túnica con hombreras y media coraza) con la hoja del paquete como modelo. Se recortaron, se sacó el fondo magenta y se bajaron a 96 px.
+- Los niveles salen de recolorear el metal: el dibujo tal cual es hierro (o madera, o cáñamo), el bronce es cobrizo y el Nórico celeste, como las espadas. El mandoble de hierro es el espadón; los de bronce y Nórico, el mandoble grande.
+- Las túnicas se tiñen del color de su rama: tierra naranja, agua celeste, aire blanca.
+- 33 íconos nuevos; se fue el `PROVISORIO` de `web/iconos.js` y los dibujos que ya no usa nadie (espada liviana suelta, acolchada, malla, segmentada, cuero de gladiador). El script que los arma (`cortar-equipo.py`) y la hoja de muestra (`iconos-equipo.png`) quedan en `gladiadores-aspecto/` de la carpeta del proyecto.
+
 ### Las habilidades piden lo que da el arma de su clase. VERSION 16
 - **Por qué:** Aibel quiere que a quien busca las habilidades más fuertes de una clase le convenga comprar y mejorar el arma de esa clase, aunque pueda usar otra.
 - **Qué:** cambian la stat principal y la secundaria (las que piden las habilidades `a` y `b`) de tres clases, para que sean las que da su arma: tatú fuerza y resistencia (antes resistencia y fuerza; la resistencia la pone el escudo grande), avispa agilidad y fuerza (antes agilidad y resistencia), pulpo fuerza y agilidad (antes resistencia y agilidad; la agilidad la pone la red). Toro, halcón y cangrejo ya coincidían. Lo aprobó Aibel.

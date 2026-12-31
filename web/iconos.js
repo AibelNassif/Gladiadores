@@ -1,7 +1,8 @@
 // Íconos del juego: ilustraciones pintadas (web/icono-*.webp, 96 px). Ver DESIGN.md.
 // 30 salen del paquete "Ancient Rome Icons" (su licencia deja usarlos y modificarlos en juegos, sin atribución; no se pueden
-// revender ni repartir sueltos); el equipo es el mismo dibujo con el metal recoloreado. Los otros 16 los generó Aibel en Gemini
-// con la hoja del paquete como modelo. ic(id) devuelve la imagen; el nombre y la ayuda van en I[id], para el cuadrito (pista.js).
+// revender ni repartir sueltos); el equipo es el mismo dibujo con el metal recoloreado. Los otros 16, y los 12 del equipo nuevo
+// (armas, escudos, red y las tres túnicas), los generó Aibel en Gemini con la hoja del paquete como modelo. Los niveles salen de
+// recolorear el metal (bronce, Nórico) y las túnicas, de teñir la tela del color de su rama. ic(id) devuelve la imagen; el nombre y la ayuda van en I[id], para el cuadrito (pista.js).
 export const I = {
   pelea: ["Pelea", "Elegí a quién mandás y con qué táctica."],
   entrenar: ["Entrenar", "Qué practica cada gladiador esta noche."],
@@ -41,9 +42,5 @@ export const I = {
   espadaNorico: ["Espada de Nórico", "El mejor acero del imperio."],
   armeria: ["Armería", "Armas, escudos y armaduras."],
 };
-// Equipo que todavía no tiene su dibujo: usa el de otra pieza hasta que lleguen los nuevos (ver CAMBIOS.md).
-const T = ['Hierro', 'Bronce', 'Norico'], PROVISORIO = { ...Object.fromEntries(['Tierra', 'Agua', 'Aire'].flatMap(c => [['tunica' + c, 'acolchada'], ['hombreras' + c, 'cueroGlad'], ['coraza' + c, 'segmentada']])),
-  ...Object.fromEntries(['livianas', 'mandoble', 'lanza', 'tridente', 'pinza'].flatMap(l => T.map(t => [l + t, l === 'livianas' ? 'espadaLiviana' : 'espada' + t]))),
-  ...Object.fromEntries(['parma', 'scutum'].flatMap(l => ['Madera', 'Bronce', 'Norico'].map(t => [l + t, 'armeria']))), redCanamo: 'armeria', redPlomos: 'armeria', redGanchos: 'armeria' };
-export const ic = (id, { t = 24, clase = 'ic2' } = {}) => `<img class="${clase}" src="/web/icono-${PROVISORIO[id] ?? id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
+export const ic = (id, { t = 24, clase = 'ic2' } = {}) => `<img class="${clase}" src="/web/icono-${id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
 export const pistaIc = id => `${I[id][0]}|${I[id][1]}`;
