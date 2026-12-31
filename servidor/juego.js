@@ -541,13 +541,14 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     return { ...horaServidor(), vivo: ps('envivo', 'inicio, id', 6), sigue: ps('pendiente', 'inicio, id', 1)[0] ?? null, ultimas: ps('terminada', 'inicio DESC, id DESC', 24).filter(p => p.repetible).slice(0, 12) };
   }
   // Los aspectos en el orden de la pelea: con los cuatro a la vez, primero los titulares y después los otros dos.
-  const aspectosDe = (a, b) => Array.isArray(a) ? (Array.isArray(b) ? [a[0], b[0], a[1], b[1]] : [a[0], b, a[1]]).map(x => x.aspecto ?? null) : [a.aspecto, b.aspecto];
+  const enOrden = (a, b, k) => (Array.isArray(a) ? (Array.isArray(b) ? [a[0], b[0], a[1], b[1]] : [a[0], b, a[1]]) : [a, b]).map(x => x[k] ?? null);
+  const aspectosDe = (a, b) => enOrden(a, b, 'aspecto'), equiposDe = (a, b) => enOrden(a, b, 'equipo'); // el equipo se ve en la arena: arma, otra mano y armadura
   const MIRONES = 500; // por pelea: cada uno recibe 20 fotos por segundo
   function mirar(id, res, yo) {
     const v = vivas.get(id); if (!v) return false;
     v.clientes.add(res); const lado = yo === undefined ? -1 : [v.p.a, v.p.b].indexOf(yo); if (lado >= 0) res.duenio = yo;
     res.on('close', () => { v.clientes.delete(res); if (lado >= 0 && !v.s.fin && vivas.has(id) && v.s.g[lado].manual && ![...v.clientes].some(c => c.duenio === yo)) mandar(v, lado, { tipo: 'manual', valor: false }); }); // si el dueño se va, sigue solo
-    res.write(`data: ${JSON.stringify({ k: 'hola', etapa: v.etapa, falta: Math.max(0, v.empieza - Date.now()) / 1000, tipo: v.p.tipo, a: v.p.a, b: v.p.b, ludus: v.ludus, aspectos: v.p.ficha_a ? aspectosDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [null, null], fuera: yo !== undefined && (v.tarjetas.get(yo) ?? 0) >= 2, f: { ...foto(v.s), ev: [] } })}\n\n`); return true;
+    res.write(`data: ${JSON.stringify({ k: 'hola', etapa: v.etapa, falta: Math.max(0, v.empieza - Date.now()) / 1000, tipo: v.p.tipo, a: v.p.a, b: v.p.b, ludus: v.ludus, aspectos: v.p.ficha_a ? aspectosDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [null, null], equipos: v.p.ficha_a ? equiposDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [], fuera: yo !== undefined && (v.tarjetas.get(yo) ?? 0) >= 2, f: { ...foto(v.s), ev: [] } })}\n\n`); return true;
   }
   function repeticion(id, yo) { const p = uno("SELECT * FROM peleas WHERE id = ? AND estado = 'terminada'", id); if (!p || p.version !== VERSION || !p.semilla) falla('No hay repetición de esa pelea.'); return { a: JSON.parse(p.ficha_a), b: JSON.parse(p.ficha_b), semilla: p.semilla, juez: p.juez, acciones: JSON.parse(p.acciones), pelea: verPelea(p, yo) }; }
 

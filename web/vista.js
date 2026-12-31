@@ -36,7 +36,7 @@ export class Vista {
   }
   // Con los cuatro a la vez (s.modo), el marcador muestra a los dos de cada ludus: arriba los que arrancan en la mitad de atrás.
   // Contra un jefe (s.modo 'jefe') son tres: los dos del ludus a la izquierda y el jefe solo a la derecha.
-  preparar(s, asp) { this.s = s; const cuatro = s.g.length > 2, jefe = s.modo === 'jefe'; this.caja.querySelector('.marcador').classList.toggle('cuatro', cuatro); this.caja.querySelector('.marcador').classList.toggle('jefe', jefe); this.lados.forEach((L, i) => { L.hidden = i > 1 && !cuatro || i >= s.g.length; }); this.arena.preparar(s, asp); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(jefe ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre}` : cuatro ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre} y ${s.g[3].nombre}` : `${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
+  preparar(s, asp, eqs) { this.s = s; const cuatro = s.g.length > 2, jefe = s.modo === 'jefe'; this.caja.querySelector('.marcador').classList.toggle('cuatro', cuatro); this.caja.querySelector('.marcador').classList.toggle('jefe', jefe); this.lados.forEach((L, i) => { L.hidden = i > 1 && !cuatro || i >= s.g.length; }); this.arena.preparar(s, asp, eqs); this.rel.textContent = ''; this.flot.textContent = ''; this.cartel(jefe ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre}` : cuatro ? `${s.g[0].nombre} y ${s.g[2].nombre} contra ${s.g[1].nombre} y ${s.g[3].nombre}` : `${s.g[0].nombre} contra ${s.g[1].nombre}`, 2500); this.marcar(); }
   // Muestra una foto. Los eventos se cuentan una sola vez.
   mostrar(s) { this.s = s; if (s.ev.length) { this.arena.eventos(s, s.ev); for (const e of s.ev) this.contar(s, e); } this.marcar(); }
   marcar() {

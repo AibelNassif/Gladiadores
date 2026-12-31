@@ -133,5 +133,5 @@ export function ficha(g, fecha = '') {
   const dominio = Object.fromEntries(Object.entries(g.dominio ?? {}).map(([k, v]) => [k, dominioDe(v)]).filter(([, d]) => d > 0));
   // n queda con lo entrenado (las habilidades salen de ahí); en la pelea cuenta además el equipo.
   const mods = modEquipo(g.equipo);
-  return { id: g.id, nombre: g.nombre, clase: g.clase, ...(g.especie && { especie: g.especie }), ...(Object.keys(mods).length && { mods }), ...(Object.keys(dominio).length && { dominio }), aspecto: g.aspecto, tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(conEquipo(n, g.equipo)).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
+  return { id: g.id, nombre: g.nombre, clase: g.clase, ...(g.especie && { especie: g.especie }), ...(Object.keys(mods).length && { mods }), ...(Object.keys(dominio).length && { dominio }), aspecto: g.aspecto, ...(g.equipo && { equipo: g.equipo }), tactica: g.tactica, n, elige, ...Object.fromEntries(Object.entries(conEquipo(n, g.equipo)).map(([k, v]) => [k, interno(v)])), maestrias: Object.fromEntries(Object.entries(g.maestrias).map(([k, v]) => [k, interno(nivelDe(v))])), moral: g.moral, energia: 55 + g.energia * 0.45 };
 }

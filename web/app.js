@@ -341,7 +341,7 @@ function enVivo(id, cortada) {
   es.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.k === 'hola') {
-      s = d.f; v.preparar(s, d.aspectos); if (d.falta > 0) { v.arena.festejar(); v.cartel(equipos(s).map(x => x.nombre).join(' contra '), d.falta * 1000); }
+      s = d.f; v.preparar(s, d.aspectos, d.equipos); if (d.falta > 0) { v.arena.festejar(); v.cartel(equipos(s).map(x => x.nombre).join(' contra '), d.falta * 1000); }
       propio = d.a === E?.ludus.id ? 0 : d.b === E?.ludus.id ? 1 : null; bando = propio ?? 0; echado = !!d.fuera; $('#trib').hidden = !E || echado; $('#mando').hidden = propio === null || !!s.modo; let aMano = false; try { aMano = !!localStorage.mando; } catch { } if (propio !== null && aMano && !echado && !s.g[bando].manual && !s.fin) tomar = setTimeout(() => mandar('manual', { valor: true }), d.falta * 1000 + 300);
       const lado = () => { $('#lado').innerHTML = propio !== null ? '' : `<span>Apoyo a</span>${[0, 1].map(i => `<button data-l="${i}" aria-pressed="${i === bando}">${esc(equipos(s)[i].nombre)}</button>`).join('')}`; }; lado(); $('#lado').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { bando = +b.dataset.l; lado(); act(s, bando); } }; act(s, bando);
     }
@@ -353,7 +353,7 @@ function enVivo(id, cortada) {
   return () => { clearTimeout(tomar); es.close(); v.cerrar(); };
 }
 function repetir(id) {
-  const v = marcoPelea(id); let s, d, i = 0, acum = -2; api('repeticion/' + id).then(x => { d = x; s = crearCombate(d.a, d.b, d.semilla, d.juez); v.preparar(foto(s), Array.isArray(d.a) ? [d.a[0], d.b[0], d.a[1], d.b[1]].map(x => x.aspecto) : [d.a.aspecto, d.b.aspecto]); }).catch(e => avisar(e.message));
+  const v = marcoPelea(id); let s, d, i = 0, acum = -2; api('repeticion/' + id).then(x => { d = x; s = crearCombate(d.a, d.b, d.semilla, d.juez); const orden = Array.isArray(d.a) ? Array.isArray(d.b) ? [d.a[0], d.b[0], d.a[1], d.b[1]] : [d.a[0], d.b, d.a[1]] : [d.a, d.b]; v.preparar(foto(s), orden.map(x => x.aspecto), orden.map(x => x.equipo)); }).catch(e => avisar(e.message));
   v.alCuadro = dt => { if (!s || s.fin) return; acum += dt; let paso; while (!s.fin && acum >= (paso = CONFIG.dt / (s.lento > 0 ? 0.35 : 1))) { acum -= paso; while (i < d.acciones.length && d.acciones[i].tick <= s.tick) aplicar(s, d.acciones[i++]); avanzar(s); v.mostrar(foto(s)); } if (s.fin) { if (d.pelea.resumen.vive === false) setTimeout(() => v.arena.veredicto(false), 1500); const r = { ganador: s.fin.ganador, ...d.pelea.resumen }, lado = d.pelea.mio?.lado; lado === undefined ? resultado(equipos(s), r) : propia(id, equipos(s), r, lado, d.pelea); otra(id); } };
   return () => v.cerrar();
 }
@@ -376,7 +376,7 @@ function practicar(id) {
   const v = marcoPelea(0); let s, acum = -2.5, vivo = true; const usar = o => { if (s && !aplicar(s, { bando: 0, ...o }).ok) avisar('Ahora no puede.'); };
   $('#lado').innerHTML = '<span>Práctica</span>';
   const tribuna = botonesTribuna($('#acc'), tipo => usar({ tipo })), poder = botonesHabilidad($('#mando'), hab => usar({ tipo: 'habilidad', hab }), valor => usar({ tipo: 'esquivar', valor }), valor => { guardado.set('mando', valor ? 1 : ''); usar({ tipo: 'manual', valor }); act(); }), act = () => { const f = foto(s); tribuna(f, 0); poder(f, 0); };
-  api('practica/' + id).then(([a, b]) => { if (!vivo) return; s = crearCombate(a, b, Math.random() * 2 ** 31 | 0); if (guardado.get('mando')) aplicar(s, { bando: 0, tipo: 'manual', valor: true }); v.preparar(foto(s), [a.aspecto, b.aspecto]); $('#trib').hidden = $('#mando').hidden = false; act(); }).catch(e => { if (!vivo) return; avisar(e.message); location.hash = 'ludus'; });
+  api('practica/' + id).then(([a, b]) => { if (!vivo) return; s = crearCombate(a, b, Math.random() * 2 ** 31 | 0); if (guardado.get('mando')) aplicar(s, { bando: 0, tipo: 'manual', valor: true }); v.preparar(foto(s), [a.aspecto, b.aspecto], [a.equipo, b.equipo]); $('#trib').hidden = $('#mando').hidden = false; act(); }).catch(e => { if (!vivo) return; avisar(e.message); location.hash = 'ludus'; });
   v.alCuadro = dt => {
     if (!s || s.fin) return; acum += dt; let paso; if (acum < 0) return; while (!s.fin && acum >= (paso = CONFIG.dt / (s.lento > 0 ? 0.35 : 1))) { acum -= paso; avanzar(s); v.mostrar(foto(s)); } act(); if (!s.fin) return;
     const [a, b] = [s.g[0].tactica, s.g[1].tactica].map(k => TACTICAS[k]), choque = a === b ? 'Los dos salieron con la misma táctica' : `Tu táctica, ${min(a.nombre)}, ${TACTICAS[a.vence] === b ? 'le gana a' : 'pierde contra'} la del rival, ${min(b.nombre)}`;
