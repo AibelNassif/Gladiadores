@@ -24,12 +24,13 @@ if (isMainThread) {
     pelea(g(c, t), g(e, u), [`t|${t}|${u}`, `cc|${c}|${e}`, ...(c === e ? [] : [`c|${t}|${e}`]), ...(CLASES[e].conviene === t ? [`cm|${c}|${e}`] : [])]);
     for (const a of K) { const b = K[(r + C.indexOf(e) + TA.indexOf(u)) % K.length]; pelea(g(c, t, con(a)), g(e, u, con(b)), [`s|${a}|${b}`, ...(a === b ? [] : [`sm|${a}`])]); }
     const n = [0, 30, 60, 90][(r + TA.indexOf(t)) % 4]; if (c !== e) pelea(g(c, t, { maestrias: { [e]: n } }), g(e, u), [`k|${n}`]);
-    // Un jugador atento contraataca ocho de cada diez golpes pesados y pega cuando el rival queda vendido. Uno torpe toca al azar.
+    // Un jugador atento contraataca ocho de cada diez golpes pesados, contesta ocho de cada diez avisos de básicas y pega cuando el rival queda vendido. Uno torpe toca al azar.
     for (const m of ['atento', 'torpe', 'quieto']) {
       const l = sem & 1, x = g(c, t), y = g(e, u), s = crearCombate(l ? y : x, l ? x : y, sem++ * 7919); accionJugador(s, l, { tipo: 'manual', valor: true }); let q = sem * 31 % 97, visto = 0;
       while (!s.fin) {
         const yo = s.g[l], el = s.g[1 - l], hab = x => accionJugador(s, l, { tipo: 'habilidad', hab: x }); q = (q * 57 + 13) % 1009;
-        if (m === 'atento') { const a = el.golpes[el.golpe]; if (el.est === 'prepara' && a?.pesado && el.te < 0.28 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 8) hab('contra'); } else if (el.est === 'prepara' && el.te < 0.26 && el.te > 0.05 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 6) accionJugador(s, l, { tipo: 'esquivar', valor: q & 1 ? 1 : -1 }); } if (['abierto', 'enredado'].includes(el.est) || s.fase === 'cruce' && q % 40 === 0) for (const k in yo.activas) if (k !== 'contra') hab(k); }
+        if (m === 'atento') { const a = el.golpes[el.golpe]; if (el.est === 'prepara' && a?.pesado && el.te < 0.28 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 8) hab('contra'); } else if (el.est === 'prepara' && el.te < 0.26 && el.te > 0.05 && visto !== el.datos.ataques + el.datos.fintas) { visto = el.datos.ataques + el.datos.fintas; if (q % 10 < 6) accionJugador(s, l, { tipo: 'esquivar', valor: q & 1 ? 1 : -1 }); } if (['abierto', 'enredado'].includes(el.est) || s.fase === 'cruce' && q % 40 === 0) for (const k in yo.activas) if (k !== 'contra' && !yo.golpes[k]?.basica && yo.activas[k].tipo !== 'contragolpe') hab(k); }
+        if (m === 'atento') { const av = el.est === 'contragolpe' ? 'agua' : el.est === 'prepara' && !el.finta ? el.golpes[el.golpe]?.basica : null; if (av && av !== yo.vioAv && q % 10 < 8) hab({ tierra: 'contragolpe', agua: 'estocadaAire', aire: 'cargar' }[av]); yo.vioAv = av; } // lee el círculo de las básicas ocho de cada diez
         if (m === 'torpe' && q % 60 === 0) hab(Object.keys(yo.activas)[q % Object.keys(yo.activas).length]);
         avanzar(s);
       }

@@ -88,7 +88,7 @@ El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los nivele
 ## El ludus
 
 - **Un elemento para siempre.** Se elige al registrarse. Se empieza con dos novatos; la tercera cama se construye.
-- **Novatos.** Todos nacen igual: 1 en todo y un punto más en lo de su elemento (tierra fuerza, aire agilidad, agua resistencia y maestría). Tierra ya desvía, aire ya esquiva y agua hace las dos; lo que falta se aprende con maestría (desviar con 2, esquivar con 3). Con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
+- **Novatos.** Todos nacen igual: 1 en todo y un punto más en lo de su elemento (tierra fuerza, aire agilidad, agua resistencia y maestría). Todos bloquean, desvían y esquivan desde el primer día. Cada uno arranca con la habilidad básica de su elemento y aprende las otras dos con los dos niveles de maestría que siguen (ver Básicas, abajo). Con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
 - **Nombres.** Cortos y romanos, sin títulos. Al llegar cada uno, el dueño lo deja o le pone otro. El mote se gana venciendo a un jefe del Coliseo, según cómo peleó (`moteDe` en `servidor/reglas.js`).
 - **Stats del 1 al 10.** Cada nivel cuesta un 70% más que el anterior. Se guardan en puntos; ver `nivelDe` y `puntosDe`.
 - **Entrenar.** Cada noche se practica una stat, con ritmo normal o fuerte. El fuerte rinde 50% más y una de cada diez noches lastima. No hay energía fuera de la pelea: ni entrenar ni pelear cansan. Un minijuego por día suma hasta 30% durante tres noches.
@@ -124,6 +124,8 @@ Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la re
 **Tribuna y juez:** quien mira puede alentar, abuchear, gritar un consejo o tirar una silla. No gasta nada: cada acción tiene su espera (12, 30, 12 y 40 segundos, por bando). La silla es trampa: pasa solo si el juez (Caracol en la semana, Lechuza en el Coliseo) está de espaldas. Si te ve, amarilla; la segunda, afuera del estadio.
 
 **A mano:** el dueño puede tomar el mando en vivo ("Lo manejo yo"): saltar a un costado y usar las habilidades. Da una ventaja chica a quien está atento, y tocar al voleo perjudica.
+
+**Básicas (piedra, papel o tijera):** cargar (tierra: un segundo de carga y pega doble), contragolpe (agua: un segundo quieto, para el próximo golpe sin habilidad o cargado y lo devuelve entero) y estocada (aire: medio segundo y un dash que pega una vez y media y pasa cualquier defensa). Cargar le gana a la estocada, la estocada al contragolpe y el contragolpe a cargar. Mientras se prepara, sobre la cabeza sale un círculo del color de su elemento: el rival sabe el tipo, no cuándo sale (como las intenciones de Slay the Spire). El que pelea solo lo lee más seguido cuanto más maestría tiene (`intencion` en `comun/combate.js`). Orden: la propia, la del elemento al que le gana y la del que le gana a él (`BASICAS` en `comun/clases.js`).
 
 **Habilidades:** las toca el dueño o las decide el gladiador, que espera el momento justo: rival vendido, mal parado o con la guardia por romperse. El contraataque frena cualquier golpe y lo devuelve; a mano y clavado justo, la herida es grave; apurado, deja expuesto. Una finta lo hace gastar.
 

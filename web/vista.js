@@ -1,6 +1,6 @@
 // Muestra una pelea: escena 3D, marcador, carteles, relato y sonido.
 // Recibe fotos (combate.js: foto) vengan del servidor, de una repetición o del laboratorio.
-import { CLASES, ESPECIES, AMBIENTES, ESTILOS, ESTADOS, rangoDe, nombreDe, especieDe } from '/comun/clases.js';
+import { CLASES, ESPECIES, AMBIENTES, ESTILOS, ESTADOS, rangoDe, nombreDe, especieDe, basicaDe } from '/comun/clases.js';
 import { CONFIG, ZONAS, causaTexto, juezDe } from '/comun/combate.js';
 import { Coliseo } from './coliseo.js';
 import { iconoEstado, pistaHab, pistaEstado, unaVez, esc } from './pista.js';
@@ -9,7 +9,10 @@ const golpeDe = (c, id) => (CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h
 // Un dibujo por ambiente: gota, montaña y pluma.
 const TRAZO = { agua: 'M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13Z', tierra: 'M1 21 8 6l4 7 3-5 8 13Z', aire: 'M2 20C3 9 11 3 22 3c0 4-2 6-5 7 1 0 2 0 3 .5-2 3-5 4-8 4l3 1c-3 3-6 3-9 2l-2 4Z' };
 export const icono = (a, nombra) => `<svg class="ic" viewBox="0 0 24 24" fill="var(--${a})" ${nombra ? `role="img" aria-label="${AMBIENTES[a].nombre}"` : 'aria-hidden="true"'}><path d="${TRAZO[a]}"/></svg>`;
-const habDe = (c, id) => CLASES[c].habilidades.find(h => h.id === id) ?? (id === 'red' ? CLASES.pulpo.habilidades.find(h => h.id === 'red') : undefined); // la red la tira el que la tenga puesta
+const habDe = (c, id) => CLASES[c].habilidades.find(h => h.id === id) ?? basicaDe(id) ?? (id === 'red' ? CLASES.pulpo.habilidades.find(h => h.id === 'red') : undefined); // la red la tira el que la tenga puesta
+// Las básicas: qué le gana a qué. El círculo sobre la cabeza dice el tipo (su elemento), no cuál ni cuándo sale.
+const VENCE = { tierra: 'aire', agua: 'tierra', aire: 'agua' }, CONTRA = { aire: 'cargar', tierra: 'contragolpe', agua: 'estocadaAire' };
+const pistaInt = el => { const b = basicaDe(CONTRA[el]); return `Viene algo de ${AMBIENTES[el].nombre.toLowerCase()}|No se sabe cuándo sale. Lo de ${AMBIENTES[el].nombre.toLowerCase()} le gana a lo de ${AMBIENTES[VENCE[el]].nombre.toLowerCase()}.|Lo para: ${b.nombre.toLowerCase()} (${AMBIENTES[b.elemento].nombre.toLowerCase()}).`; };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
@@ -55,8 +58,9 @@ export class Vista {
       if (P.dataset.k !== k) { P.dataset.k = k; for (const x of [...P.children]) if (!ids.includes(x.dataset.e)) x.remove(); for (const id of ids) { let x = P.querySelector(`[data-e=${id}]`); if (!x) { x = document.createElement('button'); x.type = 'button'; x.dataset.e = id; x.dataset.movil = 1; x.innerHTML = iconoEstado(id) + '<b></b><i></i>'; P.append(x); } x.dataset.pista = pistaEstado(id, g, g.estados[id][1]); x.setAttribute('aria-label', x.dataset.pista.split('|')[0]); } }
       for (const x of P.children) { const [t, total] = g.estados[x.dataset.e], n = String(Math.ceil(t)); if (x.children[1].textContent !== n) x.children[1].textContent = n; x.lastChild.style.width = 100 * t / total + '%'; }
       if (ids.length) { const [x, y] = this.arena.aPantalla(b.x, 0, b.z); P.style.transform = `translate(${x}px,${y}px) translate(-50%,${(s.g[g.contra ?? 1 - i] ?? g).y > g.y + 0.6 ? '-8px' : '20px'})`; for (const x of P.children) unaVez('estado-' + x.dataset.e, x); }
-      const id = s.fin ? null : g.est === 'brama' ? 'bramido' : g.est === 'prepara' && habDe(g.clase, g.golpe)?.golpe ? g.golpe : null; V.hidden = !id; if (!id) return void (V.dataset.h = '');
-      if (V.dataset.h !== id) { const h = habDe(g.clase, id), r = s.g[g.contra ?? 1 - i] ?? g; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
+      const el = s.fin ? null : g.intencion, id = s.fin || el ? null : g.est === 'brama' ? 'bramido' : g.est === 'prepara' && habDe(g.clase, g.golpe)?.golpe ? g.golpe : null; V.hidden = !id && !el; if (!id && !el) return void (V.dataset.h = '');
+      if (el) { if (V.dataset.h !== 'int:' + el) { V.dataset.h = 'int:' + el; V.className = 'viene int'; V.dataset.el = el; V.innerHTML = `<span>${icono(el)}</span>`; V.dataset.pista = pistaInt(el); V.setAttribute('aria-label', `Viene algo de ${AMBIENTES[el].nombre.toLowerCase()}`); } }
+      else if (V.dataset.h !== id) { V.className = 'viene'; const h = habDe(g.clase, id), r = s.g[g.contra ?? 1 - i] ?? g; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
       const [x, y] = this.arena.aPantalla(b.x, 3.1, b.z); V.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; unaVez('viene', V, 3500);
     });
     for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.aire < 25), '.aire']]) if (si >= 0) unaVez(c, this.lados[si].querySelector(q));
@@ -106,6 +110,10 @@ export class Vista {
       case 'derriba': this.cartel('¡Al piso!'); this.ruido(180, 0.3, 0.7); this.decir(`${A} voltea a ${B}.`); break;
       case 'frena': this.flota(o, 'frenado', 'o'); this.decir(`${B} se topa con el aguijón.`); break;
       case 'red': this.decir(`${A} tira la red.`); break;
+      case 'contragolpe': this.cartel(e.carga ? '¡Le devolvió el cargado!' : '¡Contragolpe!'); this.metal(1200, 0.7, 0.16); this.ola(1); this.decir(`${A} para ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y se lo devuelve entero.`); break;
+      case 'carga-primero': this.cartel('¡Lo esperaba cargado!'); this.ruido(200, 0.4, 0.9); this.ola(1); this.decir(`${B} entró con la estocada y ${A} le soltó el golpe cargado.`); break;
+      case 'rompe-contragolpe': this.flota(o, 'lo pasó', 'r'); this.decir(`La estocada de ${A} pasa el contragolpe de ${B}.`); break;
+      case 'estocada': this.flota(o, 'estocada', 'r'); this.ruido(600, 0.15, 0.3); break;
       case 'enreda': this.cartel('¡Atrapado!'); break;
       case 'red-falla': this.flota(o, e.zafa ? 'zafa' : 'falla'); break;
       case 'silla': this.ruido(300, 0.25, 0.6); this.decir(e.visto ? `${juezDe(s.juez)?.nombre ?? 'El juez'} vio la silla: no cuenta.` : e.acierto ? `Una silla le pega a ${B}.` : `Una silla le pasa cerca a ${B}.`); break;
@@ -137,14 +145,14 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
     const b = habs.children[e.key - 1]; if (b?.dataset.h && b.getAttribute('aria-disabled') !== 'true') { e.preventDefault(); alUsar(b.dataset.h); }
   }; addEventListener('keydown', tecla);
   return (s, bando) => {
-    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids + r.nombre + r.clase + JSON.stringify([g.n, r.n]); if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}" data-pista="${esc(pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: [r] }))}"><b>${h.deja ? iconoEstado(h.deja) : ''}${h.nombre}</b><kbd>${i + 1}</kbd><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? g.sabe ? 'Todavía no tiene habilidades: esquivá con los botones.' : 'Todavía pelea solo. Con maestría 3 vas a poder esquivar.' : 'No tiene habilidades para tocar.'}</p>`; }
+    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids + r.nombre + r.clase + JSON.stringify([g.n, r.n]); if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}"${h.elemento ? ` class="basica" data-el="${h.elemento}"` : ''} data-pista="${esc(h.elemento ? `${h.nombre}|${h.d}|Le gana a lo de ${AMBIENTES[VENCE[h.elemento]].nombre.toLowerCase()}. Lo para ${h.c}.` : pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: [r] }))}"><b>${h.elemento ? icono(h.elemento) : h.deja ? iconoEstado(h.deja) : ''}${h.nombre}</b><kbd>${i + 1}</kbd><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? g.sabe ? 'Todavía no tiene habilidades: esquivá con los botones.' : 'Todavía pelea solo. Con maestría 3 vas a poder esquivar.' : 'No tiene habilidades para tocar.'}</p>`; }
     for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
     saltos.hidden = quien.hidden = !g.sabe;
     // Las flechas apuntan a donde va a caer en la pantalla.
     const dx = g.x - r.x, dy = g.y - r.y; lado = l => [-dy * l + dx * 0.2, dx * l + dy * 0.2]; const trabado = g.estados.atontado || g.estados.desarmado, quieto = !!s.fin || !g.sabe || g.paso > 0 || g.aire < CONFIG.dash.costo;
     for (const b of saltos.children) { const [x, y] = lado(+b.dataset.l); b.firstChild.style.transform = `rotate(${Math.atan2(y, x)}rad)`; if (b.disabled !== quieto) b.disabled = quieto; b.lastChild.style.width = Math.min(100, 100 * g.paso / CONFIG.paso.espera) + '%'; b.setAttribute('aria-label', `Esquivar hacia ${Math.abs(x) > Math.abs(y) ? x > 0 ? 'la derecha' : 'la izquierda' : y > 0 ? 'abajo' : 'arriba'}`); }
     const viene = r.est === 'prepara' && (CLASES[r.clase].golpes[r.golpe] ?? habDe(r.clase, r.golpe)?.golpe)?.pesado, vendido = ['abierto', 'enredado', 'caido'].includes(r.est);
-    for (const b of habs.querySelectorAll('button')) { const a = habDe(g.clase, b.dataset.h).activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0 || !!trabado; if (b.getAttribute('aria-disabled') !== String(no)) b.setAttribute('aria-disabled', no); b.classList.toggle('ya', !no && (a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
+    for (const b of habs.querySelectorAll('button')) { const h = habDe(g.clase, b.dataset.h), a = h.activa, f = g.habs[b.dataset.h], no = !!s.fin || f > 0 || !!trabado; if (b.getAttribute('aria-disabled') !== String(no)) b.setAttribute('aria-disabled', no); b.classList.toggle('ya', !no && (h.elemento ? r.intencion === VENCE[h.elemento] : a.tipo === 'contra' ? viene : vendido)); b.lastElementChild.style.width = Math.min(100, 100 * f / (a.espera ?? CLASES[g.clase].red.espera)) + '%'; }
   };
 }
 

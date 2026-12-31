@@ -189,21 +189,51 @@ export const INMUNE = 3, ESTADOS = {
 // Un freno fuerte nunca pasa de 1,5 segundos.
 export const duraEstado = (id, resistencia, k = 1) => { const e = ESTADOS[id], t = e.dura * k * (1.2 - (resistencia - 1) * 0.4 / 9); return e.fuerte ? Math.min(1.5, t) : t; };
 
-// Novatos: todavía no eligieron animal. Uno por ambiente, iguales salvo el elemento y lo que saben de entrada (nace):
-// tierra desvía, aire esquiva y agua hace las dos. Lo que no trae lo aprende con maestría: desviar con 2 y esquivar con 3.
-export const GRADUA = 4, APRENDE = { parry: 2, esquive: 3 };
-const NACE_NOVATO = { tierra: ['parry'], aire: ['esquive'], agua: ['parry', 'esquive'] };
-const SABE = { parry: 'desvía', esquive: 'esquiva' }, FALTA = { parry: 'No desvía hasta maestría 2.', esquive: 'No esquiva hasta maestría 3.' };
+// Novatos: todavía no eligieron animal. Uno por ambiente, iguales salvo el elemento. Bloquean, desvían y esquivan desde el
+// primer día (las defensas de siempre); lo que los distingue son las tres habilidades básicas (BASICAS, abajo).
+export const GRADUA = 4, APRENDE = { parry: 0, esquive: 0 };
 for (const [a, n] of [['agua', 'novatoAgua'], ['tierra', 'novatoTierra'], ['aire', 'novatoAire']]) CLASES[n] = {
-  nombre: 'Novato', ambiente: a, novato: true, arma: 'Espada corta y escudo chico', nace: NACE_NOVATO[a],
-  ventaja: `Ataca, se cubre y ${NACE_NOVATO[a].map(k => SABE[k]).join(' y ')} desde el primer día.`, contra: ['parry', 'esquive'].filter(k => !NACE_NOVATO[a].includes(k)).map(k => FALTA[k]).join(' ') || 'Todavía no tiene habilidades.',
-  aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: a === 'aire' ? { esquive: 1, dash: -0.5 } : { esquive: 0.4, dash: -0.4 }, // el de aire esquiva mejor: es lo suyo (medido: herramientas/simulacion/novatos.mjs)
+  nombre: 'Novato', ambiente: a, novato: true, arma: 'Espada corta y escudo chico',
+  ventaja: 'Ataca, se cubre, desvía y esquiva. Arranca con la habilidad básica de su elemento.', contra: 'Las otras dos básicas las aprende con maestría 2 y 3.',
+  aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: a === 'aire' ? { esquive: 1, dash: -0.5 } : { esquive: 0.4, dash: -0.4 }, // el de aire esquiva mejor: es lo suyo (medido con herramientas/simulacion/novatos.mjs)
   golpes: {
     tajo: { nombre: 'un tajo', tipo: 'tajo', alcance: 1.45, avance: 0.7, prep: 0.46, rec: 0.48, postura: 23, filo: 0.2, peso: 4 },
     estocada: { nombre: 'una estocada', tipo: 'estocada', alcance: 1.5, avance: 0.8, prep: 0.48, rec: 0.5, postura: 23, filo: 0.24, peso: 3 },
   }, habilidades: [],
 };
 export const novatoDe = a => Object.keys(CLASES).find(c => CLASES[c].novato && CLASES[c].ambiente === a);
+
+// ---------- Habilidades básicas: el piedra, papel o tijera de la pelea (pedido de Aibel, 31/12) ----------
+// Una por elemento. Agua le gana a tierra, aire a agua y tierra a aire. Mientras se prepara, sobre la cabeza aparece un
+// círculo del color de su elemento: el rival sabe de qué tipo es lo que viene, no cuándo sale (como las intenciones de Slay the Spire).
+//   cargar (tierra): un segundo de carga y un golpe que pega doble. No lo frena un roce. Si le entra una estocada mientras carga, sale primero.
+//   contragolpe (agua): un segundo quieto; el próximo golpe sin habilidad, o uno cargado, lo para y lo devuelve entero, sin bloqueo ni esquive.
+//   estocadaAire (aire): medio segundo y un dash hacia adelante con un golpe que pega una vez y media; pasa cualquier bloqueo, esquive o contragolpe.
+// Cada uno arranca con la de su elemento; con el primer nivel de maestría que gana suma la del elemento al que le gana, y con el
+// siguiente, la del que le gana a él (ORDEN). Tierra y aire arrancan en maestría 1 (la segunda con 2, la tercera con 3); agua, que
+// nace con maestría 2, con 3 y 4. Así todos empiezan con una sola.
+export const BASICAS = {
+  cargar: { elemento: 'tierra', nombre: 'Cargar', d: 'Carga un segundo y pega doble. No lo frena un roce.', c: 'el contragolpe', activa: { tipo: 'golpe', espera: 6 } },
+  contragolpe: { elemento: 'agua', nombre: 'Contragolpe', d: 'Un segundo quieto: para el próximo golpe y lo devuelve entero.', c: 'la estocada', activa: { tipo: 'contragolpe', espera: 6, dura: 1 } },
+  estocadaAire: { elemento: 'aire', nombre: 'Estocada', d: 'Medio segundo y entra con un dash: pega una vez y media y pasa cualquier defensa.', c: 'cargar', activa: { tipo: 'golpe', espera: 6 } },
+};
+export const ORDEN_BASICAS = { tierra: ['cargar', 'estocadaAire', 'contragolpe'], agua: ['contragolpe', 'cargar', 'estocadaAire'], aire: ['estocadaAire', 'contragolpe', 'cargar'] };
+export const MAESTRIA_INICIAL = { tierra: 1, aire: 1, agua: 2 }; // con la que nace cada elemento (servidor/reglas.js: NACE)
+const llega = (el, i) => (MAESTRIA_INICIAL[el] ?? 1) + i; // maestría con la que llega la básica número i
+export const basicaDe = id => Object.hasOwn(BASICAS, id ?? '') ? { id, ...BASICAS[id] } : null;
+// El golpe de cada básica sale del arma: el cargado, del golpe más pesado; la estocada, del más rápido.
+function golpeBasico(clase, id) {
+  const gs = Object.values(CLASES[clase].golpes).filter(a => a.tipo !== 'escudo'), b = BASICAS[id];
+  if (id === 'cargar') { const a = gs.sort((x, y) => y.postura - x.postura)[0]; return { ...a, nombre: 'un golpe cargado', prep: 1, rec: a.rec * 1.2, postura: a.postura * 2, filo: Math.min(0.9, a.filo * 2), pesado: true, sigue: undefined, serie: undefined, basica: b.elemento }; }
+  const a = gs.sort((x, y) => x.prep - y.prep)[0]; return { ...a, nombre: 'una estocada al vuelo', tipo: 'estocada', prep: 0.5, avance: 3, postura: a.postura * 1.5, filo: Math.min(0.9, a.filo * 1.5), sigue: undefined, serie: undefined, cerca: 0, atraviesa: true, basica: b.elemento };
+}
+// Las básicas que ya tiene, en el orden en que llegan. g: { clase, especie?, maestria? , n? }.
+export function basicasDe(g) {
+  const el = ESPECIES[especieDe(g)]?.ambiente ?? CLASES[g.clase].ambiente, m = g.todas ? 10 : nivelesDe(g).maestria;
+  return (ORDEN_BASICAS[el] ?? []).filter((id, i) => m >= llega(el, i)).map(id => ({ ...basicaDe(id), golpe: BASICAS[id].activa.tipo === 'golpe' ? golpeBasico(g.clase, id) : null }));
+}
+// Las que le faltan y con qué maestría llegan, para mostrarlas.
+export const basicasPorVenir = g => { const el = ESPECIES[especieDe(g)]?.ambiente ?? CLASES[g.clase].ambiente; return (ORDEN_BASICAS[el] ?? []).map((id, i) => ({ ...basicaDe(id), maestria: llega(el, i) })); };
 export const bestiasDe = a => BESTIAS.filter(c => CLASES[c].ambiente === a);
 
 // ---------- Especies: el cuerpo ----------
