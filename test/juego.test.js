@@ -194,7 +194,7 @@ test('invitado: juega sin cuenta, al salir pierde todo y la liga sigue; con Goog
   const google = async c => { const i = await ver('/entrar/google', c), q = new URL(i.headers.get('location')).searchParams; nonce = q.get('nonce'); const r = await ver(`/entrar/google/vuelta?code=x&state=${q.get('state')}`, `${c}; ${i.headers.getSetCookie()[0].split(';')[0]}`); return r.headers.get('location'); };
 
   const a = await alta('Los Pasajeros'), e = await estado(a); assert.equal(e.ludus.invitado, true); assert.equal(e.gladiadores.length, 2); const id = e.ludus.id;
-  pasar(m, 2); assert.equal((await post('salir', {}, a)).status, 200); assert.equal((await ver('/api/estado', a)).status, 401);
+  pasar(m, 1); assert.equal((await post('salir', {}, a)).status, 200); assert.equal((await ver('/api/estado', a)).status, 401);
   const l = m.j.uno('SELECT * FROM ludus WHERE id = ?', id); assert.equal(l.clave, null); assert.notEqual(l.nombre, 'Los Pasajeros'); assert.equal(m.j.uno('SELECT COUNT(*) n FROM novedades WHERE ludus_id = ?', id).n, 0); assert.ok(m.j.uno('SELECT COUNT(*) n FROM gladiadores WHERE ludus_id = ?', id).n >= 2);
   assert.equal(m.j.uno('SELECT COUNT(*) n FROM ludus').n, 12); pasar(m, 8); // la liga sigue entera y el nombre queda libre
 
@@ -204,6 +204,8 @@ test('invitado: juega sin cuenta, al salir pierde todo y la liga sigue; con Goog
 
   m.j.hacer('UPDATE sesiones SET vence = 0'); pasar(m, 1); assert.equal(m.j.uno("SELECT COUNT(*) n FROM ludus WHERE clave LIKE 'invitado:%'").n, 0); // el que no vuelve también libera el lugar
   let ult; for (let i = 0; i < 21; i++) ult = await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '2'); assert.equal(ult.status, 429); assert.equal((await post('registro', { nombre: '<', elemento: 'agua', invitado: true }, '', '3')).status, 400); // el tope es por persona
+  for (let i = 0; i < 3; i++) assert.equal((await post('registro', { nombre: 'Rápido ' + i, elemento: 'agua', invitado: true }, '', '4')).status, 200); assert.equal((await post('registro', { nombre: 'Rápido 3', elemento: 'agua', invitado: true }, '', '4')).status, 429, 'tres invitados por hora y por IP');
+  const s = m.j.uno("SELECT vence FROM sesiones s JOIN ludus l ON l.id = s.ludus_id WHERE l.nombre = 'Rápido 0'").vence; assert.ok(s - m.t < 2.1 * 864e5, 'la sesión de invitado dura dos días');
 });
 
 test('nadie pelea en el Coliseo sin aceptar: ni quien recién llega ni cuando no hay suplentes', () => {
@@ -389,7 +391,9 @@ test('la página del monitor pide la clave y muestra bots, jugadores y duelos', 
   m.j.registrar('Los Vistos', 'otra-clave', 'agua'); pasar(m, 1); await new Promise(r => srv.listen(0, r)); await new Promise(r => sin.listen(0, r));
   const U = `http://localhost:${srv.address().port}`; assert.equal((await fetch(U + '/monitor')).status, 404); assert.equal((await fetch(U + '/monitor?clave=mal')).status, 404);
   assert.equal((await fetch(`http://localhost:${sin.address().port}/monitor?clave=`)).status, 404, 'sin clave configurada no existe');
-  const r = await fetch(U + '/monitor?clave=una-clave-bien-larga'), t = await r.text(); assert.equal(r.status, 200); assert.match(t, /Los Vistos/); assert.match(t, /jugador/); assert.match(t, /liga, duelos/); assert.ok(!t.includes('otra-clave'));
+  const e = await fetch(U + '/monitor?clave=una-clave-bien-larga', { redirect: 'manual' }); assert.equal(e.status, 303, 'la clave sale de la dirección'); assert.equal(e.headers.get('location'), '/monitor');
+  assert.equal((await fetch(U + '/monitor', { headers: { cookie: 'monitor=' + 'a'.repeat(64) } })).status, 404, 'una galleta inventada no entra');
+  const r = await fetch(U + '/monitor', { headers: { cookie: e.headers.get('set-cookie').split(';')[0] } }), t = await r.text(); assert.equal(r.status, 200); assert.match(t, /Los Vistos/); assert.match(t, /jugador/); assert.match(t, /liga, duelos/); assert.ok(!t.includes('otra-clave'));
 });
 
 test('los cuatro a la vez: dos duelos en la arena, el que gana ayuda, y si queda uno de cada lado se cruzan', () => {
@@ -515,4 +519,22 @@ test('el domingo, los cuatro a la vez, también entran suplentes', () => {
   const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'); m.j.hacer('UPDATE ludus SET fama = 90 WHERE id = ?', a); for (let i = 0; i < 6; i++) { pasar(m, 1); curar(m); }
   const c = m.j.estado(a).coliseo.filter(p => (p.a === a || p.b === a) && p.fecha === m.j.hoy()), p = c.find(x => x.formato === 'cuatro'); assert.ok(p); m.j.acciones.invitacion(a, { id: p.id, acepta: true }); m.j.acciones.presentarse(a, { id: p.id, va: false });
   m.t = p.inicio - 1000; m.j.latido(); curar(m); const f = m.j.estado(a).ludus.fama; m.t = p.inicio + 61000; m.j.latido(); const q = m.j.estado(a).coliseo.find(x => x.id === p.id); assert.equal(q.estado, 'terminada'); assert.equal(q.formato, 'cuatro'); assert.notEqual(q.ganador, null); assert.equal(m.j.estado(a).ludus.fama, f - REGLAS.falta.coliseo); m.j.cerrar();
+});
+
+test('despedir vende el equipo por la mitad, y los de la computadora llevan el equipo de su maestría', async () => {
+  const { equipoPara } = await import('../comun/equipo.js');
+  const m = mundo(), a = m.j.registrar('Los Que Se Van', 'x', 'agua'), [g] = m.j.estado(a).gladiadores, plata = () => m.j.estado(a).ludus.dinero; m.j.hacer('UPDATE ludus SET dinero = 5000 WHERE id = ?', a);
+  m.j.acciones.equipar(a, { id: g.id, pieza: 'espadaBronce' }); const antes = plata(); m.j.acciones.despedir(a, { id: g.id }); assert.equal(plata(), antes + 300, 'la espada de bronce vuelve por la mitad');
+  const b = m.j.todos('SELECT g.id, g.clase FROM gladiadores g JOIN ludus l ON l.id = g.ludus_id WHERE l.clave IS NULL AND g.muerto = 0').find(x => !CLASES[x.clase].novato);
+  m.j.hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify({ arma: 'espadaHierro' }), b.id); m.j.hacer("UPDATE peleas SET estado = 'cancelada'"); pasar(m, 1);
+  const x = m.j.uno('SELECT * FROM gladiadores WHERE id = ?', b.id); assert.deepEqual(JSON.parse(x.equipo), equipoPara(nivelDe(x.maestria), x.clase), 'al cerrar el día se pone el equipo de su maestría'); m.j.cerrar();
+});
+
+test('el ejercicio de fuerza no cuenta más de 12 toques por segundo', () => {
+  const m = mundo(), a = m.j.registrar('Los Rápidos', 'x', 'agua'), [g] = m.j.estado(a).gladiadores, real = Date.now; let ya = 5e12; Date.now = () => ya;
+  try {
+    m.j.acciones.gladiador(a, { id: g.id, entrena: 'fuerza' }); const { area, nivel, semilla } = m.j.pedirReto(a, g.id), R = reto(area, nivel, semilla);
+    ya += 7000; m.j.acciones.entreno(a, { id: g.id, marcas: Array.from({ length: 300 }, (_, i) => i * 0.02) }); // 50 por segundo: una máquina
+    assert.equal(m.j.estado(a).gladiadores[0].ultima, nota(R, Array.from({ length: 73 }, (_, i) => i / 12)), 'cuenta como si tocara 12 por segundo');
+  } finally { Date.now = real; } m.j.cerrar();
 });

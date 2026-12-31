@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { AMBIENTES } from '../comun/clases.js';
 import { ErrorJuego } from './juego.js';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url)), derivar = promisify(scrypt), DIAS = 30;
+const RAIZ = fileURLToPath(new URL('..', import.meta.url)), derivar = promisify(scrypt), DIAS = 30, DIAS_INVITADO = 2, INVITADOS_HORA = 3, INVITADOS_DIA = 300; // un invitado que no vuelve en 2 días libera su lugar
 const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp', jpg: 'image/jpeg' }, sha = t => createHash('sha256').update(t).digest('hex');
 const mal = (t, c = 400) => Object.assign(new ErrorJuego(t), { codigo: c });
 
@@ -23,15 +23,19 @@ async function cuerpo(req) {
 
 // google: lo que devuelve crearGoogle. Si está, reemplaza a nombre y clave. Como invitado se puede siempre.
 // ipReal: encabezado donde el proxy pone la dirección de cada persona, en minúsculas.
-// monitor: clave del monitor (/monitor?clave=...). Sin clave, esa página no existe.
+// monitor: clave del monitor. Se entra una vez con /monitor?clave=... y queda una galleta; sin clave, esa página no existe.
 export function crearServidor(juego, { https = false, google = null, ipReal = '', monitor = '' } = {}) {
   const altas = new Map(); // quien ya entró con Google y todavía no eligió nombre ni elemento
   const leer = (req, n) => new RegExp(`(?:^|; )${n}=([\\w.-]+)`).exec(req.headers.cookie ?? '')?.[1], poner = (n, t, edad) => `${n}=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`;
   const alta = req => { const a = altas.get(leer(req, 'alta')); return a?.vence > Date.now() ? a.cuenta : null; };
+  const reloj = () => juego.ahora?.() ?? Date.now(); // las sesiones van con el reloj del juego, que es el que las borra al cerrar el día
   const intentos = new Map(); setInterval(() => intentos.clear(), 60000).unref();
-  const quien = req => { const t = leer(req, 'sesion'); return t ? juego.uno('SELECT ludus_id FROM sesiones WHERE token = ? AND vence > ?', sha(t), Date.now())?.ludus_id : undefined; };
+  const ipDe = req => ipReal && String(req.headers[ipReal] ?? '').split(',').pop().trim() || req.socket.remoteAddress; // la última es la que puso el proxy; las de antes las puede inventar cualquiera
+  const mirando = new Map(), POR_IP = 3; // conexiones en vivo por pelea y por IP: si no, uno solo llena la tribuna
+  const invitados = new Map(); let invitadosHoy = 0; setInterval(() => invitados.clear(), 36e5).unref(); setInterval(() => { invitadosHoy = 0; }, 864e5).unref(); // cada invitado ocupa un ludus: pocos por hora y un tope por día
+  const quien = req => { const t = leer(req, 'sesion'); return t ? juego.uno('SELECT ludus_id FROM sesiones WHERE token = ? AND vence > ?', sha(t), reloj())?.ludus_id : undefined; };
   const galleta = (res, t, edad) => res.setHeader('set-cookie', poner('sesion', t, edad));
-  const abrir = (res, id) => { const t = randomBytes(32).toString('base64url'); juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); galleta(res, t, DIAS * 86400); };
+  const abrir = (res, id, dias = DIAS) => { const t = randomBytes(32).toString('base64url'); juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, reloj() + dias * 864e5); galleta(res, t, dias * 86400); };
   const comprime = res => /\bgzip\b/.test(res.req.headers['accept-encoding'] ?? '');
   const json = (res, o, c = 200) => { const t = JSON.stringify(o), z = t.length > 2000 && comprime(res); res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(z && { 'content-encoding': 'gzip' }) }); res.end(z ? gzipSync(t) : t); };
   // Archivos: comprimidos una sola vez, y si el navegador ya tiene esa versión no se mandan de nuevo.
@@ -57,7 +61,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
     let cuenta; try { cuenta = await google.cuenta({ galleta: leer(req, 'ida'), estado: q.get('state'), codigo: q.get('code') }); } catch (e) { console.error('No se pudo entrar con Google:', e.message); return ir('/#ingreso-fallo', fuera); }
     const t = randomBytes(32).toString('base64url'), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id, yo = quien(req);
     if (yo && juego.invitado(yo)) { if (id) return ir('/#cuenta-ocupada', fuera); juego.hacer('UPDATE ludus SET clave = ? WHERE id = ?', cuenta, yo); return ir('/#progreso-guardado', fuera); } // el invitado conserva su ludus
-    if (id) { juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, Date.now() + DIAS * 864e5); return ir('/', fuera, poner('sesion', t, DIAS * 86400)); }
+    if (id) { juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, reloj() + DIAS * 864e5); return ir('/', fuera, poner('sesion', t, DIAS * 86400)); }
     for (const [k, a] of altas) if (a.vence < Date.now()) altas.delete(k); altas.set(t, { cuenta, vence: Date.now() + 18e5 }); ir('/', fuera, poner('alta', t, 1800));
   }
 
@@ -71,8 +75,11 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
         const nom = datosLudus(nombre, elemento), id = juego.uno('SELECT id FROM ludus WHERE clave = ?', cuenta)?.id ?? juego.registrar(nom, cuenta, elemento);
         altas.delete(leer(req, 'alta')); abrir(res, id); return json(res, { ok: true });
       }
-      const ip = ipReal && String(req.headers[ipReal] ?? '').split(',').pop().trim() || req.socket.remoteAddress, /* la última es la que puso el proxy; las de antes las puede inventar cualquiera */ n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
-      if (nuevo && invitado) { abrir(res, juego.registrar(datosLudus(nombre, elemento), 'invitado:' + randomBytes(32).toString('hex'), elemento)); return json(res, { ok: true }); }
+      const ip = ipDe(req), n = (intentos.get(ip) ?? 0) + 1; intentos.set(ip, n); if (n > 20) throw mal('Demasiados intentos. Probá en un minuto.', 429);
+      if (nuevo && invitado) {
+        const k = invitados.get(ip) ?? 0; if (k >= INVITADOS_HORA || invitadosHoy >= INVITADOS_DIA) throw mal('Ya se abrieron muchos ludus de invitado. Probá más tarde o entrá con Google.', 429);
+        const id = juego.registrar(datosLudus(nombre, elemento), 'invitado:' + randomBytes(32).toString('hex'), elemento); invitados.set(ip, k + 1); invitadosHoy++; abrir(res, id, DIAS_INVITADO); return json(res, { ok: true });
+      }
       if (typeof nombre !== 'string' || typeof clave !== 'string') throw mal('Falta el nombre o la clave.');
       if (nuevo) {
         const nom = datosLudus(nombre, elemento); if (clave.length < 8 || clave.length > 200) throw mal('La clave lleva al menos 8 caracteres.');
@@ -88,6 +95,8 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       if (m?.[1] === 'repeticion') return json(res, juego.repeticion(id, quien(req)));
       if (m) {
         if (!juego.vivas.has(id)) throw mal('Esa pelea no está en vivo.', 404); if (juego.lleno(id, quien(req))) throw mal('La tribuna está llena.', 503);
+        const k = id + '|' + ipDe(req), n = mirando.get(k) ?? 0; if (n >= POR_IP) throw mal('Ya estás mirando esta pelea en otras pestañas.', 429);
+        mirando.set(k, n + 1); res.on('close', () => { const x = (mirando.get(k) ?? 1) - 1; x > 0 ? mirando.set(k, x) : mirando.delete(k); });
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); return juego.mirar(id, res, quien(req));
       }
     }
@@ -99,7 +108,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
       const r = juego.tx(() => juego.acciones[ruta](yo, o)); return json(res, ['publico', 'voto', 'habilidad', 'esquivar', 'manual'].includes(ruta) ? { ok: true, ...r } : juego.estado(yo));
     }
     if (ruta === 'estado') { // quien sigue jugando no se queda afuera a los 30 días
-      const t = leer(req, 'sesion'), v = Date.now() + DIAS * 864e5; if (juego.hacer('UPDATE sesiones SET vence = ? WHERE token = ? AND vence < ?', v, sha(t), v - 864e5).changes) galleta(res, t, DIAS * 86400);
+      const t = leer(req, 'sesion'), d = juego.invitado(yo) ? DIAS_INVITADO : DIAS, v = reloj() + d * 864e5; if (juego.hacer('UPDATE sesiones SET vence = ? WHERE token = ? AND vence < ?', v, sha(t), v - 864e5).changes) galleta(res, t, d * 86400);
       return json(res, juego.estado(yo));
     }
     const rt = /^reto\/(\d{1,12})(\/tranquilo)?$/.exec(ruta); if (rt) return json(res, juego.pedirReto(yo, +rt[1], !!rt[2]));
@@ -118,8 +127,12 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
 
   // Monitor del dueño del servidor: /monitor?clave=... Sin MONITOR_CLAVE no existe. Se recarga solo cada 15 segundos.
   const igual = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest());
+  // La clave se usa una sola vez: se cambia por una galleta y se saca de la dirección, que queda en el historial y en los registros del proxy.
+  const marcaMonitor = () => createHash('sha256').update('monitor:' + monitor).digest('hex');
   function paginaMonitor(req, res) {
-    if (!monitor || !igual(new URL(req.url, 'http://x').searchParams.get('clave') ?? '', monitor)) throw mal('No existe.', 404);
+    if (!monitor) throw mal('No existe.', 404); const q = new URL(req.url, 'http://x').searchParams.get('clave');
+    if (q !== null) { if (!igual(q, monitor)) throw mal('No existe.', 404); res.writeHead(303, { location: '/monitor', 'set-cookie': `monitor=${marcaMonitor()}; HttpOnly; SameSite=Strict; Path=/monitor; Max-Age=43200${https ? '; Secure' : ''}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); return res.end(); }
+    if (!igual(leer(req, 'monitor') ?? '', marcaMonitor())) throw mal('No existe.', 404);
     const m = juego.monitor(), h = ms => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: m.zona }), pct = (g, n) => n ? Math.round(100 * g / n) + '%' : '-';
     const DUELO = { 1: 'Duelo 1', 2: 'Duelo 2', 3: 'Final' }, estado = p => p.estado === 'terminada' ? (p.ganador ? `ganó ${html(p.ganador)}` : 'no se hizo') : { envivo: 'EN VIVO', serie: 'en curso', pendiente: 'pendiente', cancelada: 'cancelada' }[p.estado] ?? p.estado;
     const peleas = m.peleas.map(p => `<tr><td>${h(p.inicio)}</td><td>${p.tipo}${p.formato === 'duelos' ? ', duelos' : ''}</td><td><a href="/pelea/${p.id}">${html(p.ludus.join(' contra '))}</a></td><td>${estado(p)}</td></tr>${p.duelos.map(d => `<tr class="sub"><td></td><td>${DUELO[d.orden]}</td><td><a href="/pelea/${d.id}">${d.glad.map(g => g ? html(g.nombre) : '?').join(' contra ')}</a></td><td>${d.ausente ? 'sin pelear, ' : ''}${estado(d)}</td></tr>`).join('')}`).join('');

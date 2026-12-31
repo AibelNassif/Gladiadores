@@ -42,8 +42,8 @@ export const I = {
   armeria: ["Armería", "Armas, escudos y armaduras."],
 };
 // Equipo que todavía no tiene su dibujo: usa el de otra pieza hasta que lleguen los nuevos (ver CAMBIOS.md).
-const T = ['Hierro', 'Bronce', 'Norico'], PROVISORIO = { ...Object.fromEntries(['Tierra', 'Agua', 'Aire'].flatMap(c => [['tunica' + c, 'acolchada'], ['hombreras' + c, 'cueroGlad'], ['coraza' + c, 'segmentada']])),
-  ...Object.fromEntries(['livianas', 'mandoble', 'lanza', 'tridente', 'pinza'].flatMap(l => T.map(t => [l + t, l === 'livianas' ? 'espadaLiviana' : 'espada' + t]))),
-  ...Object.fromEntries(['parma', 'scutum'].flatMap(l => ['Madera', 'Bronce', 'Norico'].map(t => [l + t, 'armeria']))), redCanamo: 'armeria', redPlomos: 'armeria', redGanchos: 'armeria' };
+// Equipo que todavía no tiene dibujo propio: usa uno parecido hasta que llegue el suyo (lanza, pinza, escudo redondo y red).
+const T = ['Hierro', 'Bronce', 'Norico'], PROVISORIO = { ...Object.fromEntries(['lanza', 'pinza'].flatMap(l => T.map(t => [l + t, 'espada' + t]))),
+  ...Object.fromEntries(['Madera', 'Bronce', 'Norico'].map(t => ['parma' + t, 'scutum' + t])), redCanamo: 'armeria', redPlomos: 'armeria', redGanchos: 'armeria' };
 export const ic = (id, { t = 24, clase = 'ic2' } = {}) => `<img class="${clase}" src="/web/icono-${PROVISORIO[id] ?? id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
 export const pistaIc = id => `${I[id][0]}|${I[id][1]}`;

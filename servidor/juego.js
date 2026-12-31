@@ -7,7 +7,7 @@ import { comoQuedo } from '../comun/cuatro.js';
 import { JEFES, jefeDeSemana, fichaJefe, comoQuedoJefe } from '../comun/jefe.js';
 import { reloj, sumarDias, diaSemana, lunesDe } from './tiempo.js';
 import { JUEGOS, areaDe, nota, reto } from '../comun/entreno.js';
-import { EQUIPO, EQUIPO_INICIAL, VUELVE, LUGARES, VIEJO, leSirve, armaInicial, otraMano } from '../comun/equipo.js';
+import { EQUIPO, EQUIPO_INICIAL, VUELVE, LUGARES, VIEJO, leSirve, armaInicial, otraMano, equipoPara } from '../comun/equipo.js';
 import { REGLAS, diasDeHerida, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, usarHabilidades, ficha } from './reglas.js';
 import { crearSucesos } from './sucesos.js';
 
@@ -147,7 +147,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       const gs = plantel(l.id), es = todos('SELECT * FROM entrenadores WHERE ludus_id = ?', l.id);
       const sueldos = l.clave ? [...gs, ...es].reduce((n, x) => n + x.sueldo, 0) : 0, debe = l.clave && l.dinero < sueldos;
       const lugar = Object.fromEntries(AREAS.map(a => [a, nivelEspacio(l.espacios[a], f)]));
-      for (const g of gs) { if (g.baja_hasta < f) g.secuela = {}; const antes = niveles(g); if (!l.clave) { const c = CLASES[g.clase]; g.entrena = ['maestria', c.principal ?? 'fuerza', c.secundaria ?? 'agilidad', 'resistencia'][randomInt(4)]; } const mal = entrenarUnDia(g, es, g.baja_hasta < f, lugar, g.estudia_hasta > f, f, Math.random()); if (mal) { g.baja_hasta = sumarDias(f, 1); if (l.clave) pagar(l.id, 0, `${g.nombre} entrenó fuerte estando cansado y se lastimó: descansa un día.`, f); } if (debe) g.moral = Math.max(0, g.moral - 10); guardar(g);
+      for (const g of gs) { if (g.baja_hasta < f) g.secuela = {}; const antes = niveles(g); if (!l.clave) { const c = CLASES[g.clase]; g.entrena = ['maestria', c.principal ?? 'fuerza', c.secundaria ?? 'agilidad', 'resistencia'][randomInt(4)]; } const mal = entrenarUnDia(g, es, g.baja_hasta < f, lugar, g.estudia_hasta > f, f, Math.random()); if (mal) { g.baja_hasta = sumarDias(f, 1); if (l.clave) pagar(l.id, 0, `${g.nombre} entrenó fuerte estando cansado y se lastimó: descansa un día.`, f); } if (debe) g.moral = Math.max(0, g.moral - 10); guardar(g); if (!l.clave && !CLASES[g.clase].novato) { const e = JSON.stringify(equipoPara(niveles(g).maestria, g.clase)); if (e !== JSON.stringify(g.equipo)) hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', e, g.id); } // los de la computadora no compran: llevan lo de su maestría
         if (l.clave) for (const [k, n] of Object.entries(niveles(g))) if (n > antes[k]) pagar(l.id, 0, `${g.nombre} entrenó y subió a ${k === 'maestria' ? 'maestría' : k} ${n}.${k === 'maestria' && antes[k] < GRADUA && puedeGraduarse(g) ? ' Ya puede graduarse.' : ''}`, f); }
       if (l.clave) { const e = ingresos(l.mejoras, l.fama, gs.reduce((n, g) => n + g.victorias, 0)); if (e.arena) pagar(l.id, e.arena, `Exhibición en tu arena: ${publicoArena(l.mejoras, l.fama)} espectadores.`, f); if (e.taller) pagar(l.id, e.taller, 'Ventas del taller de recuerdos.', f); }
       if (sueldos) pagar(l.id, -sueldos, debe ? 'Sueldos: no alcanzó la plata y baja la moral.' : 'Sueldos del día.', f);
@@ -305,7 +305,8 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
       hacer("UPDATE peleas SET estado = 'terminada', ganador = ?, resumen = ? WHERE id = ?", g[0] ? 0 : g[1] ? 1 : null, JSON.stringify({ lineas: ['Un gladiador no se presentó.'], ausente: true }), p.id); anotar(p, [{ plata: 0 }, { plata: 0 }]); avanzarSerie(p.serie); return null;
     }
     const trae = {}; if (p.orden === 3) for (const d of todos("SELECT resumen FROM peleas WHERE serie = ? AND orden < 3 AND estado = 'terminada'", p.serie)) for (const x of JSON.parse(d.resumen).arrastra ?? []) trae[x.id] = { puntos: x.puntos, heridas: x.heridas };
-    const f = x => JSON.stringify({ ...(x.id < 0 ? x : fichaDe(x, p.fecha)), ...(trae[x.id] && { arrastra: trae[x.id] }) });
+    // El que viene lastimado del duelo trae sus heridas (arrastra) y nada más: si además peleara con los niveles que le sacaron esas heridas, las pagaría dos veces.
+    const f = x => JSON.stringify({ ...(x.id < 0 ? x : trae[x.id] ? ficha(x) : fichaDe(x, p.fecha)), ...(trae[x.id] && { arrastra: trae[x.id] }) });
     juezPelea(p); p.semilla = randomInt(2 ** 31); p.ficha_a = f(g[0]); p.ficha_b = f(g[1]);
     hacer("UPDATE peleas SET estado = 'envivo', version = ?, semilla = ?, ficha_a = ?, ficha_b = ? WHERE id = ?", VERSION, p.semilla, p.ficha_a, p.ficha_b, p.id); return p;
   }
@@ -402,7 +403,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
       const g = mio(yo, id), r = retos.get(id); if (!r || r.yo !== yo) falla('Ese entrenamiento venció. Empezalo de nuevo.');
       if (!Array.isArray(marcas) || marcas.length > 400) falla('No se entendió el entrenamiento.'); if (g.jugo === hoy()) falla(`${g.nombre} ya hizo su ejercicio de hoy.`);
       if (Date.now() - r.desde < (r.R.dura - 1) * 1000) falla('Todavía no terminó el ejercicio.'); retos.delete(id);
-      const n = nota(r.R, marcas), antes = g.marca_area === r.R.area && g.marca_hasta >= hoy() ? g.marca : 0; hacer('UPDATE gladiadores SET jugo = ?, ultima = ? WHERE id = ?', hoy(), n, id);
+      const n = nota(r.R, deMano(r.R, marcas)), antes = g.marca_area === r.R.area && g.marca_hasta >= hoy() ? g.marca : 0; hacer('UPDATE gladiadores SET jugo = ?, ultima = ? WHERE id = ?', hoy(), n, id);
       if (n >= antes) hacer('UPDATE gladiadores SET marca = ?, marca_area = ?, marca_hasta = ? WHERE id = ?', n, r.R.area, sumarDias(hoy(), REGLAS.entrenar.noches - 1), id);
     },
     contratar(yo, { id }) {
@@ -449,7 +450,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
       if (uno("SELECT 1 FROM peleas WHERE tipo = 'evento' AND a = ? AND fecha > ? AND estado <> 'cancelada'", yo, sumarDias(hoy(), -7))) falla('Se puede organizar un evento por semana.'); const n = uno("SELECT COUNT(*) n FROM peleas WHERE tipo = 'evento' AND fecha = ?", f).n; if (n >= 6) falla('Mañana ya hay demasiados eventos. Probá otro día.');
       hacer("INSERT INTO peleas (tipo, semana, fecha, inicio, a, b, acepta_b) VALUES ('evento',?,?,?,?,?,?)", lunesDe(f), f, R.instante(f, hora) + (6 + n) * TURNO, yo, r.id, r.clave ? 0 : 1); if (r.clave) pagar(r.id, 0, `${l.nombre} te invita a pelear mañana en su arena.`);
     },
-    despedir(yo, { id }) { const g = mio(yo, id); if (ocupado(id)) falla('Está peleando.'); if (plantel(yo).length <= 1) falla('Tiene que quedar al menos uno.'); hacer('DELETE FROM gladiadores WHERE id = ?', id); pagar(yo, 0, `${g.nombre} dejó el ludus.`); },
+    despedir(yo, { id }) { const g = mio(yo, id); if (ocupado(id)) falla('Está peleando.'); if (plantel(yo).length <= 1) falla('Tiene que quedar al menos uno.'); hacer('DELETE FROM gladiadores WHERE id = ?', id); const vuelve = Math.round(Object.values(g.equipo ?? {}).reduce((n, x) => n + (EQUIPO[x]?.precio ?? 0), 0) * VUELVE); pagar(yo, vuelve, `${g.nombre} dejó el ludus.${vuelve ? ' Vendiste su equipo por la mitad.' : ''}`); }, // el equipo se vende, como al sacarlo
     contratarEntrenador(yo, { id }) {
       const e = uno('SELECT * FROM entrenadores WHERE id = ? AND ludus_id IS NULL', id) ?? falla('Ya firmó con otro ludus.'); cobrar(yo, e); if (uno('SELECT COUNT(*) n FROM entrenadores WHERE ludus_id = ?', yo).n >= REGLAS.maxEntrenadores + ludusDe(yo).mejoras.casa) falla('No hay lugar para otro entrenador.');
       hacer('UPDATE entrenadores SET ludus_id = ? WHERE id = ?', yo, id); pagar(yo, -e.prima, `Llegó el entrenador ${e.nombre}.`);
@@ -484,6 +485,8 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     publico(yo, { id, tipo, bando }) {
       const v = vivas.get(id); if (!v || v.etapa !== 'pelea') falla('La pelea no está en juego.');
       if (bando !== 0 && bando !== 1) falla('Elegí a quién apoyás.'); const propio = v.p.a === yo ? 0 : v.p.b === yo ? 1 : bando; if (propio !== bando) falla('No podés jugar contra tu gladiador.');
+      if (v.p.tipo === 'jefe' && bando !== 0) falla('Al jefe no lo alienta nadie.'); // si no, un rival lo usaría contra el ludus
+      const duenio = v.p.tipo === 'jefe' ? v.p.a : [v.p.a, v.p.b][bando]; if (duenio !== yo && [...v.clientes].some(c => c.duenio === duenio)) falla('Su dueño está mirando: esa tribuna la maneja él.'); // la influencia es del ludus
       afuera(v, yo); if ((v.ultima.get(yo) ?? 0) > Date.now() - 4000) falla('Esperá unos segundos.');
       const tick = v.s.tick, r = accionPublico(v.s, bando, tipo); if (!r.ok) falla({ 'sin-influencia': 'La tribuna ya usó toda su influencia.', espera: 'Alguien lo acaba de hacer.', fin: 'La pelea terminó.' }[r.motivo] ?? 'Ahora no puede.');
       const nombre = uno('SELECT nombre FROM ludus WHERE id = ?', yo).nombre;
@@ -526,6 +529,13 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   }
   // El minijuego de lo que está entrenando. Uno por día y por gladiador; hasta que lo termine es siempre el mismo.
   const retos = new Map();
+  // El navegador manda los toques, así que se pueden inventar. Esto no lo cierra, pero saca lo que una mano no hace:
+  // en fuerza, más de 12 toques por segundo; en el tambor, pegarle a todos con menos de 12 milésimas de error.
+  function deMano(R, marcas) {
+    if (R.area === 'fuerza') { let u = -1; return marcas.filter(Number.isFinite).sort((a, b) => a - b).filter(t => t - u >= 1 / 12 && (u = t, true)); }
+    if (R.area === 'maestria') { const ts = marcas.filter(Number.isFinite), err = R.golpes.map(g => Math.min(...ts.map(t => Math.abs(t - g)))).filter(e => e <= R.margen); if (err.length >= 6 && err.reduce((a, b) => a + b, 0) / err.length < 0.012) return []; }
+    return marcas;
+  }
   function pedirReto(yo, id, tranquilo) {
     const g = mio(yo, id), area = areaDe(g.entrena); if (!JUEGOS[area]) falla('Está descansando: elegí qué entrena.'); if (g.baja_hasta >= hoy()) falla(`${g.nombre} está herido.`); if (g.jugo === hoy()) falla(`${g.nombre} ya hizo su ejercicio de hoy.`);
     const v = retos.get(id), sem = v?.dia === hoy() ? v.R.semilla : randomInt(2 ** 31), R = reto(area, g.n[area], sem, tranquilo); retos.set(id, { yo, dia: hoy(), desde: Date.now(), R }); return { nombre: g.nombre, clase: g.clase, especie: g.especie ?? g.clase, aspecto: g.aspecto, area, nivel: g.n[area], semilla: sem, tranquilo };
@@ -561,7 +571,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     const v = vivas.get(id); if (!v) return false;
     v.clientes.add(res); const lado = yo === undefined ? -1 : [v.p.a, v.p.b].indexOf(yo); if (lado >= 0) res.duenio = yo;
     res.on('close', () => { v.clientes.delete(res); if (lado >= 0 && !v.s.fin && vivas.has(id) && v.s.g[lado].manual && ![...v.clientes].some(c => c.duenio === yo)) mandar(v, lado, { tipo: 'manual', valor: false }); }); // si el dueño se va, sigue solo
-    res.write(`data: ${JSON.stringify({ k: 'hola', etapa: v.etapa, falta: Math.max(0, v.empieza - Date.now()) / 1000, tipo: v.p.tipo, a: v.p.falta_a ? null : v.p.a, b: v.p.falta_b ? null : v.p.b, ludus: v.ludus, suplente: !!(v.p.falta_a || v.p.falta_b), aspectos: v.p.ficha_a ? aspectosDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [null, null], equipos: v.p.ficha_a ? equiposDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [], fuera: yo !== undefined && (v.tarjetas.get(yo) ?? 0) >= 2, f: { ...foto(v.s), ev: [] } })}\n\n`); return true;
+    res.write(`data: ${JSON.stringify({ k: 'hola', etapa: v.etapa, falta: Math.max(0, v.empieza - Date.now()) / 1000, tipo: v.p.tipo, a: v.p.falta_a ? null : v.p.a, b: v.p.falta_b ? null : v.p.b, ludus: v.ludus, suplente: !!(v.p.falta_a || v.p.falta_b), aspectos: v.p.ficha_a ? aspectosDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [null, null], equipos: v.p.ficha_a ? equiposDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [], fuera: yo !== undefined && (v.tarjetas.get(yo) ?? 0) >= 2, amarilla: yo !== undefined && v.tarjetas.get(yo) === 1, f: { ...foto(v.s), ev: [] } })}\n\n`); return true;
   }
   function repeticion(id, yo) { const p = uno("SELECT * FROM peleas WHERE id = ? AND estado = 'terminada'", id); if (!p || p.version !== VERSION || !p.semilla) falla('No hay repetición de esa pelea.'); return { a: JSON.parse(p.ficha_a), b: JSON.parse(p.ficha_b), semilla: p.semilla, juez: p.juez, acciones: JSON.parse(p.acciones), pelea: verPelea(p, yo) }; }
 
@@ -575,5 +585,5 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     return { ahora: ahora(), hoy: f, hora, tarde, zona, ...cuenta, enVivo: [...vivas.keys()], divisiones: divs, peleas, clases, terminadasSemana: uno("SELECT COUNT(*) n FROM peleas WHERE semana = ? AND estado = 'terminada' AND ficha_a IS NOT NULL", sem).n };
   }
 
-  return { db, uno, todos, hacer, monitor, iniciar, latido, registrar, invitado, liberar, practica, pedirReto, acciones, tx, estado, mirar, lleno: (id, yo) => { const v = vivas.get(id); return v?.clientes.size >= MIRONES && ![v.p.a, v.p.b].includes(yo); }, repeticion, peleaPublica, cartelera, vivas, tabla, hoy, cerrar() { for (const v of vivas.values()) { clearTimeout(v.timer); for (const c of v.clientes) c.end(); } vivas.clear(); db.close(); } };
+  return { db, ahora, uno, todos, hacer, monitor, iniciar, latido, registrar, invitado, liberar, practica, pedirReto, acciones, tx, estado, mirar, lleno: (id, yo) => { const v = vivas.get(id); return v?.clientes.size >= MIRONES && ![v.p.a, v.p.b].includes(yo); }, repeticion, peleaPublica, cartelera, vivas, tabla, hoy, cerrar() { for (const v of vivas.values()) { clearTimeout(v.timer); for (const c of v.clientes) c.end(); } vivas.clear(); db.close(); } };
 }

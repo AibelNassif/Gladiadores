@@ -121,7 +121,7 @@ nav a span{display:none}nav a[aria-current] span{display:block}nav a:hover{color
 .fila-st .nv{grid-column:2;grid-row:1;align-self:center;height:12px;background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 3px),var(--f1,var(--hueso)) calc(10% - 3px) 10%),linear-gradient(var(--c),var(--c)) 0/var(--n) 100% no-repeat,linear-gradient(var(--oro),var(--oro)) 0/var(--e,0) 100% no-repeat,linear-gradient(#a58ab0,#a58ab0) 0/var(--f) 100% no-repeat,#e2cfa6}
 .fila-st b{grid-column:3;grid-row:1;align-self:center;font-size:26px}.fila-st b small{font:700 13px/1 Asap,sans-serif;color:#8a5a00;margin-left:3px;vertical-align:super}
 .fila-st .en{grid-column:2/-1;grid-row:1;align-self:center;justify-self:end;font:400 20px/1 var(--tit)}
-.stats button.fila-st[aria-pressed=true]{background:var(--oro);--f1:var(--oro)}
+.stats button.fila-st[aria-pressed=true]{background:var(--oro);--f1:var(--oro)}.stats button.fila-st[aria-pressed=true] b small{color:var(--tinta)} /* el marrón sobre oro no se leía */
 .en{display:inline-flex;align-items:center;gap:3px;font-weight:700}
 /* Equipo puesto: tres lugares que llevan a la armería */
 .stats .equipo{grid-column:1/-1}.equipo{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
