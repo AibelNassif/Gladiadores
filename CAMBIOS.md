@@ -41,6 +41,12 @@ Nada por ahora.
 
 ## Hecho
 
+### Íconos pintados (primera tanda: 30 de 46)
+- **Por qué:** a Aibel los SVG le parecieron básicos y algunos se veían rotos. Mandó el paquete gratis "Ancient Rome Icons" como referencia.
+- **Qué:** 30 íconos pasan a ser imágenes del paquete (`web/icono-*.webp`, 96 px, 100 KB en total), elegidos por lo que significan: pelea, coliseo, moneda, resistencia, maestría, energía, obras, ludus, liga, fechas, cuentas, ficha, entrenadores, armería, fama, bestias, entrenamiento, herido y todo el equipo. Los niveles del equipo salen de recolorear el metal (bronce, Nórico, cuero, liviano). `ic()` devuelve `<img>` para esos; el resto sigue en SVG.
+- **Licencia:** se pueden usar y modificar en juegos, sin atribución. No se pueden revender ni repartir sueltos como paquete.
+- **Faltan 16** que el paquete gratis no tiene: fuerza, agilidad, entrenar, habilidades, tabla, puerta, salir, descansar, mirar, avisar, esperar, engañar, frente, tambor, gota y montaña.
+
 ### Tercera revisión con skills
 - **Vender equipo:** `sacarEquipo` con un lugar raro (`__proto__`, `toString`) rompía con error 500 en vez de contestar; ahora se rechaza. Si una pieza guardada deja de existir en `EQUIPO`, cambiarla o venderla ya no rompe (vale 0). Test nuevo.
 - **Armería:** comprar ahora pregunta antes de cobrar, como vender ("¿Comprar espada de bronce por 300? Vendés espada de hierro por la mitad."). Lo pidió Aibel.

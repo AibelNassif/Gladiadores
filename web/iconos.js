@@ -72,7 +72,12 @@ Object.assign(I, E);
 
 // Pinta un ícono: color plano, una franja de sombra abajo a la derecha con rayado de tinta, y contorno fino.
 let n = 0; // las máscaras necesitan un id propio en toda la página
+// Los que tienen dibujo pintado (web/icono-*.webp, del paquete "Ancient Rome Icons", que se puede usar y modificar en juegos
+// sin atribución) van como imagen; el resto, en SVG hasta tener el suyo.
+const PINTADOS = new Set(['pelea', 'coliseo', 'moneda', 'resistencia', 'maestria', 'energia', 'obras', 'ludus', 'liga', 'fechas', 'cuentas', 'ficha', 'entrenadores', 'armeria', 'fama', 'bestias', 'entrenamiento', 'herido',
+  'espadaHierro', 'espadaBronce', 'espadaNorico', 'espadaLiviana', 'galea', 'cascoBronce', 'cascoCuero', 'cascoLiviano', 'segmentada', 'malla', 'cueroGlad', 'acolchada']);
 export function ic(id, { t = 24, clase = 'ic2' } = {}) {
+  if (PINTADOS.has(id)) return `<img class="${clase}" src="/web/icono-${id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
   const partes = I[id][2]; let s = '';
   for (const [c, f] of partes) {
     if (c === 'det') { s += `<g fill="${C.tinta}">${f}</g>`; continue; }
