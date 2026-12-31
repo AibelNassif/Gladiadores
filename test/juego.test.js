@@ -490,3 +490,29 @@ test('equipo: suma hasta 3 por stat, resta hasta 2, y ninguna pasa de 10 ni baja
   for (const [k, e] of Object.entries(EQUIPO)) { assert.ok(LINEAS[e.linea], k); assert.ok(!Object.keys(e.suma).some(s => !['fuerza', 'agilidad', 'resistencia', 'maestria'].includes(s)), k); }
   for (const l of Object.keys(LINEAS)) assert.deepEqual(Object.values(EQUIPO).filter(e => e.linea === l).map(e => e.nivel), [1, 2, 3], `${l}: tres niveles`);
 });
+
+// Deja una pelea de liga terminada, sin mandar a nadie de `a`. Los dos ludus son de personas.
+const faltar = (formato, prep = () => {}) => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'), b = m.j.registrar('Los Otros', 'x', 'aire'); let p; for (let i = 0; i < 6 && !p; i++) { p = m.j.estado(a).liga.find(q => q.formato === formato && q.estado === 'pendiente' && [q.a, q.b].includes(a) && [q.a, q.b].includes(b)); if (p) break; pasar(m, 1); }
+  while (m.j.hoy() < p.fecha) pasar(m, 1); m.t = p.inicio - 1000; m.j.latido(); curar(m); prep(m, a, b, p); const antes = [a, b].map(x => m.j.estado(x)); m.j.acciones.presentarse(a, { id: p.id, va: false }); return { m, a, b, p, antes, lado: p.a === a ? 0 : 1 };
+};
+test('no mandar a nadie: cuesta fama, el rival pelea igual contra un suplente y la tabla no se la da al que faltó', () => {
+  for (const formato of ['uno', 'duelos']) {
+    const { m, a, b, p, antes, lado } = faltar(formato), de = (x, id) => m.j.estado(x).liga.find(q => q.id === id); assert.equal(de(a, p.id).noVoy, true); assert.equal(de(b, p.id).noVoy, false, 'el rival no se entera antes'); assert.ok(!JSON.stringify(m.j.estado(b).liga.find(q => q.id === p.id)).includes('falta'));
+    assert.throws(() => m.j.acciones.presentarse(m.j.registrar('Terceros', 'x', 'tierra'), { id: p.id, va: false })); m.t = p.inicio + 61000; m.j.latido(); m.t = p.inicio + 10 * 60000; m.j.latido();
+    const [x, y] = [a, b].map(k => m.j.estado(k)), q = de(b, p.id); assert.equal(q.estado, 'terminada'); assert.ok(q.falta[lado] && !q.falta[1 - lado]); assert.equal(q.ludus[lado], 'Suplente'); assert.ok(!q.resumen.ausente);
+    assert.equal(x.ludus.fama, Math.max(0, antes[0].ludus.fama - REGLAS.falta.liga)); assert.equal(x.ludus.dinero, antes[0].ludus.dinero, 'no cobra'); assert.deepEqual(x.gladiadores.map(g => [g.energia, g.victorias, g.derrotas]), antes[0].gladiadores.map(g => [g.energia, g.victorias, g.derrotas]), 'los suyos no pelearon');
+    assert.ok(y.gladiadores.some((g, i) => g.victorias + g.derrotas > antes[1].gladiadores[i].victorias + antes[1].gladiadores[i].derrotas)); assert.ok(y.ludus.dinero > antes[1].ludus.dinero); assert.ok(y.novedades.some(n => /tuvo un inconveniente/.test(n.texto)));
+    const t = m.j.tabla('2027-01-04', x.ludus.division), ta = t.find(l => l.id === a), t0 = antes[0].tabla.find(l => l.id === a); assert.equal(ta.g, t0.g); assert.equal(ta.pj, t0.pj + 1); assert.equal(x.anoche.mio.falta, REGLAS.falta.liga); assert.equal(m.j.uno('SELECT COUNT(*) n FROM gladiadores WHERE id < 0').n, 0); assert.throws(() => m.j.acciones.presentarse(a, { id: p.id, va: true }), /ya empezó/);
+    if (formato === 'uno') { const r = m.j.repeticion(p.id); assert.equal(simular(r.a, r.b, r.semilla, r.acciones, r.juez).fin.ganador, q.ganador); } m.j.cerrar();
+  }
+});
+test('no mandar a nadie: se puede volver atrás, y si faltan los dos no hay pelea', () => {
+  let { m, a, p } = faltar('uno'); m.j.acciones.presentarse(a, { id: p.id, va: true }); m.t = p.inicio + 61000; m.j.latido(); assert.equal(m.j.estado(a).liga.find(q => q.id === p.id).falta, undefined); m.j.cerrar();
+  const f = faltar('uno', (m, a, b, p) => m.j.acciones.presentarse(b, { id: p.id, va: false })); f.m.t = f.p.inicio + 61000; f.m.j.latido(); for (const [i, k] of [f.a, f.b].entries()) { const e = f.m.j.estado(k); assert.equal(e.liga.find(q => q.id === f.p.id).ganador, null); assert.equal(e.ludus.fama, Math.max(0, f.antes[i].ludus.fama - REGLAS.falta.liga)); } f.m.j.cerrar();
+});
+test('el domingo, los cuatro a la vez, también entran suplentes', () => {
+  const m = mundo(), a = m.j.registrar('Los Unos', 'x', 'agua'); m.j.hacer('UPDATE ludus SET fama = 90 WHERE id = ?', a); for (let i = 0; i < 6; i++) { pasar(m, 1); curar(m); }
+  const c = m.j.estado(a).coliseo.filter(p => (p.a === a || p.b === a) && p.fecha === m.j.hoy()), p = c.find(x => x.formato === 'cuatro'); assert.ok(p); m.j.acciones.invitacion(a, { id: p.id, acepta: true }); m.j.acciones.presentarse(a, { id: p.id, va: false });
+  m.t = p.inicio - 1000; m.j.latido(); curar(m); const f = m.j.estado(a).ludus.fama; m.t = p.inicio + 61000; m.j.latido(); const q = m.j.estado(a).coliseo.find(x => x.id === p.id); assert.equal(q.estado, 'terminada'); assert.equal(q.formato, 'cuatro'); assert.notEqual(q.ganador, null); assert.equal(m.j.estado(a).ludus.fama, f - REGLAS.falta.coliseo); m.j.cerrar();
+});

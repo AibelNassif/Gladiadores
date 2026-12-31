@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- No mandar a nadie a pelear: cuesta fama y entra un suplente. Toca `servidor/juego.js` (presentar, duelos, cuatro, premios, tabla), `servidor/reglas.js`, `web/app.js` (Pelea, anoche) y `test/`. No toca `comun/`.
+Nada por ahora.
 
 ## Decidido
 
@@ -27,6 +27,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - La maestría es la stat definitiva: se gana sobre todo peleando. La inteligencia queda afuera por ahora.
 - Las tácticas son piedra, papel o tijera, y sirven para dar vuelta un cruce de clases desfavorable.
 - Se muere solo en el Coliseo (entre 1% y 25%, según fama y votos). En la liga, el herido descansa unos días; si no queda nadie sano, sale el menos lastimado con la herida encima.
+- Presentarse es opcional: no mandar a nadie cuesta la fecha y fama. El rival pelea igual, contra un suplente.
 - La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
 - Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
 
@@ -34,12 +35,21 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## Por decidir
 
-- Qué pasa cuando un ludus no tiene a nadie sano para el turno siguiente. Hoy la pelea no se hace, y pasa demasiado (ver "Sucesos del día").
 - Dónde se publica el servidor. Necesita un proceso siempre encendido y disco para la base. Detrás de un proxy hay que ajustar el límite de intentos de `servidor/web.js`: hoy cuenta por IP y todos compartirían la del proxy.
 - Qué ideas de [docs/investigacion-juegos.md](docs/investigacion-juegos.md) se hacen primero.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### No mandar a nadie a pelear
+
+- En Pelea, "No mandar a nadie" (se puede volver atrás hasta que empieza). Cuesta la fecha y fama: 3 en la liga, 4 en un evento, 6 en el Coliseo (`REGLAS.falta`). No cobra ni gasta energía.
+- El rival se entera recién al empezar ("Tu adversario tuvo un inconveniente") y pelea contra un suplente parejo con el suyo. Cobra, aprende y se puede lastimar como siempre. Vale para uno contra uno, duelos y los cuatro a la vez; el jefe no cambia.
+- Si no elige nada, sale alguien como siempre: con todos heridos, el menos lastimado o el que marque el dueño (ahora se puede elegir a un herido si no queda nadie sano).
+- Si faltan los dos, no hay pelea (`ganador` en `NULL`) y los dos pierden fama. Un ludus sin ningún gladiador también lleva suplente, pero no pierde fama.
+- **Servidor:** columnas `falta_a`, `falta_b` (1: no mandó; 2: no le queda nadie) y `suplentes` (fichas de la serie). El suplente tiene id negativo y no se guarda en `gladiadores`. `a` y `b` no cambian; en la tabla, al que faltó nunca se le cuenta la victoria del suplente. Acción `presentarse`.
+- Medido en 28 días y 6 mundos: 0% de peleas sin hacerse. Queda 6% de segundos duelos del Coliseo sin rival, de ludus con un solo gladiador.
+- **Pantalla:** en celular, los nombres de las cartas van en dos renglones como mucho, porque los largos tapaban las tácticas.
 
 ### Las habilidades piden lo que da el arma de su clase. VERSION 16
 - **Por qué:** Aibel quiere que a quien busca las habilidades más fuertes de una clase le convenga comprar y mejorar el arma de esa clase, aunque pueda usar otra.

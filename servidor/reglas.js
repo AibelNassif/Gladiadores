@@ -8,6 +8,7 @@ export const REGLAS = {
   // Dos peleas por día (12 y 19): cada una paga la mitad que cuando había una sola. Los duelos con final pagan una vez, al terminar.
   liga: { gana: [130, 1.5], pierde: [55, -0.5] },       // [sestercios, fama]
   coliseo: { gana: [400, 5], pierde: [150, 1], muerte: 1500 },
+  falta: { liga: 3, coliseo: 6, evento: 4 },         // fama que cuesta no mandar a nadie
   evento: { gana: [300, 4], pierde: [150, 1] },      // peleas en la arena propia; el dueño cobra además la taquilla
   // Un espacio por stat. Mientras dura la obra se entrena al nivel anterior.
   espacios: { puntos: [6, 7.5, 9, 10.5, 12], costo: [0, 600, 1500, 3500, 8000], dias: [0, 1, 2, 3, 5] },

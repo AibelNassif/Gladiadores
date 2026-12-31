@@ -103,6 +103,8 @@ El diseño completo está en [docs/diseno-v2.md](docs/diseno-v2.md) y los estado
 
 No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o recibir roces y se recupera al separarse. Un golpe solo lastima si agarra al rival **vendido**: guardia rota, parry, finta, esquive, red, gancho o derribo.
 
+**Presentarse es opcional.** Si no mandás a nadie perdés la fecha y fama, y tu rival pelea contra un suplente.
+
 Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la resistencia. Un golpe leve quita una, uno grave dos y uno brutal tres; depende del arma y de la fuerza. También se gana por nocaut. Sin agilidad casi no hay esquives, y sin maestría casi no hay parry.
 
 **Stats:** fuerza, agilidad, resistencia y maestría. Las tres primeras suben entrenando y definen el **estilo**, cuando una se despega de las otras dos:
