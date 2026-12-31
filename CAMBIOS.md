@@ -50,7 +50,6 @@ Nada por ahora.
 - **Despedir:** el equipo se vende por la mitad, como al sacarlo; el aviso lo dice.
 - **Bots:** al cerrar cada día, los graduados de la computadora llevan `equipoPara` su maestría (antes, en bases viejas, quedaban con la espada de hierro).
 - **Contraste:** el +N del equipo sobre la fila elegida (oro) va en tinta.
-- **Íconos del equipo:** dos espadas cruzadas, mandoble, tridente, scutum en madera, bronce y Nórico, y las armaduras de tierra, agua y aire en sus tres niveles, sacados del paquete con el metal y la tela recoloreados. Lanza, pinza, escudo redondo y red siguen con uno parecido (`PROVISORIO` en `web/iconos.js`) hasta tener dibujo propio.
 - **Monitor:** la clave se usa una vez y se cambia por una galleta; la dirección queda sin clave. Mirar en vivo: 3 conexiones por pelea y por IP.
 - **CAMBIOS.md:** lo viejo de "Hecho" pasó a `docs/historial.md`. Pesaba 45 KB; ahora 17.
 
