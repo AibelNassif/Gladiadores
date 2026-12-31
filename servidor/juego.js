@@ -7,7 +7,7 @@ import { comoQuedo } from '../comun/cuatro.js';
 import { JEFES, jefeDeSemana, fichaJefe, comoQuedoJefe } from '../comun/jefe.js';
 import { reloj, sumarDias, diaSemana, lunesDe } from './tiempo.js';
 import { JUEGOS, areaDe, nota, reto } from '../comun/entreno.js';
-import { EQUIPO, EQUIPO_INICIAL, VUELVE } from '../comun/equipo.js';
+import { EQUIPO, EQUIPO_INICIAL, VUELVE, LUGARES } from '../comun/equipo.js';
 import { REGLAS, diasDeHerida, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, usarHabilidades, ficha } from './reglas.js';
 import { crearSucesos } from './sucesos.js';
 
@@ -438,15 +438,15 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     // Comprar una pieza y ponérsela. La que tenía en ese lugar se vende sola, por la mitad de lo que costó.
     equipar(yo, { id, pieza }) {
       const g = mio(yo, id), e = Object.hasOwn(EQUIPO, pieza ?? '') ? EQUIPO[pieza] : falla('Esa pieza no existe.'); if (ocupado(id)) falla('Está peleando.');
-      const antes = g.equipo[e.lugar]; if (antes === pieza) falla('Ya la tiene puesta.'); const vuelve = antes ? Math.round(EQUIPO[antes].precio * VUELVE) : 0;
+      const antes = g.equipo[e.lugar]; if (antes === pieza) falla('Ya la tiene puesta.'); const vuelve = Math.round((EQUIPO[antes]?.precio ?? 0) * VUELVE);
       cobrar(yo, e.precio - vuelve); g.equipo[e.lugar] = pieza; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id);
-      pagar(yo, vuelve - e.precio, `${g.nombre} estrena ${e.nombre.toLowerCase()}${antes ? `; vendiste ${EQUIPO[antes].nombre.toLowerCase()}` : ''}.`);
+      pagar(yo, vuelve - e.precio, `${g.nombre} estrena ${e.nombre.toLowerCase()}${EQUIPO[antes] ? `; vendiste ${EQUIPO[antes].nombre.toLowerCase()}` : ''}.`);
     },
     // Sacarse una pieza: se vende por la mitad. El arma no se saca, porque sin ella no pelea.
     sacarEquipo(yo, { id, lugar }) {
-      const g = mio(yo, id); if (lugar === 'arma') falla('Sin arma no puede pelear. Comprale otra y se cambia sola.'); const antes = g.equipo[lugar] ?? falla('No tiene nada ahí.'); if (ocupado(id)) falla('Está peleando.');
-      delete g.equipo[lugar]; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id); const vuelve = Math.round(EQUIPO[antes].precio * VUELVE);
-      pagar(yo, vuelve, `Vendiste ${EQUIPO[antes].nombre.toLowerCase()} de ${g.nombre}.`);
+      const g = mio(yo, id); if (!Object.hasOwn(LUGARES, lugar ?? '')) falla('Ese lugar no existe.'); if (lugar === 'arma') falla('Sin arma no puede pelear. Comprale otra y se cambia sola.'); const antes = Object.hasOwn(g.equipo, lugar) ? g.equipo[lugar] : falla('No tiene nada ahí.'); if (ocupado(id)) falla('Está peleando.');
+      delete g.equipo[lugar]; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id); const vuelve = Math.round((EQUIPO[antes]?.precio ?? 0) * VUELVE);
+      pagar(yo, vuelve, `Vendiste ${(EQUIPO[antes]?.nombre ?? 'la pieza').toLowerCase()} de ${g.nombre}.`);
     },
     despedirEntrenador(yo, { id }) { if (!hacer('DELETE FROM entrenadores WHERE id = ? AND ludus_id = ?', id, yo).changes) falla('Ese entrenador no es tuyo.'); },
     invitacion(yo, { id, acepta }) {

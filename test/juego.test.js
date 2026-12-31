@@ -451,6 +451,7 @@ test('equipo: todos arrancan con espada de hierro, comprar cambia la pieza y ven
   assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'cascoCuero' }), /Ya la tiene/); assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'escudoMagico' }), /no existe/);
   assert.throws(() => m.j.acciones.sacarEquipo(a, { id: g.id, lugar: 'arma' }), /Sin arma/);
   const x = plata(); m.j.acciones.sacarEquipo(a, { id: g.id, lugar: 'casco' }); assert.equal(plata(), x + 100); assert.ok(!m.j.estado(a).gladiadores[0].equipo.casco);
+  for (const lugar of ['__proto__', 'toString', 'constructor', undefined]) assert.throws(() => m.j.acciones.sacarEquipo(a, { id: g.id, lugar }), /no existe/, 'un lugar raro se rechaza, no rompe');
   m.j.hacer('UPDATE ludus SET dinero = 100 WHERE id = ?', a); assert.throws(() => m.j.acciones.equipar(a, { id: g.id, pieza: 'segmentada' }), /No te alcanza/); m.j.cerrar();
 });
 
