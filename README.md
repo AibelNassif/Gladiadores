@@ -88,9 +88,10 @@ El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los nivele
 ## El ludus
 
 - **Un elemento para siempre.** Se elige al registrarse. Se empieza con dos novatos; la tercera cama se construye.
-- **Novatos.** Con maestría 1 atacan y se cubren, con 2 desvían, con 3 esquivan y con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
+- **Novatos.** Todos nacen igual: 1 en todo y un punto más en lo de su elemento (tierra fuerza, aire agilidad, agua resistencia y maestría). Tierra ya desvía, aire ya esquiva y agua hace las dos; lo que falta se aprende con maestría (desviar con 2, esquivar con 3). Con 4 se gradúan: el dueño elige una de las dos bestias de su elemento y paga el equipo.
+- **Nombres.** Cortos y romanos, sin títulos. Al llegar cada uno, el dueño lo deja o le pone otro. El mote se gana venciendo a un jefe del Coliseo, según cómo peleó (`moteDe` en `servidor/reglas.js`).
 - **Stats del 1 al 10.** Cada nivel cuesta un 70% más que el anterior. Se guardan en puntos; ver `nivelDe` y `puntosDe`.
-- **Entrenar.** Cada noche se practica una stat, con ritmo suave, normal o fuerte. El fuerte rinde más, cansa y puede lastimar. Un minijuego por día suma hasta 30% durante tres noches.
+- **Entrenar.** Cada noche se practica una stat, con ritmo normal o fuerte. El fuerte rinde 50% más y una de cada diez noches lastima. No hay energía fuera de la pelea: ni entrenar ni pelear cansan. Un minijuego por día suma hasta 30% durante tres noches.
 - **Suceso del día.** Pasa algo y se elige entre dos salidas con costo, premio y riesgo a la vista. Vale por hoy.
 - **Habilidades.** Con maestría 4, 5, 7 y 9 se elige una de dos. Piden stats y suben de rango solas. Cambiar una cuesta plata y días.
 - **Obras.** Un espacio de entrenamiento por stat, más Puerta de reclutas, arena propia, taller, enfermería y casa de entrenadores.
@@ -120,7 +121,7 @@ Cada uno **aguanta distinto**: entre dos y seis heridas, según la clase y la re
 
 **Tácticas:** ir al frente le gana a moverse, moverse le gana a esperar y esperar le gana a ir al frente. Además, cada clase tiene una táctica que la complica (`conviene`) y otra que le hace el juego (`evitar`).
 
-**Tribuna y juez:** quien mira puede alentar, abuchear, gritar un consejo o tirar una silla, con 7 de influencia por bando. La silla es trampa: pasa solo si el juez (Caracol en la semana, Lechuza en el Coliseo) está de espaldas. Si te ve, amarilla; la segunda, afuera del estadio.
+**Tribuna y juez:** quien mira puede alentar, abuchear, gritar un consejo o tirar una silla. No gasta nada: cada acción tiene su espera (12, 30, 12 y 40 segundos, por bando). La silla es trampa: pasa solo si el juez (Caracol en la semana, Lechuza en el Coliseo) está de espaldas. Si te ve, amarilla; la segunda, afuera del estadio.
 
 **A mano:** el dueño puede tomar el mando en vivo ("Lo manejo yo"): saltar a un costado y usar las habilidades. Da una ventaja chica a quien está atento, y tocar al voleo perjudica.
 

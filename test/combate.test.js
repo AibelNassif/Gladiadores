@@ -42,12 +42,12 @@ test('cada stat ayuda', () => {
   }
 });
 
-test('el público inclina poco y no puede pasarse del tope', () => {
+test('el público inclina poco: no gasta nada, pero cada acción tiene su espera', () => {
   let gana = 0; const N = 800;
   for (let i = 0; i < N; i++) {
     const s = crearCombate(g(C[i % C.length]), g(C[(i >> 3) % C.length]), i * 65537), lado = i & 1;
     while (!s.fin) { for (const a of Object.keys(CONFIG.acciones)) accionPublico(s, lado, a); avanzar(s); }
-    assert.ok(s.g[lado].publico >= 0); if (s.fin.ganador === lado) gana++;
+    if (s.fin.ganador === lado) gana++;
   }
   assert.ok(gana / N < 0.59, `con la tribuna a pleno gana ${gana / N}`);
   assert.equal(accionPublico(crearCombate(g('halcon'), g('halcon'), 1), 0, 'constructor').ok, false);
@@ -135,11 +135,15 @@ test('los golpes especiales salen en el momento justo, no al azar', () => {
   assert.ok(n > 300 && bien / n > 0.75, `${bien} de ${n}`);
 });
 
-test('el novato aprende de a poco: a desviar con maestría 2 y a esquivar con 3', () => {
-  const n = m => ({ fuerza: 2, agilidad: 2, resistencia: 2, maestria: m }), junta = m => { const d = { parries: 0, esquives: 0, dashes: 0, habilidades: 0 }; for (let i = 0; i < 300; i++) { const s = simular(nv(novatoDe('agua'), n(m)), nv(novatoDe('agua'), n(m)), i * 7919 + 3); for (const k in d) d[k] += s.g[0].datos[k]; } return d; }, [a, b, c, d] = [1, 2, 3, 6].map(junta);
-  assert.deepEqual(a, { parries: 0, esquives: 0, dashes: 0, habilidades: 0 }); assert.ok(b.parries > 40 && b.dashes === 0); assert.ok(c.esquives > 40); assert.equal(d.habilidades, 0, 'sin graduarse no hay habilidades');
-  const gana = (x, y) => { let w = 0; for (let i = 0; i < 1200; i++) { const l = i & 1, A = nv(novatoDe('agua'), n(x), {}, { tactica: TA[i % 3] }), B = nv(novatoDe('agua'), n(y), {}, { tactica: TA[(i / 3 | 0) % 3] }); w += simular(l ? B : A, l ? A : B, i * 7919 + 7).fin.ganador === l; } return w / 1200; };
-  assert.ok(gana(2, 1) > 0.53 && gana(3, 2) > 0.53, 'cada lección sirve'); assert.equal(accionJugador(crearCombate(nv(novatoDe('aire'), n(2)), nv('toro', n(4)), 1), 0, { tipo: 'esquivar', valor: 1 }).motivo, 'no-sabe');
+test('cada novato nace sabiendo algo (tierra desvía, aire esquiva, agua las dos) y aprende lo demás con maestría', () => {
+  const n = m => ({ fuerza: 2, agilidad: 2, resistencia: 2, maestria: m }), junta = (el, m) => { const d = { parries: 0, esquives: 0, dashes: 0, habilidades: 0 }; for (let i = 0; i < 300; i++) { const s = simular(nv(novatoDe(el), n(m)), nv(novatoDe(el), n(m)), i * 7919 + 3); for (const k in d) d[k] += s.g[0].datos[k]; } return d; };
+  const t1 = junta('tierra', 1), t3 = junta('tierra', 3), a1 = junta('aire', 1), a2 = junta('aire', 2), w1 = junta('agua', 1);
+  assert.ok(t1.parries > 20 && t1.esquives === 0 && t1.dashes === 0, `tierra desvía de entrada: ${JSON.stringify(t1)}`); assert.ok(t3.esquives > 40, 'y esquiva con maestría 3');
+  assert.ok(a1.parries === 0 && a1.esquives > 20, `aire esquiva de entrada: ${JSON.stringify(a1)}`); assert.ok(a2.parries > 40, 'y desvía con maestría 2');
+  assert.ok(w1.parries > 20 && w1.esquives > 20, 'agua hace las dos'); assert.equal(junta('agua', 6).habilidades, 0, 'sin graduarse no hay habilidades');
+  const gana = (el, x, y) => { let w = 0; for (let i = 0; i < 1200; i++) { const l = i & 1, A = nv(novatoDe(el), n(x), {}, { tactica: TA[i % 3] }), B = nv(novatoDe(el), n(y), {}, { tactica: TA[(i / 3 | 0) % 3] }); w += simular(l ? B : A, l ? A : B, i * 7919 + 7).fin.ganador === l; } return w / 1200; };
+  assert.ok(gana('aire', 2, 1) > 0.53 && gana('tierra', 3, 2) > 0.53, 'cada lección sirve');
+  assert.equal(accionJugador(crearCombate(nv(novatoDe('tierra'), n(2)), nv('toro', n(4)), 1), 0, { tipo: 'esquivar', valor: 1 }).motivo, 'no-sabe'); assert.notEqual(accionJugador(crearCombate(nv(novatoDe('aire'), n(1)), nv('toro', n(4)), 1), 0, { tipo: 'esquivar', valor: 1 }).motivo, 'no-sabe');
   for (const a in AMBIENTES) assert.equal(bestiasDe(a).length, 2);
 });
 
@@ -209,7 +213,7 @@ test('cada estado hace lo suyo', () => {
 });
 
 test('la foto trae los estados con su cuenta regresiva', () => {
-  const f = foto(crearCombate(g('pulpo'), g('toro'), 1)).g[0]; assert.equal(f.publico, CONFIG.presupuestoPublico); assert.ok(Number.isFinite(f.red));
+  const f = foto(crearCombate(g('pulpo'), g('toro'), 1)).g[0]; assert.equal(f.publico, undefined, 'la tribuna no tiene influencia que gastar'); assert.ok(Number.isFinite(f.red));
   let n = 0; for (let i = 0; i < 40; i++) seguir(con('avispa', CLASES.avispa.habilidades.find(h => h.id === 'veneno')), g('toro'), i * 31 + 1, s => { for (const [t, total] of Object.values(foto(s).g[1].estados)) { n++; assert.ok(t >= 0 && t <= total + 0.01 && total <= 7); } }); assert.ok(n > 100);
 });
 

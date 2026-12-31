@@ -7,33 +7,33 @@ import { REGLAS, lim, nivelEspacio, niveles, puedeGraduarse } from './reglas.js'
 // ef: lo que pasa seguro. azar: { p, bien, mal }, con p de 0 a 1 o según el gladiador. noches: { stat: cuántas }. conoce: noches sobre la bestia de visita. herida: días.
 export const SUCESOS = {
   campeon: { quien: 'uno', n: 'Un campeón retirado', d: g => `Para una noche en tu ludus y se ofrece a entrenar a ${g}.`, ops: [
-    { n: 'Que lo exija', ef: { noches: { maestria: 2 }, energia: -40 } }, { n: 'Invitarlo a cenar y escucharlo', ef: { noches: { maestria: 0.8 }, plata: -80 } }] },
+    { n: 'Que lo exija', ef: { noches: { maestria: 2 }, moral: -15 } }, { n: 'Invitarlo a cenar y escucharlo', ef: { noches: { maestria: 0.8 }, plata: -80 } }] },
   festejo: { quien: 'uno', n: 'Fiesta en el barrio', d: g => `Los vecinos quieren brindar con ${g}.`, ops: [
-    { n: 'Que vaya', ef: { fama: 2, moral: 20, energia: -25 } }, { n: 'Que se acueste temprano', ef: { energia: 20, moral: -5 } }] },
+    { n: 'Que vaya', ef: { fama: 2, moral: 15, plata: -40 } }, { n: 'Que se acueste temprano', ef: { noches: { resistencia: 0.6 }, moral: -5 } }] },
   carro: { quien: 'uno', n: 'La apuesta del mercader', d: g => `Apuesta 150 a que ${g} no puede levantar su carro.`, ops: [
-    { n: 'Aceptar la apuesta', azar: { p: g => lim(0.3 + g.n.fuerza * 0.07, 0, 0.9), bien: { plata: 150, moral: 8 }, mal: { plata: -150, moral: -8 } } }, { n: 'Usar el carro para entrenar', ef: { noches: { fuerza: 1 }, energia: -20 } }] },
+    { n: 'Aceptar la apuesta', azar: { p: g => lim(0.3 + g.n.fuerza * 0.07, 0, 0.9), bien: { plata: 150, moral: 8 }, mal: { plata: -150, moral: -8 } } }, { n: 'Usar el carro para entrenar', ef: { noches: { fuerza: 1 }, moral: -6 } }] },
   curandera: { quien: 'herido', n: 'Una curandera en la puerta', d: g => `Dice que puede curar a ${g} antes de tiempo.`, ops: [
     { n: 'Pagarle el tratamiento', ef: { herida: -1, plata: -150 } }, { n: 'Probar el remedio gratis', azar: { p: 0.6, bien: { herida: -1 }, mal: { herida: 1 } } }] },
   panadero: { quien: 'uno', n: 'El panadero quiere publicidad', d: g => `Ofrece pagar si ${g} sale a la arena con su nombre en el escudo.`, ops: [
-    { n: 'Cobrar en sestercios', ef: { plata: 180, moral: -15 } }, { n: 'Cobrar en comida', ef: { energia: 30 } }] },
+    { n: 'Cobrar en sestercios', ef: { plata: 180, moral: -15 } }, { n: 'Cobrar en comida', ef: { moral: 12 } }] },
   mercado: { quien: 'uno', otro: true, n: 'Lío en el mercado', d: g => `Gente de otro ludus le corta el paso a ${g}.`, ops: [
     { n: 'Que les haga frente', ef: { fama: 2, moral: 10 }, azar: { p: 0.75, mal: { herida: 1 } } }, { n: 'Que vuelva corriendo', ef: { noches: { resistencia: 1 }, moral: -8 } }] },
   visita: { quien: 'uno', n: 'Un viejo rival de visita', bestia: true, d: (g, _, b) => `Un ${b} que ya no pelea quiere medirse con ${g}, sin filo.`, ops: [
-    { n: 'Que practiquen toda la tarde', ef: { conoce: 2.5, energia: -30 } }, { n: 'Cobrar entrada para verlos posar', ef: { plata: 100, fama: 1 } }] },
+    { n: 'Que practiquen toda la tarde', ef: { conoce: 2.5, moral: -8 } }, { n: 'Cobrar entrada para verlos posar', ef: { plata: 100, fama: 1 } }] },
   barro: { quien: 'todos', n: 'Llovió toda la noche', d: () => 'El patio es puro barro.', ops: [
-    { n: 'Entrenar en el barro', ef: { noches: { resistencia: 1 }, energia: -25 } }, { n: 'Día libre para todos', ef: { energia: 15, moral: 8 } }] },
+    { n: 'Entrenar en el barro', ef: { noches: { resistencia: 1 }, moral: -8 } }, { n: 'Día libre para todos', ef: { moral: 12 } }] },
   pelea: { quien: 'dos', otro: true, n: 'Se pelearon por la comida', d: (g, h) => `${g} y ${h} no se hablan desde el almuerzo.`, ops: [
-    { n: 'Que lo arreglen en el patio', ef: { noches: { fuerza: 1 }, energia: -15 }, azar: { p: 0.8, mal: { herida: 1 } } }, { n: 'Servir doble ración', ef: { plata: -90, moral: 15 } }] },
+    { n: 'Que lo arreglen en el patio', ef: { noches: { fuerza: 1 } }, azar: { p: 0.8, mal: { herida: 1 } } }, { n: 'Servir doble ración', ef: { plata: -90, moral: 15 } }] },
   chico: { quien: 'uno', n: 'Un chico lo sigue a todos lados', d: g => `Quiere ser como ${g} y no se va de la puerta.`, ops: [
-    { n: 'Que lo lleve a pasear por la ciudad', ef: { fama: 2, energia: -15 } }, { n: 'Que le enseñe lo básico', ef: { noches: { maestria: 1 }, energia: -20 } }] },
+    { n: 'Que lo lleve a pasear por la ciudad', ef: { fama: 2, moral: 5 } }, { n: 'Que le enseñe lo básico', ef: { noches: { maestria: 1 }, moral: -5 } }] },
   acrobatas: { quien: 'uno', otro: true, n: 'Llegaron los acróbatas', d: g => `Invitan a ${g} a subirse a la cuerda.`, ops: [
-    { n: 'Que se anime', ef: { noches: { agilidad: 2 }, energia: -20 }, azar: { p: 0.8, mal: { herida: 1 } } }, { n: 'Prestarles el patio para la función', ef: { plata: 100, moral: 5 } }] },
+    { n: 'Que se anime', ef: { noches: { agilidad: 2 } }, azar: { p: 0.8, mal: { herida: 1 } } }, { n: 'Prestarles el patio para la función', ef: { plata: 100, moral: 5 } }] },
   herrero: { quien: 'uno', n: 'El herrero se quedó sin ayudante', d: g => `Pide prestado a ${g} por un día.`, ops: [
-    { n: 'Que vaya a darle al martillo', ef: { noches: { fuerza: 1 }, plata: 70, energia: -35 } }, { n: 'Encargarle un escudo pintado', ef: { plata: -100, moral: 20 } }] },
+    { n: 'Que vaya a darle al martillo', ef: { noches: { fuerza: 1 }, plata: 70, moral: -12 } }, { n: 'Encargarle un escudo pintado', ef: { plata: -100, moral: 20 } }] },
   carta: { quien: 'uno', n: 'Carta de su pueblo', d: g => `${g} extraña a su familia.`, ops: [
-    { n: 'Que vaya y vuelva en el día', ef: { moral: 25, energia: -35 } }, { n: 'Mandarles un regalo', ef: { moral: 12, plata: -60 } }] },
+    { n: 'Que vaya y vuelva en el día', ef: { moral: 25, plata: -70 } }, { n: 'Mandarles un regalo', ef: { moral: 12, plata: -30 } }] },
   exhibicion: { quien: 'uno', n: 'Piden una exhibición', d: g => `La liga quiere que ${g} muestre sus golpes en la plaza.`, ops: [
-    { n: 'Hacerla gratis', ef: { fama: 3, energia: -30 } }, { n: 'Pedir que paguen', ef: { plata: 130, fama: -2, energia: -30 } }] },
+    { n: 'Hacerla gratis', ef: { fama: 3, moral: -5 } }, { n: 'Pedir que paguen', ef: { plata: 130, fama: -2 } }] },
 };
 const MEMORIA = 7; // no se repite ninguno de los últimos siete
 const NOMBRE = { ...Object.fromEntries(Object.entries(STATS).map(([k, s]) => [k, s.nombre.toLowerCase()])), maestria: 'maestría' };
@@ -68,7 +68,7 @@ export function crearSucesos({ uno, todos, hacer, tx, hoy, sumarDias, plantel, g
   function quienes(r, yo) { const S = SUCESOS[r.tipo], ids = JSON.parse(r.quienes), gs = plantel(yo).filter(g => ids.includes(g.id)); return S && gs.length === ids.length && gs.every(g => (g.baja_hasta >= hoy()) === (S.quien === 'herido')) ? gs : null; }
   const salida = (o, l, g) => ({ n: o.n, ef: enPuntos(o.ef, l, hoy()), azar: o.azar && { p: typeof o.azar.p === 'function' ? o.azar.p(g) : o.azar.p, bien: enPuntos(o.azar.bien, l, hoy()), mal: enPuntos(o.azar.mal, l, hoy()) } });
   // Por qué no se puede elegir, o ''.
-  function traba(o, l, gs) { const falta = -Math.min(o.ef.plata ?? 0, o.azar?.mal.plata ?? 0) - l.dinero, cansa = -(o.ef.energia ?? 0); if (falta > 0) return `Te faltan ${Math.ceil(falta)} sestercios`; const c = gs.find(g => Math.round(g.energia) < cansa); return c ? `${c.nombre} está muy cansado` : ''; }
+  function traba(o, l, gs) { const falta = -Math.min(o.ef.plata ?? 0, o.azar?.mal.plata ?? 0) - l.dinero; return falta > 0 ? `Te faltan ${Math.ceil(falta)} sestercios` : ''; }
 
   // El de hoy, para la pantalla. El primer día no pasa nada: ya hay bastante para aprender.
   function ver(yo) {

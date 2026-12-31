@@ -9,7 +9,7 @@
 - **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
 - **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
 - **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los íconos de estado están en `web/pista.js` (`iconoEstado`).
-- **Menos texto, más dibujo.** Menú, solapas, stats, plata, fama, energía, equipo y botones de compra van con su dibujo de `web/iconos.js` (`ic`). Son ilustraciones pintadas, con volumen, contorno oscuro grueso y brillo, al estilo del paquete "Ancient Rome Icons" (`web/icono-*.webp`, 96 px; su licencia deja usarlos y modificarlos en juegos, sin atribución, pero no revenderlos sueltos). Los que el paquete gratis no trae se generan en Gemini con la hoja del paquete como modelo, sobre fondo magenta liso, y se recortan. Las variantes de equipo salen de recolorear el metal. Todo ícono nuevo, igual. Ni emojis ni SVG dibujados a mano.
+- **Menos texto, más dibujo.** Menú, solapas, stats, plata, fama, equipo y botones de compra van con su dibujo de `web/iconos.js` (`ic`). Son ilustraciones pintadas, con volumen, contorno oscuro grueso y brillo, al estilo del paquete "Ancient Rome Icons" (`web/icono-*.webp`, 96 px; su licencia deja usarlos y modificarlos en juegos, sin atribución, pero no revenderlos sueltos). Los que el paquete gratis no trae se generan en Gemini con la hoja del paquete como modelo, sobre fondo magenta liso, y se recortan. Las variantes de equipo salen de recolorear el metal. Todo ícono nuevo, igual. Ni emojis ni SVG dibujados a mano.
 - **El nombre nunca se pierde.** Todo dibujo que se toca lleva `aria-label` y su cuadrito (`data-pista`). La solapa y el banderín elegidos muestran además su nombre. Los avisos y los motivos ("te faltan 150") siguen escritos.
 - **El menú son banderines** colgados de la baranda dorada, como los de la arena: violeta, y el elegido en oro y más largo. Arriba en computadora, abajo en celular vertical.
 - **Fondos del escenario, no colores lisos:** la arena rastrillada en círculos donde se decide la pelea y los tablones de la tribuna en las hojas. Son gradientes de CSS: no pesan.
@@ -17,7 +17,8 @@
 - **Niveles del 1 al 10** en diez tramos rectos. Las obras, igual, con los tramos que tengan.
 - **Nada se desliza.** Cada pantalla entra entera. Lo que no entra pasa de página con botones, rueda o dedo; nunca con barra de desplazamiento. Probar en 360×640, 390×700, 844×390, 1280×720 y 1920×1080.
 - **Al entrar al ludus:** primero qué pasó, en pantalla propia, y después qué se decide hoy.
-- **En la pelea, la arena primero.** Llena la pantalla. Arriba se lee (marcador y reloj); abajo se toca: esquivar a la izquierda, habilidades a la derecha. La tribuna va a la derecha, y en celular vertical, sobre las habilidades. El centro queda libre.
+- **En la pelea, la arena primero.** Llena la pantalla. Arriba se lee (marcador y reloj); abajo a la izquierda se toca todo (pedido de Aibel): la tribuna con el juez, quién decide, esquivar y las habilidades. Lo de la tribuna no gasta nada: cada botón muestra su espera. El resto de la arena queda libre.
+- **La carta de A quién mandás:** el nombre arriba, a la izquierda cuadritos con la clase y lo que tiene puesto, y abajo una tira de cuadritos con el dibujo de su elemento y sus cuatro stats.
 - **Botones de 44 px o más.** La navegación va arriba en computadora y abajo en celular vertical.
 
 ## 3D
@@ -26,7 +27,7 @@
 - El novato es una persona con casco liso. La cresta dice su elemento: ola, picos o plumas.
 - **Cada bestia es única.** Lo animal (cabeza, caparazón, alas, cola, tentáculos) lleva el color y el dibujo de su `aspecto` (`web/aspecto.js`). La ropa es de cuero para todos, sin color de bando (se distinguen por el lado del que salen); el equipo puesto se ve: arma y metal de su nivel, escudo o red, y armadura del color de su rama (tierra, agua o aire). Una de cada 50 sale rara, y pelea igual.
 - **Cuadrito de ayuda:** fondo hueso, borde de tinta, título y una o dos líneas, al lado de lo que explica. Lo que hace una habilidad va ahí, no en la pantalla. En celular, durante la pelea, va debajo del marcador.
-- **El juez** se ve en su palco, un cuadrito al lado de la tribuna (`web/juez.js`, dibujado por `Coliseo.dibujarPalco` en el mismo lienzo): de frente te mira y la silla no pasa; de espaldas, pasa. Gira lo que dura su giro de verdad y levanta la tarjeta. No va en la arena porque en celular vertical y con la cámara cerca quedaría afuera de cuadro.
+- **El juez** se ve en su palco, un cuadrito arriba de los botones de la tribuna (en la práctica también: es el Caracol) (`web/juez.js`, dibujado por `Coliseo.dibujarPalco` en el mismo lienzo): de frente te mira y la silla no pasa; de espaldas, pasa. Gira lo que dura su giro de verdad y levanta la tarjeta. No va en la arena porque en celular vertical y con la cámara cerca quedaría afuera de cuadro.
 - Los estados que deja el rival van en íconos al pie, con cuenta regresiva. Los propios se ven además en el cuerpo: camuflado queda transparente y sin tinta; con furia, al rojo; con la muralla, agachado detrás del escudo.
 - Cada bestia se tiene que reconocer desde arriba y en chico: cabeza grande, silueta propia, un arma clara.
 - La arena guarda la pelea: huellas, arrastres y sangre. El sol baja a medida que pasa el tiempo.

@@ -189,12 +189,15 @@ export const INMUNE = 3, ESTADOS = {
 // Un freno fuerte nunca pasa de 1,5 segundos.
 export const duraEstado = (id, resistencia, k = 1) => { const e = ESTADOS[id], t = e.dura * k * (1.2 - (resistencia - 1) * 0.4 / 9); return e.fuerte ? Math.min(1.5, t) : t; };
 
-// Novatos: todavía no eligieron animal. Uno por ambiente, iguales salvo el elemento. Aprenden a desviar con maestría 2 y a esquivar con 3.
+// Novatos: todavía no eligieron animal. Uno por ambiente, iguales salvo el elemento y lo que saben de entrada (nace):
+// tierra desvía, aire esquiva y agua hace las dos. Lo que no trae lo aprende con maestría: desviar con 2 y esquivar con 3.
 export const GRADUA = 4, APRENDE = { parry: 2, esquive: 3 };
+const NACE_NOVATO = { tierra: ['parry'], aire: ['esquive'], agua: ['parry', 'esquive'] };
+const SABE = { parry: 'desvía', esquive: 'esquiva' }, FALTA = { parry: 'No desvía hasta maestría 2.', esquive: 'No esquiva hasta maestría 3.' };
 for (const [a, n] of [['agua', 'novatoAgua'], ['tierra', 'novatoTierra'], ['aire', 'novatoAire']]) CLASES[n] = {
-  nombre: 'Novato', ambiente: a, novato: true, arma: 'Espada corta y escudo chico',
-  ventaja: 'Ataca y se cubre. Todo lo demás está por aprenderse.', contra: 'No desvía hasta maestría 2 ni esquiva hasta maestría 3.',
-  aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: { esquive: 0.4, dash: -0.4 },
+  nombre: 'Novato', ambiente: a, novato: true, arma: 'Espada corta y escudo chico', nace: NACE_NOVATO[a],
+  ventaja: `Ataca, se cubre y ${NACE_NOVATO[a].map(k => SABE[k]).join(' y ')} desde el primer día.`, contra: ['parry', 'esquive'].filter(k => !NACE_NOVATO[a].includes(k)).map(k => FALTA[k]).join(' ') || 'Todavía no tiene habilidades.',
+  aguante: 3, dist: 1.6, escudo: 0.3, def: { bloqueo: 4, parry: 2.6, esquive: 1.2 }, mod: a === 'aire' ? { esquive: 1, dash: -0.5 } : { esquive: 0.4, dash: -0.4 }, // el de aire esquiva mejor: es lo suyo (medido: herramientas/simulacion/novatos.mjs)
   golpes: {
     tajo: { nombre: 'un tajo', tipo: 'tajo', alcance: 1.45, avance: 0.7, prep: 0.46, rec: 0.48, postura: 23, filo: 0.2, peso: 4 },
     estocada: { nombre: 'una estocada', tipo: 'estocada', alcance: 1.5, avance: 0.8, prep: 0.48, rec: 0.5, postura: 23, filo: 0.24, peso: 3 },

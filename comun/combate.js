@@ -12,7 +12,7 @@ import { EQUIPO, otraMano } from './equipo.js';
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 17; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 18; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -25,16 +25,16 @@ export const CONFIG = {
   justo: 0.1, // contraataque tocado con menos de esto de anticipación: la herida es grave seguro
   parryMinimo: 0.4, // recién aprendido, el parry ya se intenta
   dash: { vel: 8.5, dura: 0.22, costo: 11 },
-  presupuestoPublico: 7, // tope por bando, no por persona
   ayuda: { llega: 4.5, cada: [5, 7], ve: 0.6, guardia: 0.4, devuelve: 0.6 }, // cuatro.js: cuánto tarda en meterse, cada cuánto pega, qué tan seguido lo ven venir, cuánta guardia saca si lo ven y cuántas veces el que está solo le contesta
   cuatroMax: 100, // segundos de la pelea de cuatro, final incluida
   jefe: { cada: [4, 6], gira: 0.5, devuelve: 0.4 }, // jefe.js: cada cuánto pega el que ayuda, chance de que el jefe se dé vuelta si lo lastima, y de que le conteste si lo ve
   jefeMax: 110, // segundos de la pelea contra un jefe: si sigue en pie, gana él
+  // La tribuna no gasta nada: cada acción tiene su espera, por bando. Con la tribuna a pleno gana cerca de 56 de cada 100 (test).
   acciones: { // espera: segundos por bando
-    alentar:  { nombre: 'Alentar', d: 'Le sube la moral', costo: 1, espera: 5, moral: 5 },
-    consejo:  { nombre: 'Gritar consejo', d: 'Lee mejor 5 segundos', costo: 2, espera: 12, dura: 5, leer: 0.05 },
-    abuchear: { nombre: 'Abuchear', d: 'Baja la moral rival', costo: 1, espera: 5, moral: -4 },
-    silla:    { nombre: 'Tirar una silla', d: 'Distrae. Es trampa: si el juez te ve, no cuenta y te saca tarjeta', costo: 3, espera: 20, acierto: 0.6, postura: 12, trampa: true },
+    alentar:  { nombre: 'Alentar', d: 'Le sube la moral', espera: 12, moral: 5 },
+    consejo:  { nombre: 'Gritar consejo', d: 'Lee mejor 5 segundos', espera: 30, dura: 5, leer: 0.05 },
+    abuchear: { nombre: 'Abuchear', d: 'Baja la moral rival', espera: 12, moral: -4 },
+    silla:    { nombre: 'Tirar una silla', d: 'Distrae. Es trampa: si el juez te ve, no cuenta y te saca tarjeta', espera: 40, acierto: 0.6, postura: 12, trampa: true },
   },
   // El juez es un animal que mira a la tribuna y cada tanto se da vuelta. Una trampa solo pasa mientras está de espaldas:
   // en cualquier otro momento la ve. giro: segundos que tarda en darse vuelta, que es el aviso para darse cuenta.
@@ -88,7 +88,7 @@ function preparar(g, i, r) {
     nombre: g.nombre, clase: g.clase, especie: especieDe(g), vel: e.vel, usos: {}, tactica: tacticaDe(g), ventaja: ventajaDe(tacticaDe(g), tacticaDe(r), r.clase, g.clase, n.maestria, especieDe(g), especieDe(r)), conoce: novato ? 0 : g.clase === r.clase || CLASES[r.clase].novato ? g.maestria : g.maestrias?.[r.clase] ?? 0,
     fuerza: g.fuerza, agilidad: g.agilidad, resistencia: g.resistencia, maestria: g.maestria,
     golpes, mod, habilidades: [...habs.map(h => h.id).filter(id => id !== 'red' || mano.red), ...(mano.red && !habs.some(h => h.id === 'red') ? ['red'] : [])], activas: Object.fromEntries([...habs.filter(h => h.activa && (h.id !== 'red' || mano.red)).map(h => [h.id, { ...h.activa, fuerza: h.fuerza }]), ...(mano.red && !habs.some(h => h.id === 'red') ? [['red', { tipo: 'red' }]] : [])]), escudo: mano.escudo, redes: mano.red, contraId: habs.find(h => h.activa?.tipo === 'contra')?.id, lista: {},
-    sinParry: novato && n.maestria < APRENDE.parry, sinDash: novato && n.maestria < APRENDE.esquive, // lo que un novato todavía no aprendió
+    sinParry: novato && n.maestria < APRENDE.parry && !c.nace?.includes('parry'), sinDash: novato && n.maestria < APRENDE.esquive && !c.nace?.includes('esquive'), // lo que un novato todavía no aprendió (cada elemento nace sabiendo algo)
     muralla: 0, furia: 0, oculto: 0, clavado: 0, rapido: 0, apura: 0, filosa: false, pasos: 0, quedan: 0, entran: 0, encadena: false, // ver HACE
     n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 + (h.dominio ?? 0) * 0.03 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
     manual: false, pide: null, ventana: 0, justo: 0, moral: g.moral ?? 50,
@@ -96,7 +96,7 @@ function preparar(g, i, r) {
     x: i ? 5 : -5, y: 0, vx: 0, vy: 0, fx: i ? -1 : 1, fy: 0,
     est: 'libre', te: 0, golpe: null, finta: false, ult: null, piensa: 0.3, mx: 0, my: 0, orbita: i ? 1 : -1,
     defiende: null, invul: 0, contra: 0, expuesto: 0, causa: null, red: 4, consejo: 0, entra: 0, sale: 0,
-    visto: {}, publico: CONFIG.presupuestoPublico, listo: {},
+    visto: {}, listo: {},
     datos: { ataques: 0, roces: 0, bloqueos: 0, parries: 0, esquives: 0, fintas: 0, fintasOk: 0, dashes: 0, redes: 0, redesOk: 0, sinAire: 0, habilidades: 0, contras: 0 },
   };
 }
@@ -128,10 +128,9 @@ export function accionPublico(s, bando, tipo) {
   if (s.modo) return s.modo === 'jefe' ? publicoJefe(s, bando, tipo) : publicoCuatro(s, bando, tipo);
   const c = Object.hasOwn(CONFIG.acciones, tipo) ? CONFIG.acciones[tipo] : null, g = s.g[bando], r = s.g[1 - bando];
   if (!c || !g || s.fin) return { ok: false, motivo: 'fin' };
-  if (g.publico < c.costo) return { ok: false, motivo: 'sin-influencia' };
   if ((g.listo[tipo] ?? 0) > s.t) return { ok: false, motivo: 'espera' };
-  g.publico -= c.costo; g.listo[tipo] = s.t + c.espera;
-  const visto = !!c.trampa && veTrampa(s); // el juez la vio: se gasta igual, pero no hace efecto
+  g.listo[tipo] = s.t + c.espera;
+  const visto = !!c.trampa && veTrampa(s); // el juez la vio: la espera corre igual, pero no hace efecto
   if (tipo === 'alentar') g.moral = lim(g.moral + c.moral, 0, 100);
   if (tipo === 'abuchear') r.moral = lim(r.moral + c.moral, 0, 100);
   if (tipo === 'consejo') g.consejo = c.dura;
@@ -675,7 +674,7 @@ const fotoUno = s => ({
   g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, especie: g.especie, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: g.est === 'prepara' ? +(g.te > 0.1) : r2(g.te), /* el tiempo justo y el aire gastado delatarían la finta */ manual: g.manual, ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
     postura: Math.round(g.postura), aire: Math.round(g.est === 'prepara' ? g.aireVe : g.aire), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),
     estados: Object.fromEntries([...Object.entries(g.estados).map(([k, e]) => [k, [r2(e.t), r2(e.total)]]), ...[['muralla', 'muralla'], ['furia', 'furia'], ['oculto', 'camuflaje']].filter(([k]) => g[k] > 0).map(([k, h]) => [k, [r2(g[k]), g.activas[h].dura]])]), // cuánto falta y cuánto dura
-    red: r2(g.red), publico: g.publico,
+    red: r2(g.red),
     listo: Object.fromEntries(Object.entries(g.listo).map(([k, v]) => [k, r2(v)])) })),
 });
 

@@ -87,9 +87,9 @@ test('jefe: no se gana por tiempo, la tribuna no se recarga al darse vuelta ni a
   let gira = 0, solos = 0;
   for (let i = 0; i < 40; i++) {
     const J = fichaJefe(['tiburon', 'oso', 'aguila'][i % 3], ['pulpo', 'toro', 'halcon'][i % 3], 'frente'), par = [G('halcon', 'halcon', 10, { id: 1 }), G('toro', 'toro', 10, { id: 2 })], s = crearCombate(par, J, 700 + i), ok = [0, 0];
-    let usados = {};
-    while (!s.fin) { for (const b of [0, 1]) if (accionPublico(s, b, 'alentar').ok) ok[b]++; usados = { ...s.g[0].usos }; const antes = s.s; avanzar(s); if (s.ev.some(e => e.t === 'solo')) { solos++; for (const [k, v] of Object.entries(antes.g[0] === s.g[s.frente] ? usados : {})) assert.ok((s.g[s.frente].usos[k] ?? 0) >= v); } gira += s.ev.some(e => e.t === 'gira'); }
-    assert.ok(ok.every(n => n <= CONFIG.presupuestoPublico), `cada tribuna gasta a lo sumo su influencia: ${ok}`);
+    let usados = {}; const cuando = [[], []];
+    while (!s.fin) { for (const b of [0, 1]) if (accionPublico(s, b, 'alentar').ok) { ok[b]++; cuando[b].push(s.t); } usados = { ...s.g[0].usos }; const antes = s.s; avanzar(s); if (s.ev.some(e => e.t === 'solo')) { solos++; for (const [k, v] of Object.entries(antes.g[0] === s.g[s.frente] ? usados : {})) assert.ok((s.g[s.frente].usos[k] ?? 0) >= v); } gira += s.ev.some(e => e.t === 'gira'); }
+    for (const c of cuando) for (let k = 1; k < c.length; k++) assert.ok(c[k] - c[k - 1] >= CONFIG.acciones.alentar.espera - 1e-6, `la espera no se reinicia: ${c}`);
     assert.ok(!(s.fin.motivo === 'tiempo' && s.fin.ganador === 0), 'si se acaba el tiempo, gana el jefe');
   }
   assert.ok(gira > 0 && solos > 0, `pasaron las dos cosas: gira ${gira}, solo ${solos}`);

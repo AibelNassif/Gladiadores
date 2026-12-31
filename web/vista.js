@@ -137,7 +137,7 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
     const b = habs.children[e.key - 1]; if (b?.dataset.h && b.getAttribute('aria-disabled') !== 'true') { e.preventDefault(); alUsar(b.dataset.h); }
   }; addEventListener('keydown', tecla);
   return (s, bando) => {
-    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids + r.nombre + r.clase + JSON.stringify([g.n, r.n]); if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}" data-pista="${esc(pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: [r] }))}"><b>${h.deja ? iconoEstado(h.deja) : ''}${h.nombre}</b><kbd>${i + 1}</kbd><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? 'Todavía pelea solo. Con maestría 3 vas a poder esquivar.' : 'No tiene habilidades para tocar.'}</p>`; }
+    const g = s.g[bando], r = s.g[1 - bando], ids = Object.keys(g.habs), k = g.clase + ids + r.nombre + r.clase + JSON.stringify([g.n, r.n]); if (k !== hecho) { hecho = k; habs.innerHTML = ids.map((id, i) => { const h = habDe(g.clase, id); return `<button data-h="${id}" data-pista="${esc(pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: [r] }))}"><b>${h.deja ? iconoEstado(h.deja) : ''}${h.nombre}</b><kbd>${i + 1}</kbd><i></i></button>`; }).join('') || `<p>${CLASES[g.clase].novato ? g.sabe ? 'Todavía no tiene habilidades: esquivá con los botones.' : 'Todavía pelea solo. Con maestría 3 vas a poder esquivar.' : 'No tiene habilidades para tocar.'}</p>`; }
     for (const b of quien.querySelectorAll('button')) { const si = String(+(b.dataset.m === '1') === +g.manual); if (b.getAttribute('aria-pressed') !== si) b.setAttribute('aria-pressed', si); }
     saltos.hidden = quien.hidden = !g.sabe;
     // Las flechas apuntan a donde va a caer en la pantalla.
@@ -148,14 +148,14 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
   };
 }
 
-// Botones de la tribuna. alTocar(tipo) se encarga de mandar la acción.
+// Botones de la tribuna. alTocar(tipo) se encarga de mandar la acción. No gastan nada: cada una tiene su espera.
 export function botonesTribuna(caja, alTocar) {
-  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}" data-pista="${a.nombre}|${a.d}.|Cuesta ${a.costo} de influencia.">${a.nombre}<small>${a.costo}</small><i></i></button>`).join('');
-  const queda = document.createElement('p'); queda.className = 'queda'; queda.dataset.pista = 'Influencia|Es lo que tu tribuna puede gastar en toda la pelea.'; caja.prepend(queda);
+  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}" data-pista="${a.nombre}|${a.d}.|Después hay que esperar ${a.espera} segundos para repetirla.">${a.nombre}<small></small><i></i></button>`).join('');
   // El juez de esta pelea y hacia dónde mira. Una trampa pasa solo con el juez de espaldas: si te ve, amarilla; la segunda, afuera.
-  const juez = document.createElement('p'); juez.className = 'queda juez'; juez.innerHTML = '<span class="palco" aria-hidden="true"></span><span></span>'; caja.prepend(juez); let visto = null; const dice = juez.lastChild;
+  const juez = document.createElement('p'); juez.className = 'juez'; juez.innerHTML = '<span class="palco" aria-hidden="true"></span><span></span>'; caja.prepend(juez); let visto = null; const dice = juez.lastChild;
   const OJO = { mira: 'te mira', va: 'se da vuelta…', espalda: 'de espaldas', vuelve: '¡vuelve a mirar!' };
   caja.onclick = e => { const b = e.target.closest('button'); if (b) alTocar(b.dataset.k); };
-  return (s, bando) => { queda.textContent = `Tribuna: ${s.g[bando].publico}`; if (visto !== s.juez) { visto = s.juez; const j = juezDe(s.juez); juez.hidden = !j; if (j) juez.dataset.pista = `${j.nombre}|Es el juez. Mira a la tribuna y cada tanto se da vuelta. ${j.d}.|La silla es trampa: pasa solo si está de espaldas. Si te ve, amarilla. Si te ve otra, te saca del estadio.`; }
-    const ojo = s.ojo?.est ?? ''; if (juez.dataset.est !== ojo) { juez.dataset.est = ojo; dice.textContent = ojo ? `${juezDe(s.juez).nombre}: ${OJO[ojo]}` : ''; } caja.querySelector('[data-k=silla]')?.classList.toggle('ya', ojo === 'espalda'); for (const b of caja.querySelectorAll('button')) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t); b.disabled = !!s.fin || falta > 0 || g.publico < c.costo; b.lastElementChild.style.width = c.espera > 100 ? 0 : 100 * falta / c.espera + '%'; } };
+  return (s, bando) => { if (visto !== s.juez) { visto = s.juez; const j = juezDe(s.juez); juez.hidden = !j; if (j) juez.dataset.pista = `${j.nombre}|Es el juez. Mira a la tribuna y cada tanto se da vuelta. ${j.d}.|La silla es trampa: pasa solo si está de espaldas. Si te ve, amarilla. Si te ve otra, te saca del estadio.`; }
+    const ojo = s.ojo?.est ?? ''; if (juez.dataset.est !== ojo) { juez.dataset.est = ojo; dice.textContent = ojo ? `${juezDe(s.juez).nombre}: ${OJO[ojo]}` : ''; } caja.querySelector('[data-k=silla]')?.classList.toggle('ya', ojo === 'espalda'); for (const b of caja.querySelectorAll('button')) { const c = CONFIG.acciones[b.dataset.k], g = s.g[bando], falta = Math.max(0, (g.listo[b.dataset.k] ?? 0) - s.t), n = falta > 0 ? String(Math.ceil(falta)) : ''; b.disabled = !!s.fin || falta > 0; if (b.children[0].textContent !== n) b.children[0].textContent = n; b.lastElementChild.style.width = 100 * falta / c.espera + '%'; } };
 }
+

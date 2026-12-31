@@ -234,13 +234,19 @@ export class Bestia {
     const p = this.pose(g, t, fin), j = this.j, k = 1 - Math.exp(-p.v * dt);
     for (const q of ['hD', 'cD', 'mD', 'zD', 'hI', 'cI', 'zI', 'tx', 'ty', 'cab', 'y', 'ex', 'ey', 'ez', 'er', 'inc', 'alto', 'sep', 'rodilla']) { const o = p[q] ?? 0; j[q] = j[q] === undefined ? o : j[q] + (o - j[q]) * k; }
     this.giro = p.gira ? Math.min(this.giro + dt * 24, 2 * PI) : 0;
-    // Pasos: la velocidad real mueve las piernas, hacia adelante o de costado.
-    const vx = (r.position.x - px) / Math.max(dt, 0.001), vz = (r.position.z - pz) / Math.max(dt, 0.001), sn = Math.sin(this.ang), cs = Math.cos(this.ang);
-    const ad = vx * sn + vz * cs, la = vx * cs - vz * sn, vel = Math.min(1, Math.sqrt(ad * ad + la * la) / 2.6), quieto = fin === 'rinde' || fin === 'muere' || fin === 'duerme' || g.est === 'caido';
-    this.paso += dt * (3 + vel * 10); const o = Math.sin(this.paso) * vel * 0.75 * (quieto ? 0 : 1), sf = Math.abs(ad) > 0.3 ? Math.sign(ad) * Math.min(1, Math.abs(ad) / 1.2) : 0, sl = Math.max(-1, Math.min(1, la / 2.5));
+    // Pasos: caminan, no patinan. La velocidad se suaviza (las fotos llegan a saltos y temblaba) y el paso avanza
+    // según lo que recorre en el suelo: cada medio ciclo, una zancada. Quieto o casi quieto, junta las piernas.
+    const vx = (r.position.x - px) / Math.max(dt, 0.001), vz = (r.position.z - pz) / Math.max(dt, 0.001), sn = Math.sin(this.ang), cs = Math.cos(this.ang), kv = 1 - Math.exp(-7 * dt);
+    this.vs ??= [0, 0]; this.vs[0] += (vx - this.vs[0]) * kv; this.vs[1] += (vz - this.vs[1]) * kv;
+    const ad = this.vs[0] * sn + this.vs[1] * cs, la = this.vs[0] * cs - this.vs[1] * sn, rap = Math.sqrt(ad * ad + la * la), vel = Math.min(1, rap / 2.6), quieto = fin === 'rinde' || fin === 'muere' || fin === 'duerme' || g.est === 'caido';
+    const fa = rap > 0.05 ? ad / rap : 0, fla = rap > 0.05 ? la / rap : 0, sf = Math.sign(ad) * Math.min(1, Math.abs(ad) / 1.2), anda = !quieto && !p.dash && rap > 0.15, ampObj = anda ? 0.28 + 0.4 * vel : 0;
+    this.amp = suave(this.amp ?? 0, ampObj, 8, dt);
+    if (anda) { const zancada = Math.max(0.3, 2 * 0.94 * r.scale.x * Math.sin(ampObj * (Math.abs(fa) + 0.6 * Math.abs(fla)))); this.paso += rap * dt / zancada * PI; }
+    else if (this.amp > 0.01) { const meta = Math.round(this.paso / PI) * PI; this.paso += (meta - this.paso) * (1 - Math.exp(-10 * dt)); } // termina el paso con los pies juntos
+    const o = Math.sin(this.paso) * this.amp;
     const s = j.sep * (1 - vel * 0.5);
-    if (p.dash) { this.pD.rotation.x = -0.9 * (sf || 0.4); this.pI.rotation.x = 0.8 * (sf || 0.4); } else { this.pD.rotation.x = s * 0.9 - o * (sf || 0.25); this.pI.rotation.x = -s * 1.1 + o * (sf || 0.25); }
-    this.pD.rotation.z = -0.1 - o * sl * 0.6; this.pI.rotation.z = 0.1 - o * sl * 0.6; const fl = -j.y * 2.2;
+    if (p.dash) { this.pD.rotation.x = -0.9 * (sf || 0.4); this.pI.rotation.x = 0.8 * (sf || 0.4); } else { this.pD.rotation.x = s * 0.9 - o * fa; this.pI.rotation.x = -s * 1.1 + o * fa; }
+    this.pD.rotation.z = -0.1 - Math.abs(o * fla) * 0.6; this.pI.rotation.z = 0.1 + Math.abs(o * fla) * 0.6; const fl = -j.y * 2.2; // de costado: abre y junta, como un paso lateral
     this.rD.rotation.x = 0.15 + fl + Math.max(0, o) * 0.8; this.rI.rotation.x = 0.15 + fl + Math.max(0, -o) * 0.8;
     if (j.rodilla > 0.02) { this.pD.rotation.x = suave(this.pD.rotation.x, 0.15, 1e3, j.rodilla); this.rD.rotation.x = 1.55 * j.rodilla; this.pI.rotation.x = -1.45 * j.rodilla; this.rI.rotation.x = 1.5 * j.rodilla; }
     const renguea = g.heridas.some(h => h.zona === 'pierna'); if (renguea && !quieto) this.rD.rotation.x *= 0.35;

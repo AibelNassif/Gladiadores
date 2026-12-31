@@ -25,7 +25,7 @@ const principal = c => activas(c)[0] ?? (c.peleas[2] ? 2 : 0); // donde actúa l
 // a y b: las fichas de cada ludus, el titular primero.
 export function crearCuatro(a, b, semilla, juez = null) {
   const c = { modo: 'cuatro', semilla: semilla | 0, juez, tick: 0, t: 0, real: 0, lento: 0, ev: [], fin: null, fichas: [a[0], b[0], a[1], b[1]],
-    publico: [CONFIG.presupuestoPublico, CONFIG.presupuestoPublico], listo: [{}, {}], ayudas: [], ayudo: {}, cae: {}, mundo: {}, finalistas: [], peleas: [] };
+    listo: [{}, {}], ayudas: [], ayudo: {}, cae: {}, mundo: {}, finalistas: [], peleas: [] };
   c.peleas[0] = crearCombate(a[0], b[0], (semilla ^ 0x5bd1e995) | 0, juez); c.peleas[1] = crearCombate(a[1], b[1], (semilla + 0x2545f491) | 0, juez);
   c.g = [c.peleas[0].g[0], c.peleas[0].g[1], c.peleas[1].g[0], c.peleas[1].g[1]];
   c.ojo = c.peleas[0].ojo; return c;
@@ -112,14 +112,13 @@ function porTiempo(c) {
   const [x, y] = [pie(0).length, pie(1).length]; c.fin = { ganador: x !== y ? (x > y ? 0 : 1) : dano(0) <= dano(1) ? 0 : 1, motivo: 'tiempo' };
 }
 
-// La tribuna apoya a un ludus. Actúa en el duelo que se está mirando, con la influencia de todo el ludus.
+// La tribuna apoya a un ludus. Actúa en el duelo que se está mirando, con una sola espera para todo el ludus.
 export function publicoCuatro(c, bando, tipo) {
   const a = Object.hasOwn(CONFIG.acciones, tipo) ? CONFIG.acciones[tipo] : null; if (!a || c.fin || (bando !== 0 && bando !== 1)) return { ok: false, motivo: 'fin' };
-  if (c.publico[bando] < a.costo) return { ok: false, motivo: 'sin-influencia' };
   if ((c.listo[bando][tipo] ?? 0) > c.t) return { ok: false, motivo: 'espera' };
   const k = principal(c), s = c.peleas[k], i = [0, 1].find(j => lugar(c, k, j) % 2 === bando), g = s.g[i];
-  g.publico = Math.max(g.publico, a.costo); g.listo[tipo] = 0; const r = accionPublico(s, i, tipo); if (!r.ok) return r;
-  c.publico[bando] -= a.costo; c.listo[bando][tipo] = c.t + a.espera; return { ...r, bando };
+  g.listo[tipo] = 0; const r = accionPublico(s, i, tipo); if (!r.ok) return r;
+  c.listo[bando][tipo] = c.t + a.espera; return { ...r, bando };
 }
 
 // Lo que dibuja la pantalla: los cuatro en la arena entera.
@@ -127,7 +126,7 @@ export function fotoCuatro(c) {
   const fs = c.peleas.map(s => s && foto(s)), base = fs[principal(c)];
   const g = [0, 1, 2, 3].map(l => {
     const fin = c.peleas[2] && c.finalistas.includes(l), k = fin ? 2 : l >> 1, i = fin ? c.finalistas.indexOf(l) : l & 1, [x, y, fx, fy] = pos(c, l), h = c.ayudas.find(q => q.l === l);
-    return { ...fs[k].g[i], x: r2(x), y: r2(y), fx: r2(fx), fy: r2(fy), bando: l % 2, contra: contra(c, l), fuera: !!c.cae[l], ayuda: !!h, publico: c.publico[l % 2], listo: Object.fromEntries(Object.entries(c.listo[l % 2]).map(([q, v]) => [q, r2(v)])) };
+    return { ...fs[k].g[i], x: r2(x), y: r2(y), fx: r2(fx), fy: r2(fy), bando: l % 2, contra: contra(c, l), fuera: !!c.cae[l], ayuda: !!h, listo: Object.fromEntries(Object.entries(c.listo[l % 2]).map(([q, v]) => [q, r2(v)])) };
   });
   const proy = activas(c).flatMap(k => fs[k].proy.map(p => { const [x, y] = aMundo(k, p.x, p.y), [x0, y0] = aMundo(k, p.x0, p.y0); return { ...p, id: k * 1000 + p.id, de: lugar(c, k, p.de), a: lugar(c, k, 1 - p.de), x: r2(x), y: r2(y), x0: r2(x0), y0: r2(y0) }; }));
   return { ...base, modo: 'cuatro', t: r2(c.t), real: r2(c.real), vel: c.lento > 0 ? 0.35 : 1, fin: c.fin, ev: c.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, a: e.a, golpe: e.golpe, pesado: e.pesado } : e), proy, g };

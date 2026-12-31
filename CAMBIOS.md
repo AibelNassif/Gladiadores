@@ -10,12 +10,13 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Mejoras de la primera prueba de Aibel** (31/12): pelea (controles abajo a la izquierda, tribuna con espera y sin influencia, juez en la práctica, pasos), nombres y motes, ficha de A quién mandás, arranque por raza, sin energía, pestaña Ludus. Toca `comun/combate.js`, `comun/clases.js`, `comun/jefe.js`, `servidor/reglas.js`, `servidor/juego.js`, `web/app.js`, `web/vista.js`, `web/bestias.js`, `web/coliseo.js`, `web/app.css`, `web/estilo.css`, `DESIGN.md`.
+Nada por ahora.
 
 ## Decidido
 
 - Se entra con la cuenta de Google, pidiendo los datos mínimos, o como invitado, que pierde todo al cerrar sesión.
-- Gladiadores voluntarios contratados. No se compran personas.
+- Gladiadores voluntarios contratados. No se compran personas. Todos nacen igual (1 en todo y un punto más en lo de su elemento) y con nombre romano corto, sin títulos: el mote se gana venciendo a un jefe.
+- No hay energía fuera de la pelea: ni entrenar ni pelear cansan.
 - Liga, más invitaciones a eventos por fama.
 - Multijugador desde el inicio. El servidor decide todo; el navegador solo dibuja.
 - Peleas todos los días a las 12 (1 contra 1) y a las 19 (dos contra dos), de 2 minutos como máximo cada una. De lunes a viernes, liga; sábados y domingos, Coliseo.
@@ -31,7 +32,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - La pelea se ve en 3D, a 45° y en una arena circular, con lugar para esquivar hacia los costados. Nada de 2D.
 - Los gladiadores son mitad persona y mitad animal. Agua le gana a tierra, tierra a aire y aire a agua, con dos clases por ambiente: agua es estratega y con más aire, tierra es lenta y pesada, aire es ágil.
 
-- Todo el juego entra en una pantalla, sin deslizar. En la pelea, los botones van sobre la arena, en las esquinas.
+- Todo el juego entra en una pantalla, sin deslizar. En la pelea, los botones van sobre la arena, todos abajo a la izquierda.
 
 ## Por decidir
 
@@ -40,6 +41,19 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Mejoras de la primera prueba de Aibel. VERSION 18 (31/12, su mensaje del timeline con 4 capturas)
+- **Pelea:** todos los controles abajo a la izquierda (tribuna con el juez arriba, quién decide, esquivar y habilidades; `web/estilo.css`). La tribuna no gasta influencia: cada acción tiene su espera por bando (alentar y abuchear 12 s, consejo 30, silla 40) y el botón muestra los segundos. Se fue `presupuestoPublico`, `g.publico` y el contador "Tribuna: N". Medido: con la tribuna a pleno gana 56 de cada 100 (antes 57; el test sigue en menos de 59).
+- **Juez:** en la práctica no había (se creaba sin juez). Ahora la práctica tiene al Caracol, con su palco más grande (76 px), y si te ve la silla avisa que en una pelea de verdad es amarilla.
+- **Pasos:** caminaban temblando y patinando porque la velocidad salía cuadro a cuadro (las fotos llegan a saltos) y las piernas iban al doble de lo que avanzaban. Ahora la velocidad se suaviza y el paso avanza según lo que recorre (una zancada cada medio ciclo); quieto, termina el paso con los pies juntos; de costado abre y junta (`web/bestias.js`, `mover`). Sin ver en navegador.
+- **Nombres:** romanos y cortos (`NOMBRES` en `servidor/reglas.js`), sin "el Zurdo" ni "de Cartago" (los apodos quedan para los entrenadores). Al llegar cada gladiador, la pantalla de Pelea pregunta si le dejás el nombre o le ponés otro (acción `nombrar`, columna `bautizado`); en la ficha se puede cambiar. Los que ya estaban pierden el apodo al arrancar el servidor.
+- **Mote:** al vencer a un jefe, cada gladiador del ludus que todavía no tiene mote recibe uno según cómo peleó (`moteDe`: redes → el Inmovilizador, bloqueos → el Inamovible, esquives → el Escurridizo, parries → el Desviador, contras → el Que Devuelve, fintas → el Embaucador, entradas → el Rayo, habilidades → el Mañoso, en pie con heridas → el Indomable; si nada se despega, el Cazatiburones/Cazaosos/Cazaáguilas). Queda en el nombre, sale en Cuentas y la pantalla de Pelea muestra el cartel una vez. `comoQuedoJefe` ahora pasa los `datos` de cada uno.
+- **A quién mandás:** la carta propia muestra el nombre arriba, a la izquierda la clase y lo que tiene puesto, y abajo el dibujo del elemento y las cuatro stats (`cartaMia` en `web/app.js`). Sin ver en navegador.
+- **Arranque fijo:** todos los novatos nacen con 1 en todo y un punto más en lo de su elemento (`NACE`): tierra fuerza, aire agilidad, agua resistencia y maestría. Tierra nace desviando, aire esquivando y agua con las dos (`nace` del novato en `comun/clases.js`). Para que el de aire no arranque perdido, su novato esquiva mejor (mod esquive 1 y dash −0,5). Medido con `herramientas/simulacion/novatos.mjs`: tierra le gana a aire 63, aire a agua 55, agua a tierra 61.
+- **Puerta de reclutas:** ya no da puntos extra ni maestría (todos nacen igual). Da más voluntarios por semana y, desde el nivel 3, la mitad trae el arma de un animal. Prima fija: 80, y 160 con arma.
+- **Sin energía:** entrenar y pelear no cansan; `energia` queda en 100 para todos. El ritmo suave y Descansar se fueron; el fuerte rinde 50% más y una de cada diez noches lastima (un día). Los sucesos que costaban energía ahora cuestan moral o plata.
+- **Menú:** la pestaña Ludus (Obras, Puerta, Entrenadores, Armería, Cuentas) se escondía hasta la primera pelea de verdad; ahora está siempre.
+- Por decidir con Aibel: qué más da la Puerta de reclutas, y si el fuerte tiene que seguir lastimando.
 
 ### Red y escudo según lo comprado. VERSION 17 (31/12, decidido por Aibel: "cuenta lo comprado")
 - **Red:** la tira cualquiera que tenga una red puesta (con tridente), sea pulpo o no; el pulpo sin red no la tira. Sin red de clase usa la del pulpo (espera 21 s, enreda 1,35). En la ficha, la habilidad Red dice "Necesita una red puesta" si no la tiene.

@@ -89,7 +89,7 @@ function ayudar(c, s) {
 function girar(c) {
   const s = c.s, h = c.ayuda, nuevo = c.g[h.l], viejo = s.g[0];
   for (const g of [nuevo, viejo, s.g[1]]) Object.assign(g, { est: g.est === 'herido' || g.est === 'caido' ? g.est : 'libre', te: 0, golpe: null, finta: false, defiende: null, pide: null });
-  nuevo.publico = viejo.publico; nuevo.listo = viejo.listo; // la tribuna del ludus es una sola
+  nuevo.listo = viejo.listo; // la tribuna del ludus es una sola
   s.g[0] = nuevo; h.l = c.frente; c.frente = 2 - c.frente; h.t = CONFIG.ayuda.llega * 0.6; c.gira = false; c.cambios++;
   s.proy = s.proy.filter(p => p.tipo !== 'red'); // una red en el aire queda en nada: el que la tiró ya no está de frente
   s.fase = 'estudio'; s.faseT = 0.6; s.cruce = null; c.ev.push({ t: 'gira', de: 1, a: c.frente });
@@ -103,8 +103,8 @@ function termino(c) {
   const l = c.ayuda.l, G = c.g[l], J = s.g[1], de = (f, g) => ({ ...f, energia: g.aire, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } });
   const n = crearCombate(de(c.fichas[l], G), de(c.fichas[1], J), (azar(c) * 2 ** 31) | 0, c.juez);
   for (const [a, b] of [[n.g[0], G], [n.g[1], J]]) Object.assign(a, { x: b.x, y: b.y, fx: b.fx, fy: b.fy, armadura: Math.min(a.armadura, b.armadura) });
-  for (const [a, b] of [[n.g[0], s.g[0]], [n.g[1], J]]) { a.publico = b.publico; a.listo = Object.fromEntries(Object.entries(b.listo).map(([k, v]) => [k, v - s.t])); } // misma tribuna, reloj nuevo
-  n.g[0].usos = { ...G.usos }; n.g[1].usos = { ...J.usos }; n.max = Infinity;
+  for (const [a, b] of [[n.g[0], s.g[0]], [n.g[1], J]]) { a.listo = Object.fromEntries(Object.entries(b.listo).map(([k, v]) => [k, v - s.t])); } // misma tribuna, reloj nuevo
+  n.g[0].usos = { ...G.usos }; n.g[1].usos = { ...J.usos }; n.g[0].datos = { ...G.datos }; n.max = Infinity; // lo que hizo sigue contando (para su mote)
   n.real = s.real; n.fase = 'estudio'; n.faseT = 1; n.ojo = s.ojo;
   c.s = n; c.g[l] = n.g[0]; c.g[1] = n.g[1]; c.frente = l; c.ayuda = null; c.gira = false; c.ev.push({ t: 'solo', de: l, a: 1 });
 }
@@ -129,4 +129,4 @@ export function explicarJefe(c) {
   const e = explicar(c.s); return { lineas, consejo: e.consejos?.[0] ?? null, consejos: [e.consejos?.[0] ?? null, null] };
 }
 // Para cerrar la pelea en el servidor: cómo quedó cada uno del ludus, y cuánto usó cada habilidad.
-export const comoQuedoJefe = c => [0, 2].map(l => ({ id: c.fichas[l].id, lugar: l, puntos: c.g[l].puntos, aguante: c.g[l].aguante, cayo: c.cae[l] ?? null, usos: c.g[l].usos ?? {} }));
+export const comoQuedoJefe = c => [0, 2].map(l => ({ id: c.fichas[l].id, lugar: l, puntos: c.g[l].puntos, aguante: c.g[l].aguante, cayo: c.cae[l] ?? null, usos: c.g[l].usos ?? {}, datos: c.g[l].datos ?? {} }));
