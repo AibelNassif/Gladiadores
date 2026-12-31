@@ -29,6 +29,7 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
   const leer = (req, n) => new RegExp(`(?:^|; )${n}=([\\w.-]+)`).exec(req.headers.cookie ?? '')?.[1], poner = (n, t, edad) => `${n}=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${edad}${https ? '; Secure' : ''}`;
   const alta = req => { const a = altas.get(leer(req, 'alta')); return a?.vence > Date.now() ? a.cuenta : null; };
   const reloj = () => juego.ahora?.() ?? Date.now(); // las sesiones van con el reloj del juego, que es el que las borra al cerrar el día
+  { const v = reloj() + DIAS_INVITADO * 864e5; juego.hacer("UPDATE sesiones SET vence = ? WHERE vence > ? AND ludus_id IN (SELECT id FROM ludus WHERE clave LIKE 'invitado:%')", v, v); } // las de invitado de antes duraban 30 días
   const intentos = new Map(); setInterval(() => intentos.clear(), 60000).unref();
   const ipDe = req => ipReal && String(req.headers[ipReal] ?? '').split(',').pop().trim() || req.socket.remoteAddress; // la última es la que puso el proxy; las de antes las puede inventar cualquiera
   const mirando = new Map(), POR_IP = 3; // conexiones en vivo por pelea y por IP: si no, uno solo llena la tribuna

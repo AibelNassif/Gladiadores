@@ -204,7 +204,7 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   function premios(p, w) {
     const pr = REGLAS[p.tipo], plata = [0, 0], q = { ...p, estado: 'terminada' };
     for (const [i, id] of [p.a, p.b].entries()) { if (faltaDe(p, i)) { multar(p, i); continue; } const [d, f] = i === w ? pr.gana : pr.pierde; hacer('UPDATE ludus SET fama = MAX(0, fama + ?) WHERE id = ?', f, id); plata[i] = d; pagar(id, d, `${i === w ? 'Ganaste' : 'Perdiste'} contra ${faltaDe(p, 1 - i) ? 'un suplente' : nombreEn(q, 1 - i)} ${{ liga: 'en la liga', coliseo: 'en el Coliseo', evento: i ? 'en su arena' : 'en tu arena' }[p.tipo]}${p.formato === 'duelos' ? ', en los duelos de la tarde' : ''}.`, p.fecha); }
-    if (p.tipo === 'evento') { const l = ludusDe(p.a), n = publicoArena(l.mejoras, l.fama), t = ingresos(l.mejoras, l.fama, 0).arena; plata[0] += t; pagar(p.a, t, `Taquilla del evento: ${n} espectadores.`, p.fecha); }
+    if (p.tipo === 'evento' && !faltaDe(p, 0)) { const l = ludusDe(p.a), n = publicoArena(l.mejoras, l.fama), t = ingresos(l.mejoras, l.fama, 0).arena; plata[0] += t; pagar(p.a, t, `Taquilla del evento: ${n} espectadores.`, p.fecha); } // si el organizador no mandó a nadie, no hay taquilla
     return plata;
   }
   // Lo que le dejó la pelea a cada ludus. Va en el resumen, pero cada uno recibe solo lo suyo (verPelea). desde: cuántas novedades tenía, para contarle las que vinieron después.
@@ -484,9 +484,9 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     },
     publico(yo, { id, tipo, bando }) {
       const v = vivas.get(id); if (!v || v.etapa !== 'pelea') falla('La pelea no está en juego.');
-      if (bando !== 0 && bando !== 1) falla('Elegí a quién apoyás.'); const propio = v.p.a === yo ? 0 : v.p.b === yo ? 1 : bando; if (propio !== bando) falla('No podés jugar contra tu gladiador.');
+      if (bando !== 0 && bando !== 1) falla('Elegí a quién apoyás.'); const propio = v.p.a === yo && !v.p.falta_a ? 0 : v.p.b === yo && !v.p.falta_b ? 1 : bando; if (propio !== bando) falla('No podés jugar contra tu gladiador.'); // el que no mandó a nadie mira como cualquiera
       if (v.p.tipo === 'jefe' && bando !== 0) falla('Al jefe no lo alienta nadie.'); // si no, un rival lo usaría contra el ludus
-      const duenio = v.p.tipo === 'jefe' ? v.p.a : [v.p.a, v.p.b][bando]; if (duenio !== yo && [...v.clientes].some(c => c.duenio === duenio)) falla('Su dueño está mirando: esa tribuna la maneja él.'); // la influencia es del ludus
+      const duenio = v.p.tipo === 'jefe' ? v.p.a : [v.p.falta_a ? null : v.p.a, v.p.falta_b ? null : v.p.b][bando]; if (duenio !== yo && [...v.clientes].some(c => c.duenio === duenio)) falla('Su dueño está mirando: esa tribuna la maneja él.'); // la influencia es del ludus
       afuera(v, yo); if ((v.ultima.get(yo) ?? 0) > Date.now() - 4000) falla('Esperá unos segundos.');
       const tick = v.s.tick, r = accionPublico(v.s, bando, tipo); if (!r.ok) falla({ 'sin-influencia': 'La tribuna ya usó toda su influencia.', espera: 'Alguien lo acaba de hacer.', fin: 'La pelea terminó.' }[r.motivo] ?? 'Ahora no puede.');
       const nombre = uno('SELECT nombre FROM ludus WHERE id = ?', yo).nombre;
@@ -533,7 +533,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   // en fuerza, más de 12 toques por segundo; en el tambor, pegarle a todos con menos de 12 milésimas de error.
   function deMano(R, marcas) {
     if (R.area === 'fuerza') { let u = -1; return marcas.filter(Number.isFinite).sort((a, b) => a - b).filter(t => t - u >= 1 / 12 && (u = t, true)); }
-    if (R.area === 'maestria') { const ts = marcas.filter(Number.isFinite), err = R.golpes.map(g => Math.min(...ts.map(t => Math.abs(t - g)))).filter(e => e <= R.margen); if (err.length >= 6 && err.reduce((a, b) => a + b, 0) / err.length < 0.012) return []; }
+    if (R.area === 'maestria') { const ts = marcas.filter(Number.isFinite), err = R.golpes.map(g => Math.min(...ts.map(t => Math.abs(t - g)))).filter(e => e <= R.margen); if (err.length >= 6 && err.reduce((a, b) => a + b, 0) / err.length < 0.012) return ts.map(t => { const g = R.golpes.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a); return Math.abs(t - g) < 0.012 ? g + (t < g ? -0.012 : 0.012) : t; }); } // tan exacto no lo hace una mano: cuenta como 12 milésimas
     return marcas;
   }
   function pedirReto(yo, id, tranquilo) {
@@ -569,7 +569,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
   const MIRONES = 500; // por pelea: cada uno recibe 20 fotos por segundo
   function mirar(id, res, yo) {
     const v = vivas.get(id); if (!v) return false;
-    v.clientes.add(res); const lado = yo === undefined ? -1 : [v.p.a, v.p.b].indexOf(yo); if (lado >= 0) res.duenio = yo;
+    v.clientes.add(res); const lado = yo === undefined ? -1 : [v.p.falta_a ? null : v.p.a, v.p.falta_b ? null : v.p.b].indexOf(yo); if (lado >= 0) res.duenio = yo;
     res.on('close', () => { v.clientes.delete(res); if (lado >= 0 && !v.s.fin && vivas.has(id) && v.s.g[lado].manual && ![...v.clientes].some(c => c.duenio === yo)) mandar(v, lado, { tipo: 'manual', valor: false }); }); // si el dueño se va, sigue solo
     res.write(`data: ${JSON.stringify({ k: 'hola', etapa: v.etapa, falta: Math.max(0, v.empieza - Date.now()) / 1000, tipo: v.p.tipo, a: v.p.falta_a ? null : v.p.a, b: v.p.falta_b ? null : v.p.b, ludus: v.ludus, suplente: !!(v.p.falta_a || v.p.falta_b), aspectos: v.p.ficha_a ? aspectosDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [null, null], equipos: v.p.ficha_a ? equiposDe(JSON.parse(v.p.ficha_a), JSON.parse(v.p.ficha_b)) : [], fuera: yo !== undefined && (v.tarjetas.get(yo) ?? 0) >= 2, amarilla: yo !== undefined && v.tarjetas.get(yo) === 1, f: { ...foto(v.s), ev: [] } })}\n\n`); return true;
   }

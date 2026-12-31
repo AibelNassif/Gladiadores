@@ -9,7 +9,7 @@ import { jugar } from './entreno.js';
 import { alVer, ficha, iconoEstado, pideTexto, pistaHab } from './pista.js';
 import { retratarSolo } from './retrato.js';
 import { ic, I as IC, pistaIc } from './iconos.js';
-import { EQUIPO, LUGARES, LINEAS, VUELVE, sumaEquipo, conEquipo, leSirve, otraMano, lineaArma } from '/comun/equipo.js';
+import { EQUIPO, LUGARES, LINEAS, VUELVE, sumaEquipo, conEquipo, leSirve, otraMano, lineaArma, armaInicial } from '/comun/equipo.js';
 retratarSolo();
 
 const app = document.getElementById('app'), $ = (q, r = app) => r.querySelector(q);
@@ -180,7 +180,7 @@ function novato(g) {
   const m = g.n.maestria, L = [[1, 'Atacar y cubrirse'], [2, 'Desviar'], [3, 'Esquivar a un costado'], [GRADUA, 'Graduarse: elegir animal y arma']], an = g.animales ?? [], el = elegido.get(g.id) ?? an[0];
   // Primero el animal (uno de los dos de su elemento) y después el arma: cualquiera. La de su animal sube la maestría más rápido.
   const armas = Object.entries(g.costoClase).sort(([a], [b]) => (ESPECIES[el]?.arma === b) - (ESPECIES[el]?.arma === a) || an.some(x => ESPECIES[x].arma === b) - an.some(x => ESPECIES[x].arma === a));
-  return `${m >= GRADUA ? `<li class="elige"><strong>Ya puede graduarse.</strong> Elegí su animal:<div class="fila">${an.map(x => `<button class="${x === el ? 'fuerte' : ''}" data-a="animal" data-id="${g.id}" data-k="${x}" aria-pressed="${x === el}"><b>${ESPECIES[x].nombre}</b><small>${ESPECIES[x].d} Trae ${min(STATS[ESPECIES[x].stat].nombre)}.</small></button>`).join('')}</div>Y su arma: cualquiera sirve, pero las habilidades de cada una piden sus stats.<div class="gradua">${armas.map(([k, c]) => `<button class="${plata(c) ? '' : 'fuerte'}" data-a="graduar" data-id="${g.id}" data-k="${k}" data-e="${el}" data-n="${esc(g.nombre)}" ${plata(c) ? 'disabled' : ''}>${fig(k, 'rojo', g.aspecto, el)}<b>${CLASES[k].arma}</b><span>${ESPECIES[el]?.arma === k ? 'La de su animal: la maestría sube más rápido. ' : ''}${CLASES[k].ventaja} Pide ${min(STATS[CLASES[k].principal].nombre)}.</span><span>Equipo: ${$$(c)}${plata(c) ? `, ${plata(c)}` : ''}</span></button>`).join('')}</div></li>` : ''}${L.map(([n, t]) => `<li class="${m >= n ? 'si' : ''}">${m >= n ? `<strong>${t}</strong>` : `${t}, con maestría ${n}`}</li>`).join('')}${g.orientado ? `<li>Vino orientado a <strong>${min(CLASES[g.orientado].nombre)}</strong>${g.arma ? ' y trae el arma: ahorra parte del equipo' : ''}.</li>` : ''}`;
+  return `${m >= GRADUA ? `<li class="elige"><strong>Ya puede graduarse.</strong> Elegí su animal:<div class="fila">${an.map(x => `<button class="${x === el ? 'fuerte' : ''}" data-a="animal" data-id="${g.id}" data-k="${x}" aria-pressed="${x === el}"><b>${ESPECIES[x].nombre}</b><small>${ESPECIES[x].d} Trae ${min(STATS[ESPECIES[x].stat].nombre)}.</small></button>`).join('')}</div>Y su arma: cualquiera sirve, pero las habilidades de cada una piden sus stats.<div class="gradua">${armas.map(([k, c]) => `<button class="${plata(c) ? '' : 'fuerte'}" data-a="graduar" data-id="${g.id}" data-k="${k}" data-e="${el}" data-n="${esc(g.nombre)}" data-x="${esc(vendeAlGraduar(g, k))}" ${plata(c) ? 'disabled' : ''}>${fig(k, 'rojo', g.aspecto, el)}<b>${CLASES[k].arma}</b><span>${ESPECIES[el]?.arma === k ? 'La de su animal: la maestría sube más rápido. ' : ''}${CLASES[k].ventaja} Pide ${min(STATS[CLASES[k].principal].nombre)}.</span><span>Equipo: ${$$(c)}${plata(c) ? `, ${plata(c)}` : ''}</span></button>`).join('')}</div></li>` : ''}${L.map(([n, t]) => `<li class="${m >= n ? 'si' : ''}">${m >= n ? `<strong>${t}</strong>` : `${t}, con maestría ${n}`}</li>`).join('')}${g.orientado ? `<li>Vino orientado a <strong>${min(CLASES[g.orientado].nombre)}</strong>${g.arma ? ' y trae el arma: ahorra parte del equipo' : ''}.</li>` : ''}`;
 }
 // Una de dos habilidades por nivel de maestría. Los rangos suben solos. Qué hace cada una está en su cuadrito.
 const deHoy = () => E.rival?.gladiadores ?? [], pistaDe = (g, h) => pistaHab(g.clase, h, { yo: g.n, rango: rangoDe(g.clase, h, g.n), rivales: deHoy(), pide: rangoDe(g.clase, h, g.n) ? '' : pide(requisitos(g.clase, h)) });
@@ -195,6 +195,8 @@ function habilidades(g) {
 }
 // Dominio: sube usándola en peleas de verdad.
 const dominio = (g, h) => { const p = g.dominio?.[h.id] ?? 0, d = dominioDe(p); return ` Dominio ${d} de ${MAX_DOMINIO}${d < MAX_DOMINIO ? ` (${Math.floor(p)} de ${DOMINIO[d]} puntos)` : ''}.`; };
+// Lo que el equipo pierde al graduarse con esa clase (un escudo con arma a dos manos): el servidor lo vende por la mitad.
+const vendeAlGraduar = (g, clase) => { const e = { ...g.equipo }; if (EQUIPO[e.arma]?.nivel === 1) e.arma = armaInicial(clase); return Object.entries(e).filter(([l, x]) => l !== 'arma' && EQUIPO[x] && !leSirve(clase, x, e)).map(([, x]) => EQUIPO[x].nombre.toLowerCase()).join(' y '); };
 const elegido = new Map(); // el animal que se está mirando para graduar a cada novato
 const porCiento = n => `${Math.round(n * 100)}%`;
 // Qué entrena esta noche: la stat, con cuánta fuerza, y el ejercicio del día.
@@ -303,7 +305,7 @@ app.addEventListener('click', e => {
   if (a === 'equipar') { if (confirm(`¿Comprar ${min(b.dataset.n)} por ${$$(+b.dataset.v)}?${b.dataset.x ? ` Vendés ${min(b.dataset.x)} por la mitad.` : ''}`)) hacer(a, { id, pieza: b.dataset.k }, `Listo: ${b.dataset.n}.`); return; } // cuesta plata: pregunta, como al vender
   if (a === 'sacarEquipo') { if (confirm(`¿Vender ${min(b.dataset.n)} por ${$$(+b.dataset.v)}?`)) hacer(a, { id, lugar: b.dataset.k }, 'Vendida.'); return; }
   if (a === 'jefe') return hacer(a, { entra: b.dataset.v === '1' }, b.dataset.v === '1' ? `Anotado para el sábado contra ${E.jefe.nombre}.` : 'Te bajaste.');
-  if (a === 'graduar') { const n = min(nombreDe({ clase: b.dataset.k, especie: b.dataset.e })); if (confirm(`¿${b.dataset.n} se gradúa de ${n}? Es para siempre.`)) hacer(a, { id, clase: b.dataset.k, especie: b.dataset.e }, `Ahora es ${n}.`); return; }
+  if (a === 'graduar') { const n = min(nombreDe({ clase: b.dataset.k, especie: b.dataset.e })); if (confirm(`¿${b.dataset.n} se gradúa de ${n}? Es para siempre.${b.dataset.x ? ` Su arma nueva no deja usar ${b.dataset.x}: se vende por la mitad.` : ''}`)) hacer(a, { id, clase: b.dataset.k, especie: b.dataset.e }, `Ahora es ${n}.`); return; }
   if (a === 'elegir') { if (b.dataset.c && !confirm(`¿Cambiar por ${b.dataset.n}? Cuesta ${$$(+b.dataset.c)} y pelea sin ninguna de las dos por ${E.reglas.cambio.dias} días.`)) return; return hacer(a, { id, nivel: +b.dataset.nv, op: b.dataset.op }, 'Aprendida.'); }
   if (a.startsWith('despedir') && !confirm(`¿Despedir a ${b.dataset.n}? Se va del ludus y no vuelve.${a === 'despedir' ? ' Su equipo se vende por la mitad.' : ''}`)) return; hacer(a, { id }, a.startsWith('contratar') ? 'Firmó con tu ludus.' : '');
 });

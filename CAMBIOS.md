@@ -41,6 +41,14 @@ Nada por ahora.
 
 ## Hecho
 
+### Última pasada antes de juntar (31/12)
+- **Tribuna:** el dueño que no mandó a nadie mira como cualquiera: no maneja la tribuna del suplente ni frena a los que lo alientan.
+- **Evento:** si el organizador no manda a nadie, no cobra la taquilla.
+- **Minijuego:** el ritmo demasiado exacto cuenta como 12 milésimas de error, no como cero (un buen jugador podía sacar 0).
+- **Graduarse:** el aviso dice qué pieza se vende por la mitad cuando el arma nueva no la deja usar.
+- **Invitados de antes:** al arrancar, sus sesiones se acortan a 2 días, como dice la pantalla.
+- **Contraste:** el −N del equipo va en un rojo más oscuro (6,5:1 sobre el hueso).
+
 ### Once arreglos de la revisión (31/12, pedido de Aibel: "arreglá todo")
 - **Invitados:** 3 por hora por IP y 300 por día en total (`servidor/web.js`), y la sesión de invitado dura 2 días sin entrar (antes 30); los textos lo dicen. Las sesiones van con el reloj del juego (`juego.ahora`), que es el que las borra al cerrar el día.
 - **Tribuna:** si el dueño de un ludus está mirando, solo él gasta su influencia; nadie alienta al jefe.
