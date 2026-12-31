@@ -45,6 +45,7 @@ Nada por ahora.
 - Aibel generó en Gemini una hoja de 12 dibujos (dos espadas, espadón, mandoble, lanza, tridente, pinza, escudo redondo, scutum, red, túnica, túnica con hombreras y media coraza) con la hoja del paquete como modelo. Se recortaron, se sacó el fondo magenta y se bajaron a 96 px.
 - Los niveles salen de recolorear el metal: el dibujo tal cual es hierro (o madera, o cáñamo), el bronce es cobrizo y el Nórico celeste, como las espadas. El mandoble de hierro es el espadón; los de bronce y Nórico, el mandoble grande.
 - Las túnicas se tiñen del color de su rama: tierra naranja, agua celeste, aire blanca.
+- **Acabado por nivel (pedido de Aibel):** todo lo de nivel 1 tiene manchas de suciedad y está un poco más apagado; todo lo de nivel 3 tiene dos destellos, más luz y un aura dorada. Vale también para la espada de hierro y la de Nórico. Script: `acabado-niveles.py` en `gladiadores-aspecto/` (parte de los íconos limpios).
 - 33 íconos nuevos; se fue el `PROVISORIO` de `web/iconos.js` y los dibujos que ya no usa nadie (espada liviana suelta, acolchada, malla, segmentada, cuero de gladiador). El script que los arma (`cortar-equipo.py`) y la hoja de muestra (`iconos-equipo.png`) quedan en `gladiadores-aspecto/` de la carpeta del proyecto.
 
 ### Las habilidades piden lo que da el arma de su clase. VERSION 16
