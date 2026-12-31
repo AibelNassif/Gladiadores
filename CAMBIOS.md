@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- Claude (once arreglos de la revisión, 31/12): `servidor/web.js`, `servidor/juego.js`, `servidor/reglas.js`, `comun/entreno.js`, `web/app.js`, `web/vista.js`, `web/app.css`, `web/estilo.css`, y `CAMBIOS.md` (pasar lo viejo de Hecho a `docs/historial.md`).
 
 ## Decidido
 
