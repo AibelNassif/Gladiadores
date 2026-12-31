@@ -14,17 +14,18 @@ const KITS = {
   'arma 1': c => ({ arma: armaInicial(c) }),
   'arma 2': c => ({ arma: piezaDe(lineaArma(c), 2) }),
   'arma 3': c => ({ arma: piezaDe(lineaArma(c), 3) }),
-  'arma 3 + pesada 3': c => ({ arma: piezaDe(lineaArma(c), 3), armadura: 'segmentada' }),
-  'arma 3 + liviana 3': c => ({ arma: piezaDe(lineaArma(c), 3), armadura: 'tachonado' }),
-  'todo 3, chico/red + liviana': c => ({ arma: piezaDe(lineaArma(c), 3), escudo: c === 'pulpo' ? 'redGanchos' : 'parmaNorico', armadura: 'tachonado' }),
-  'todo 3, grande/red + pesada': c => ({ arma: piezaDe(lineaArma(c), 3), escudo: c === 'pulpo' ? 'redGanchos' : 'scutumNorico', armadura: 'segmentada' }),
-  'todo 2, chico/red + liviana': c => ({ arma: piezaDe(lineaArma(c), 2), escudo: c === 'pulpo' ? 'redPlomos' : 'parmaBronce', armadura: 'cueroGlad' }),
+  'arma 3 + pesada 3': c => ({ arma: piezaDe(lineaArma(c), 3), armadura: 'corazaTierra' }),
+  'arma 3 + liviana 3': c => ({ arma: piezaDe(lineaArma(c), 3), armadura: 'corazaAire' }),
+  'arma 3 + mixta 3': c => ({ arma: piezaDe(lineaArma(c), 3), armadura: 'corazaAgua' }),
+  'todo 3, chico/red + liviana': c => ({ arma: piezaDe(lineaArma(c), 3), escudo: c === 'pulpo' ? 'redGanchos' : 'parmaNorico', armadura: 'corazaAire' }),
+  'todo 3, grande/red + pesada': c => ({ arma: piezaDe(lineaArma(c), 3), escudo: c === 'pulpo' ? 'redGanchos' : 'scutumNorico', armadura: 'corazaTierra' }),
+  'todo 2, chico/red + liviana': c => ({ arma: piezaDe(lineaArma(c), 2), escudo: c === 'pulpo' ? 'redPlomos' : 'parmaBronce', armadura: 'hombrerasAire' }),
 };
 const sinOtra = c => ['halcon', 'toro', 'cangrejo'].includes(c);
 console.log(''.padEnd(30) + C.map(c => c.slice(0,5).padStart(6)).join('') + '  prom');
 for (const [k, kit] of Object.entries(KITS)) { const f = c => { const e = kit(c); if (sinOtra(c)) delete e.escudo; return e; };
   const v = C.map(c => gana(c, f, KITS['arma 1'])); console.log(k.padEnd(30) + v.map(x => x.toFixed(0).padStart(6)).join('') + (v.reduce((a,b)=>a+b)/v.length).toFixed(1).padStart(6)); }
 // todos con todo al 3 (mejor kit de cada uno) entre sí: balance de clases equipadas
-const mejor = c => ({ arma: piezaDe(lineaArma(c), 3), ...(sinOtra(c) ? {} : { escudo: c === 'pulpo' ? 'redGanchos' : c === 'tatu' ? 'scutumNorico' : 'parmaNorico' }), armadura: (process.env.PES ?? 'tatu,toro,cangrejo').split(',').includes(c) ? 'segmentada' : 'tachonado' });
+const mejor = c => ({ arma: piezaDe(lineaArma(c), 3), ...(sinOtra(c) ? {} : { escudo: c === 'pulpo' ? 'redGanchos' : c === 'tatu' ? 'scutumNorico' : 'parmaNorico' }), armadura: (process.env.PES ?? 'tatu,toro,cangrejo').split(',').includes(c) ? 'corazaTierra' : 'corazaAire' });
 const v = C.map(c => gana(c, mejor, mejor)); console.log('todos con todo 3 entre sí'.padEnd(30) + v.map(x => x.toFixed(0).padStart(6)).join('') + (v.reduce((a,b)=>a+b)/v.length).toFixed(1).padStart(6));
 const w = C.map(c => gana(c, KITS['arma 1'], KITS['arma 1'])); console.log('todos con arma 1 entre sí'.padEnd(30) + w.map(x => x.toFixed(0).padStart(6)).join('') + (w.reduce((a,b)=>a+b)/w.length).toFixed(1).padStart(6));

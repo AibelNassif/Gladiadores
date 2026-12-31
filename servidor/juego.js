@@ -62,8 +62,8 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   const pagar = (id, monto, texto, fecha = hoy()) => { if (monto) hacer('UPDATE ludus SET dinero = dinero + ? WHERE id = ?', monto, id); hacer('INSERT INTO novedades (ludus_id, fecha, texto, monto) VALUES (?,?,?,?)', id, fecha, texto, monto || null); };
   // Lo que no le sirve a su clase sale del equipo: se paga parte de lo que costó (vuelve) y el arma, si falta, pasa a ser la de su clase.
   const acomodar = (g, vuelve) => { const nuevo = {}, fuera = []; let plata = 0;
-    for (const [l, id] of Object.entries(g.equipo ?? {})) if (Object.hasOwn(LUGARES, l) && leSirve(g.clase, id)) nuevo[l] = id; else { fuera.push(EQUIPO[id]?.nombre ?? (id.startsWith('casco') || id === 'galea' ? 'casco' : 'pieza vieja')); plata += Math.round((EQUIPO[id]?.precio ?? VIEJO[id] ?? 0) * vuelve); }
-    if (!nuevo.arma) nuevo.arma = armaInicial(g.clase); const cambio = JSON.stringify(nuevo) !== JSON.stringify(g.equipo); g.equipo = nuevo; return { cambio, fuera, plata }; };
+    for (const [l, id] of Object.entries(g.equipo ?? {}).sort(([x], [y]) => (y === 'arma') - (x === 'arma'))) if (Object.hasOwn(LUGARES, l) && leSirve(g.clase, id, nuevo) && (l !== 'arma' || !nuevo.arma)) nuevo[l] = id; else { fuera.push(EQUIPO[id]?.nombre ?? (id.startsWith('casco') || id === 'galea' ? 'casco' : 'pieza vieja')); plata += Math.round((EQUIPO[id]?.precio ?? VIEJO[id] ?? 0) * vuelve); }
+    if (!nuevo.arma) { nuevo.arma = armaInicial(g.clase); if (nuevo.escudo && !leSirve(g.clase, nuevo.escudo, nuevo)) { fuera.push(EQUIPO[nuevo.escudo].nombre); plata += Math.round(EQUIPO[nuevo.escudo].precio * vuelve); delete nuevo.escudo; } } const cambio = JSON.stringify(nuevo) !== JSON.stringify(g.equipo); g.equipo = nuevo; return { cambio, fuera, plata }; };
   // Ya no hay cascos y cada clase tiene su arma: lo que quedó guardado de antes se devuelve entero, una sola vez.
   for (const f of todos('SELECT id, ludus_id, nombre, clase, equipo FROM gladiadores WHERE muerto = 0')) {
     const g = { ...f, equipo: JSON.parse(f.equipo ?? '{}') }, { cambio, fuera, plata } = acomodar(g, 1); if (!cambio) continue;
@@ -408,6 +408,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     graduar(yo, { id, clase, especie = clase }) {
       const g = mio(yo, id); if (!CLASES[g.clase].novato) falla('Ya se graduó.'); if (!puedeGraduarse(g)) falla('Se gradúa con maestría 4.'); if (!animalesDe(CLASES[g.clase].ambiente).includes(especie)) falla('Ese animal no es de su elemento.'); if (!BESTIAS.includes(clase)) falla('Esa arma no existe.'); if (ocupado(id)) falla('Está peleando.');
       const c = costoEquipo(g, clase); cobrar(yo, c); g.clase = clase; g.especie = especie; guardar(g); pagar(yo, -c, `${g.nombre} se graduó: ahora es ${min(nombreDe(g))}.`);
+      if (EQUIPO[g.equipo.arma]?.nivel === 1) g.equipo.arma = armaInicial(clase); // la de hierro se cambia por la de su clase; una mejorada se queda
       const { fuera, plata } = acomodar(g, VUELVE); hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id); // el arma de novato se cambia por la de su clase
       if (fuera.length) pagar(yo, plata, `${g.nombre} ya no usa ${fuera.map(x => x.toLowerCase()).join(' ni ')}: se vendió por la mitad.`);
     },
@@ -450,10 +451,12 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     // Comprar una pieza y ponérsela. La que tenía en ese lugar se vende sola, por la mitad de lo que costó.
     equipar(yo, { id, pieza }) {
       const g = mio(yo, id), e = Object.hasOwn(EQUIPO, pieza ?? '') ? EQUIPO[pieza] : falla('Esa pieza no existe.'); if (ocupado(id)) falla('Está peleando.');
-      if (!leSirve(g.clase, pieza)) falla(e.lugar === 'escudo' && !otraMano(g.clase).length ? 'Su arma ocupa las dos manos.' : 'No es para su arma.');
-      const antes = g.equipo[e.lugar]; if (antes === pieza) falla('Ya la tiene puesta.'); const vuelve = Math.round((EQUIPO[antes]?.precio ?? 0) * VUELVE);
-      cobrar(yo, e.precio - vuelve); g.equipo[e.lugar] = pieza; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id);
-      pagar(yo, vuelve - e.precio, `${g.nombre} estrena ${e.nombre.toLowerCase()}${EQUIPO[antes] ? `; vendiste ${EQUIPO[antes].nombre.toLowerCase()}` : ''}.`);
+      if (!leSirve(g.clase, pieza, g.equipo)) falla(e.lugar === 'arma' ? 'Hasta graduarse pelea con espada.' : !otraMano(g.equipo.arma).length ? 'Su arma ocupa las dos manos.' : 'No es para su arma.');
+      const antes = g.equipo[e.lugar]; if (antes === pieza) falla('Ya la tiene puesta.');
+      const suelta = e.lugar === 'arma' && g.equipo.escudo && !leSirve(g.clase, g.equipo.escudo, { arma: pieza }) ? g.equipo.escudo : null; // un arma a dos manos deja sin lugar al escudo
+      const vuelve = Math.round(((EQUIPO[antes]?.precio ?? 0) + (EQUIPO[suelta]?.precio ?? 0)) * VUELVE), vende = [antes, suelta].filter(x => EQUIPO[x]).map(x => EQUIPO[x].nombre.toLowerCase());
+      cobrar(yo, e.precio - vuelve); g.equipo[e.lugar] = pieza; if (suelta) delete g.equipo.escudo; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id);
+      pagar(yo, vuelve - e.precio, `${g.nombre} estrena ${e.nombre.toLowerCase()}${vende.length ? `; vendiste ${vende.join(' y ')}` : ''}.`);
     },
     // Sacarse una pieza: se vende por la mitad. El arma no se saca, porque sin ella no pelea.
     sacarEquipo(yo, { id, lugar }) {
