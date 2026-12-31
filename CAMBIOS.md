@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- **Red y escudo según lo comprado** (tarea de revisión, 31/12): `comun/combate.js`, `web/vista.js`. La red la tira cualquiera que la tenga y el escudo solo bloquea si está puesto.
 
 ## Decidido
 
