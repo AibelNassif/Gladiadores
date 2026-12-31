@@ -8,10 +8,11 @@
 // perfecto, finta comida, red, derribo, golpe al aire). Cada uno aguanta distinto (clase y resistencia) y cada
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe, especieDe } from './clases.js';
+import { EQUIPO, otraMano } from './equipo.js';
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 16; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 17; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -63,10 +64,21 @@ function azar(s) { // mulberry32: el estado vive en la pelea
 // Las stats van de 15 a 90. n: las mismas del 1 al 10. elige: qué habilidad tomó en cada nivel (ver habilidadesDe).
 // maestria: en su clase. maestrias[clase del rival]: cuánto conoce lo que tiene enfrente.
 const tacticaDe = g => Object.hasOwn(TACTICAS, g.tactica ?? '') ? g.tactica : 'frente';
+// Lo que pone el equipo en la otra mano (si tiene equipo; los jefes y las fichas viejas pelean como su clase).
+// escudo: qué parte del impacto absorbe al bloquear. Con arma de una mano, sin escudo puesto se cubre con el arma (SIN);
+// con escudo chico o grande, suma. Las armas a dos manos y el tridente se cubren como su clase. El novato no baja de lo suyo.
+const SIN_ESCUDO = 0.16, ESCUDO = { redondo: 0.16, grande: 0.62 }, RED = { espera: 21, enreda: 1.35 };
+function otraManoDe(g, c) {
+  if (!g.equipo) return { escudo: c.escudo, red: c.red ?? null };
+  const lleva = EQUIPO[g.equipo.escudo]?.linea, mano = otraMano(g.equipo.arma), red = lleva === 'red' ? c.red ?? RED : null;
+  if (!mano.includes('redondo')) return { escudo: c.escudo, red };
+  const e = SIN_ESCUDO + (ESCUDO[lleva] ?? 0); return { escudo: c.novato ? Math.max(c.escudo, e) : e, red, sinEscudo: !ESCUDO[lleva] && !c.novato };
+}
 function preparar(g, i, r) {
   const c = CLASES[g.clase], e = ESPECIES[especieDe(g)], golpes = { ...c.golpes }, mod = { ...e.mod }, habs = habilidadesDe(g), n = nivelesDe(g), novato = !!c.novato;
   for (const k in c.mod) mod[k] = (mod[k] ?? 0) + c.mod[k];
   for (const k in g.mods ?? {}) mod[k] = (mod[k] ?? 0) + g.mods[k]; // lo que trae el equipo (comun/equipo.js: modEquipo)
+  const mano = otraManoDe(g, c); if (mano.sinEscudo) for (const k in golpes) if (golpes[k].tipo === 'escudo') delete golpes[k]; // sin escudo no hay empujón
   for (const h of habs) {
     if (h.golpe) golpes[h.id] = { ...h.golpe, activa: true };
     for (const k in h.mod) mod[k] = (mod[k] ?? 0) + h.mod[k];
@@ -75,7 +87,7 @@ function preparar(g, i, r) {
   return {
     nombre: g.nombre, clase: g.clase, especie: especieDe(g), vel: e.vel, usos: {}, tactica: tacticaDe(g), ventaja: ventajaDe(tacticaDe(g), tacticaDe(r), r.clase, g.clase, n.maestria, especieDe(g), especieDe(r)), conoce: novato ? 0 : g.clase === r.clase || CLASES[r.clase].novato ? g.maestria : g.maestrias?.[r.clase] ?? 0,
     fuerza: g.fuerza, agilidad: g.agilidad, resistencia: g.resistencia, maestria: g.maestria,
-    golpes, mod, habilidades: habs.map(h => h.id), activas: Object.fromEntries(habs.filter(h => h.activa).map(h => [h.id, { ...h.activa, fuerza: h.fuerza }])), contraId: habs.find(h => h.activa?.tipo === 'contra')?.id, lista: {},
+    golpes, mod, habilidades: [...habs.map(h => h.id).filter(id => id !== 'red' || mano.red), ...(mano.red && !habs.some(h => h.id === 'red') ? ['red'] : [])], activas: Object.fromEntries([...habs.filter(h => h.activa && (h.id !== 'red' || mano.red)).map(h => [h.id, { ...h.activa, fuerza: h.fuerza }]), ...(mano.red && !habs.some(h => h.id === 'red') ? [['red', { tipo: 'red' }]] : [])]), escudo: mano.escudo, redes: mano.red, contraId: habs.find(h => h.activa?.tipo === 'contra')?.id, lista: {},
     sinParry: novato && n.maestria < APRENDE.parry, sinDash: novato && n.maestria < APRENDE.esquive, // lo que un novato todavía no aprendió
     muralla: 0, furia: 0, oculto: 0, clavado: 0, rapido: 0, apura: 0, filosa: false, pasos: 0, quedan: 0, entran: 0, encadena: false, // ver HACE
     n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 + (h.dominio ?? 0) * 0.03 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
@@ -197,7 +209,7 @@ function momento(s, g, r, id, d) {
   if (vendido) return r.te < prep + 0.05 ? 0 : a.tipo === 'escudo' ? (r.est === 'caido' ? 0 : r.puntos ? 0.5 : 0.35) : a.serie ? 0.3 : 0.9;
   if (!cruce) return 0;
   const teme = a.pesado && r.contraId && falta(s, r, r.contraId) <= 0 && ['libre', 'bloquea'].includes(r.est) ? 0.4 : 1; // el rival tiene listo el contraataque
-  const rompe = a.postura * CONFIG.impacto * (0.5 + g.fuerza * 0.01) * (1 - CLASES[r.clase].escudo * (1 - (a.rodea ?? 0)) * 0.6);
+  const rompe = a.postura * CONFIG.impacto * (0.5 + g.fuerza * 0.01) * (1 - r.escudo * (1 - (a.rodea ?? 0)) * 0.6);
   if (r.expuesto > prep * 0.6 || r.expuesto > 0 && r.est === 'recupera') return 0.9;
   if (['terremoto', 'partir'].includes(id) && r.est === 'recupera') return 0.6; // son lentos: alcanza con que esté terminando un golpe
   if (r.est === 'recupera' && r.te > prep * 0.7 || r.est === 'aturdido' && r.te > prep * 0.4) return 0.75;
@@ -377,7 +389,7 @@ function impacto(s, g, r) {
     }
   }
   if (!vendido && (r.est === 'bloquea' || r.est === 'parry')) { // parry a destiempo = bloqueo malo
-    const c = CLASES[r.clase], absorbe = c.escudo * (1 - Math.max(a.rodea ?? 0, g.impulso > 0 ? ESTILOS.veloz.rodea : 0)) * (g.estilo === 'demoledor' ? ESTILOS.demoledor.atraviesa : 1) * (r.est === 'parry' ? 0.5 : 1);
+    const absorbe = r.escudo * (1 - Math.max(a.rodea ?? 0, g.impulso > 0 ? ESTILOS.veloz.rodea : 0)) * (g.estilo === 'demoledor' ? ESTILOS.demoledor.atraviesa : 1) * (r.est === 'parry' ? 0.5 : 1);
     if (r.mod.apuraBloqueo) { r.rapido = 1; r.apura = r.mod.apuraBloqueo; }
     r.datos.bloqueos++; r.contra = 0.7 + (r.mod.contra ?? 0); r.vx += nx * 1.8; r.vy += ny * 1.8;
     emitir(s, 'bloqueo', g, { ...ev, pesado: !!a.pesado });
@@ -454,7 +466,7 @@ function terminar(s, ganador, motivo, causa, zona) {
 }
 
 function tirarRed(s, g, r, d) {
-  const c = CLASES[g.clase]; g.red = c.red.espera * (1 - (g.mod.red ?? 0)); g.datos.redes++; g.est = 'recupera'; g.te = 0.5; g.ult = 'red';
+  g.red = g.redes.espera * (1 - (g.mod.red ?? 0)); g.datos.redes++; g.est = 'recupera'; g.te = 0.5; g.ult = 'red';
   const err = (1.15 - g.maestria / 100) * 1.2, v = d / 10;
   s.proy.push({ id: s.nProy++, tipo: 'red', de: ind(s, g), x0: g.x, y0: g.y, x: r.x + r.vx * v + (azar(s) - 0.5) * err, y: r.y + r.vy * v + (azar(s) - 0.5) * err, t: 0, dura: 0.2 + d * 0.07 });
   emitir(s, 'red', g);
@@ -633,7 +645,7 @@ export function avanzar(s) {
     } else {
       const toca = largo(r.x - q.x, r.y - q.y) < 0.9 && r.invul <= 0;
       const zafa = toca && (r.firme > 0 || azar(s) < (r.mod.zafa ?? 0) + (r.agilidad - 50) * 0.004 + 0.15);
-      if (toca && !zafa) { s.g[q.de].datos.redesOk++; s.lento = Math.max(s.lento, 0.15); r.est = 'libre'; r.ventana = 0; const de = s.g[q.de]; abrir(s, r, 'red', de.mod.abrazo ? 1.5 : CLASES[de.clase].red.enreda, 'enredado'); if (de.mod.abrazo && azar(s) < de.mod.abrazo) de.justo = 1.6; }
+      if (toca && !zafa) { s.g[q.de].datos.redesOk++; s.lento = Math.max(s.lento, 0.15); r.est = 'libre'; r.ventana = 0; const de = s.g[q.de]; abrir(s, r, 'red', de.mod.abrazo ? 1.5 : de.redes.enreda, 'enredado'); if (de.mod.abrazo && azar(s) < de.mod.abrazo) de.justo = 1.6; }
       s.ev.push({ t: toca && !zafa ? 'enreda' : 'red-falla', de: q.de, zafa });
     }
   }

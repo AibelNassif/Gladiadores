@@ -237,3 +237,15 @@ test('el juez: ve las trampas salvo de espaldas, se da vuelta con aviso, la vist
   for (let i = 0; i < 30; i++) { const a = g(C[i % 6]), b = g('tatu'), s = crearCombate(a, b, i * 31, 'caracol'), ac = []; while (!s.fin) { if (s.tick % 150 === 60) { const x = { tick: s.tick, bando: i & 1, tipo: 'silla' }; if (aplicar(s, x).ok) ac.push(x); } avanzar(s); } assert.deepEqual(foto(simular(a, b, i * 31, ac, 'caracol')), foto(s)); }
   const f = foto(crearCombate(g('toro'), g('tatu'), 7, 'caracol')); assert.deepEqual(f.ojo, { est: 'mira' }, 'no dice cuándo se va a dar vuelta');
 });
+
+test('la red y el escudo cuentan si están puestos', () => {
+  const tiene = (o, i = 0) => crearCombate(g(o.clase, o), g('toro'), 7).g[i];
+  assert.ok(tiene({ clase: 'pulpo' }).activas.red, 'sin equipo (jefes, fichas viejas) pelea como su clase');
+  assert.ok(!tiene({ clase: 'pulpo', equipo: { arma: 'tridenteHierro' } }).activas.red, 'pulpo sin red no la tira');
+  assert.ok(tiene({ clase: 'pulpo', equipo: { arma: 'tridenteHierro', escudo: 'redCanamo' } }).activas.red);
+  const toro = tiene({ clase: 'toro', equipo: { arma: 'tridenteHierro', escudo: 'redPlomos' } }); assert.ok(toro.activas.red && toro.habilidades.includes('red'), 'otra clase con red también la tira');
+  const sin = tiene({ clase: 'tatu', equipo: { arma: 'espadaHierro' } }), con = tiene({ clase: 'tatu', equipo: { arma: 'espadaHierro', escudo: 'scutumMadera' } });
+  assert.ok(sin.escudo < 0.2 && con.escudo > 0.7, 'el tatú bloquea con el scutum puesto'); assert.ok(!Object.values(sin.golpes).some(a => a.tipo === 'escudo'), 'sin escudo no hay empujón');
+  assert.equal(tiene({ clase: 'toro', equipo: { arma: 'mandobleHierro' } }).escudo, CLASES.toro.escudo, 'a dos manos se cubre como su clase');
+  const s = simular(g('toro', { equipo: { arma: 'tridenteHierro', escudo: 'redCanamo' } }), g('tatu'), 11); assert.ok(s.g[0].datos.redes > 0, 'la tira en la pelea');
+});

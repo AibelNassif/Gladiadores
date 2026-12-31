@@ -6,7 +6,7 @@ import { simular } from '../comun/combate.js';
 import { conEquipo, modEquipo, armaInicial, piezaDe, lineaArma, EQUIPO } from '../comun/equipo.js';
 const N = +process.argv[2] || 600, NV = +(process.argv[3] ?? 6), C = BESTIAS, TA = Object.keys(TACTICAS);
 const perfil = clase => { const c = CLASES[clase], n = { maestria: NV }; for (const k of ['fuerza','agilidad','resistencia']) n[k] = k === c.principal ? NV : k === c.secundaria ? NV - 1 : NV - 2; return n; };
-const base = (clase, equipo, tactica) => { const n = perfil(clase), c = conEquipo(n, equipo); return { nombre: clase, clase, tactica, n, elige: { 4: 'a', 5: 'a' }, ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, interno(v)])), mods: modEquipo(equipo) }; };
+const base = (clase, equipo, tactica) => { const n = perfil(clase), c = conEquipo(n, equipo); return { nombre: clase, clase, tactica, n, elige: { 4: 'a', 5: 'a' }, ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, interno(v)])), mods: modEquipo(equipo), equipo }; };
 let sem = 1;
 function gana(c, kit, kitRival) { let g = 0; for (let i = 0; i < N; i++) { const d = C[i % C.length], l = i & 1;
   const x = base(c, kit(c), TA[i % 3]), y = base(d, kitRival(d), TA[(i / 3 | 0) % 3]), s = simular(l ? y : x, l ? x : y, sem++ * 7919); if (s.fin.ganador === l) g++; } return 100 * g / N; }

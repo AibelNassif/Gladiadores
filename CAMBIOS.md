@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-- **Red y escudo según lo comprado** (tarea de revisión, 31/12): `comun/combate.js`, `web/vista.js`. La red la tira cualquiera que la tenga y el escudo solo bloquea si está puesto.
+Nada por ahora.
 
 ## Decidido
 
@@ -40,6 +40,12 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 - Qué hacer con el veredicto del consejo: [docs/consejo.md](docs/consejo.md).
 
 ## Hecho
+
+### Red y escudo según lo comprado. VERSION 17 (31/12, decidido por Aibel: "cuenta lo comprado")
+- **Red:** la tira cualquiera que tenga una red puesta (con tridente), sea pulpo o no; el pulpo sin red no la tira. Sin red de clase usa la del pulpo (espera 21 s, enreda 1,35). En la ficha, la habilidad Red dice "Necesita una red puesta" si no la tiene.
+- **Escudo:** con arma de una mano, sin escudo se cubre con el arma (absorbe 0,16); el escudo chico suma 0,16 y el grande 0,62 (el tatú con scutum queda como antes, 0,78). Sin escudo no hay empujón. Las armas a dos manos y el tridente se cubren como su clase; el novato no baja de lo suyo (0,3).
+- Sin equipo en la ficha (jefes, fichas viejas) pelea como su clase. `comun/combate.js` (`otraManoDe`), `web/vista.js` (nombre de la red para cualquier clase).
+- **Medido** (`herramientas/equipo.js`, que ahora pasa el equipo al motor; 300 peleas por clase): con el arma 1 entre sí, el pulpo sin red baja de 50% a 43% y el tatú sin escudo sube de 44% a 47%; con todo al 3 no cambia nada (48,2% de promedio). Al pulpo recién graduado le conviene comprar la red (300).
 
 ### Última pasada antes de juntar (31/12)
 - **Tribuna:** el dueño que no mandó a nadie mira como cualquiera: no maneja la tribuna del suplente ni frena a los que lo alientan.

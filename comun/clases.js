@@ -20,7 +20,7 @@
 //   contra: durante `ventana` segundos frena cualquier golpe y lo devuelve; si no viene nada, queda expuesto.
 //     efecto: empuja (abre a escudazos), testarudo (se come una herida leve y contesta seguro), paso (cruza de costado;
 //     pierde contra lo que barre), espalda (queda atrás del rival), retira (el rival pasa de largo), pica (contesta en el acto).
-//   golpe: tira su golpe especial. estado: algo que dura (ver ESTADOS en combate.js). red: solo el pulpo.
+//   golpe: tira su golpe especial. estado: algo que dura (ver ESTADOS en combate.js). red: la tira el que tiene una red puesta (combate.js: otraManoDe).
 //   d: qué hace. c: cómo se contrarresta. Van en el cuadrito de ayuda, así que tienen que entrar en una línea.
 //   deja: el estado que le queda al rival (ver ESTADOS). Cuándo lo aplica cada una está en docs/estados.md.
 //   r2 y r3: lo que cambia en los rangos 2 y 3. Si no está, vale la regla general de `conRango`.
