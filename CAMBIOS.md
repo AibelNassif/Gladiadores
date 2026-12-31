@@ -41,6 +41,18 @@ Nada por ahora.
 
 ## Hecho
 
+### Equipo por clase: armas con tres niveles, escudos, red y armaduras pesadas y livianas. Sin cascos. VERSION 15
+- **Por qué:** Aibel pidió armaduras que vayan para guerrero pesado (más resistencia) y otras para agilidad, más armas que la espada, escudo chico y escudo grande con mejoras, lanzas y redes, y sacar los cascos: lo que distingue a cada especie es la cabeza.
+- **Armas (lo definió Aibel; daño = fuerza, velocidad = agilidad):** cada clase usa la suya y la mejora en tres niveles (hierro, bronce, Nórico). Espada (novatos y tatú): F1, F2, F2 A1. Dos espadas livianas (halcón): A1, A1 F1, A2 F2. Mandoble (toro): F1 R1, F2 R1, F3 R1, y rompe la guardia (`rompe` 0,07 a 0,22). Lanza (avispa): F1, F1 A1, F2 A2, y frena al que entra corriendo. Tridente (pulpo): F1, F1 M1, F2 M2. Pinza (cangrejo): F1, F1 M1, F1 A1 M2. Solo las armas de agua suman maestría. El nivel 1 viene con la clase; el 2 cuesta 600 a 800 y el 3, 1.800 a 2.200.
+- **Otra mano:** el lugar del casco pasa a ser "Otra mano". Dos espadas, mandoble y pinza con espada ocupan las dos manos. El tridente va con red (cáñamo, plomos, ganchos: suma agilidad y tira la red antes). Los demás eligen escudo chico redondo (parma: agilidad y desvía mejor) o grande (scutum: resistencia y bloquea más, pero esquivar cansa más).
+- **Armaduras:** pesada (acolchada R1, malla R2, segmentada R3 A−1 y recupera la guardia) o liviana (correas A1, cuero de gladiador A1 R1, tachonado A2 R1 y esquivar cansa menos). Cualquiera las usa.
+- **Motor:** el equipo puede traer palancas del motor (`mods` en la ficha, `modEquipo`), que `preparar` suma a las de la clase y la especie. Por eso VERSION pasa a 15. El equipo puede restar (hasta −2 por stat); ninguna baja de 1.
+- **Cascos y piezas que ya no sirven:** al arrancar el servidor, a cada gladiador se le saca lo que no va con su clase (cascos, espada liviana suelta, espada en un halcón...) y se le devuelve entero lo que costó, con una novedad. Si le falta arma, recibe la de su clase. Al graduarse, lo que deja de servir se vende por la mitad, como al cambiar una pieza.
+- **Ludus de la computadora:** `equipoPara(maestría, clase)` les da el arma de su clase.
+- **Balance** (`node herramientas/equipo.js 1500 6`): con todo al 3, un gladiador le gana a uno con el arma de nivel 1 entre 61 y 66 de cada 100. Todas las clases equipadas al máximo entre sí, en nivel 6: tatú 48, toro 50, halcón 48, avispa 40, pulpo 58, cangrejo 39 (sin equipo: 43, 55, 45, 47, 46, 40). Pulpo y tatú son los que más ganan, porque la resistencia les suma un golpe de aguante; en nivel 8 el halcón queda abajo (33) porque ya tiene la agilidad al tope. Queda para que decida Aibel.
+- **Íconos:** las piezas nuevas usan por ahora el dibujo de otra (`PROVISORIO` en `web/iconos.js`: espadas para las armas, la armería para escudos y redes, el cuero de gladiador para las livianas). El pedido para Gemini está en `gladiadores-aspecto/pedido-gemini-equipo.md` de la carpeta del proyecto. Se borraron los íconos de cascos.
+- `npm run balance` no cambia (no usa equipo). 88 pruebas. Falta mirarlo en un navegador.
+
 ### Íconos pintados: los 46
 - **Por qué:** a Aibel los SVG le parecieron básicos y algunos se veían rotos. Mandó el paquete gratis "Ancient Rome Icons" como referencia.
 - **Qué:** 30 íconos pasan a ser imágenes del paquete (`web/icono-*.webp`, 96 px, 100 KB en total), elegidos por lo que significan: pelea, coliseo, moneda, resistencia, maestría, energía, obras, ludus, liga, fechas, cuentas, ficha, entrenadores, armería, fama, bestias, entrenamiento, herido y todo el equipo. Los niveles del equipo salen de recolorear el metal (bronce, Nórico, cuero, liviano). `ic()` devuelve `<img>` para esos; el resto sigue en SVG.

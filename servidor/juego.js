@@ -7,7 +7,7 @@ import { comoQuedo } from '../comun/cuatro.js';
 import { JEFES, jefeDeSemana, fichaJefe, comoQuedoJefe } from '../comun/jefe.js';
 import { reloj, sumarDias, diaSemana, lunesDe } from './tiempo.js';
 import { JUEGOS, areaDe, nota, reto } from '../comun/entreno.js';
-import { EQUIPO, EQUIPO_INICIAL, VUELVE, LUGARES } from '../comun/equipo.js';
+import { EQUIPO, EQUIPO_INICIAL, VUELVE, LUGARES, VIEJO, leSirve, armaInicial, otraMano } from '../comun/equipo.js';
 import { REGLAS, diasDeHerida, marcaDe, riesgoDe, rinde, MEJORAS, AREAS, LUDUS, lim, mejorasNuevas, espaciosNuevos, nivelEspacio, ingresos, publicoArena, niveles, sueldoDe, nuevoNovato, nuevoGraduado, eleccionSola, costoEquipo, puedeGraduarse, nuevoEntrenador, entrenarUnDia, entrenable, aprenderPeleando, usarHabilidades, ficha } from './reglas.js';
 import { crearSucesos } from './sucesos.js';
 
@@ -60,6 +60,16 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   const guardar = g => hacer('UPDATE gladiadores SET clase=?, especie=?, dominio=?, fuerza=?, agilidad=?, resistencia=?, maestria=?, maestrias=?, elige=?, estudia=?, estudia_hasta=?, energia=?, moral=?, baja_hasta=?, secuela=?, muerto=?, victorias=?, derrotas=? WHERE id=?', g.clase, g.especie ?? null, JSON.stringify(g.dominio ?? {}), g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.estudia, g.estudia_hasta, g.energia, g.moral, g.baja_hasta, JSON.stringify(g.secuela ?? {}), g.muerto, g.victorias, g.derrotas, g.id);
   const agregarGlad = (ludus, g, extra = {}) => Number(hacer('INSERT INTO gladiadores (ludus_id, espera_en, nombre, clase, especie, fuerza, agilidad, resistencia, maestria, maestrias, elige, orientado, arma, prima, entrena, tactica, aspecto, equipo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', ludus, extra.espera ?? null, g.nombre, g.clase, g.especie ?? null, g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.orientado, g.arma, g.prima, extra.entrena ?? 'maestria', extra.tactica ?? 'mover', randomInt(2 ** 31), JSON.stringify(g.equipo ?? EQUIPO_INICIAL)).lastInsertRowid);
   const pagar = (id, monto, texto, fecha = hoy()) => { if (monto) hacer('UPDATE ludus SET dinero = dinero + ? WHERE id = ?', monto, id); hacer('INSERT INTO novedades (ludus_id, fecha, texto, monto) VALUES (?,?,?,?)', id, fecha, texto, monto || null); };
+  // Lo que no le sirve a su clase sale del equipo: se paga parte de lo que costó (vuelve) y el arma, si falta, pasa a ser la de su clase.
+  const acomodar = (g, vuelve) => { const nuevo = {}, fuera = []; let plata = 0;
+    for (const [l, id] of Object.entries(g.equipo ?? {})) if (Object.hasOwn(LUGARES, l) && leSirve(g.clase, id)) nuevo[l] = id; else { fuera.push(EQUIPO[id]?.nombre ?? (id.startsWith('casco') || id === 'galea' ? 'casco' : 'pieza vieja')); plata += Math.round((EQUIPO[id]?.precio ?? VIEJO[id] ?? 0) * vuelve); }
+    if (!nuevo.arma) nuevo.arma = armaInicial(g.clase); const cambio = JSON.stringify(nuevo) !== JSON.stringify(g.equipo); g.equipo = nuevo; return { cambio, fuera, plata }; };
+  // Ya no hay cascos y cada clase tiene su arma: lo que quedó guardado de antes se devuelve entero, una sola vez.
+  for (const f of todos('SELECT id, ludus_id, nombre, clase, equipo FROM gladiadores WHERE muerto = 0')) {
+    const g = { ...f, equipo: JSON.parse(f.equipo ?? '{}') }, { cambio, fuera, plata } = acomodar(g, 1); if (!cambio) continue;
+    hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), g.id);
+    if (f.ludus_id && fuera.length) pagar(f.ludus_id, plata, `Cambió la armería: ${g.nombre} devuelve ${fuera.map(x => x.toLowerCase()).join(' y ')}${plata ? ' y te reintegran lo que pagaste' : ''}.`);
+  }
   const azarDe = o => { const k = Object.keys(o); return k[randomInt(k.length)]; };
   // El juez depende de la pelea (CONFIG.jueces: pelea). Se anota la primera vez que alguien la mira o cuando empieza, y ya no cambia.
   const juezPara = tipo => Object.keys(CONFIG.jueces).find(k => CONFIG.jueces[k].pelea.includes(tipo)) ?? Object.keys(CONFIG.jueces)[0];
@@ -398,6 +408,8 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     graduar(yo, { id, clase, especie = clase }) {
       const g = mio(yo, id); if (!CLASES[g.clase].novato) falla('Ya se graduó.'); if (!puedeGraduarse(g)) falla('Se gradúa con maestría 4.'); if (!animalesDe(CLASES[g.clase].ambiente).includes(especie)) falla('Ese animal no es de su elemento.'); if (!BESTIAS.includes(clase)) falla('Esa arma no existe.'); if (ocupado(id)) falla('Está peleando.');
       const c = costoEquipo(g, clase); cobrar(yo, c); g.clase = clase; g.especie = especie; guardar(g); pagar(yo, -c, `${g.nombre} se graduó: ahora es ${min(nombreDe(g))}.`);
+      const { fuera, plata } = acomodar(g, VUELVE); hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id); // el arma de novato se cambia por la de su clase
+      if (fuera.length) pagar(yo, plata, `${g.nombre} ya no usa ${fuera.map(x => x.toLowerCase()).join(' ni ')}: se vendió por la mitad.`);
     },
     // Anotarse (o bajarse) para el jefe de esta semana. Uno por ludus y por semana; hace falta tener dos graduados.
     jefe(yo, { entra }) {
@@ -438,6 +450,7 @@ for (let i = 0; i < REGLAS.camas; i++) agregarGlad(l.id, nuevoNovato(elemento));
     // Comprar una pieza y ponérsela. La que tenía en ese lugar se vende sola, por la mitad de lo que costó.
     equipar(yo, { id, pieza }) {
       const g = mio(yo, id), e = Object.hasOwn(EQUIPO, pieza ?? '') ? EQUIPO[pieza] : falla('Esa pieza no existe.'); if (ocupado(id)) falla('Está peleando.');
+      if (!leSirve(g.clase, pieza)) falla(e.lugar === 'escudo' && !otraMano(g.clase).length ? 'Su arma ocupa las dos manos.' : 'No es para su arma.');
       const antes = g.equipo[e.lugar]; if (antes === pieza) falla('Ya la tiene puesta.'); const vuelve = Math.round((EQUIPO[antes]?.precio ?? 0) * VUELVE);
       cobrar(yo, e.precio - vuelve); g.equipo[e.lugar] = pieza; hacer('UPDATE gladiadores SET equipo = ? WHERE id = ?', JSON.stringify(g.equipo), id);
       pagar(yo, vuelve - e.precio, `${g.nombre} estrena ${e.nombre.toLowerCase()}${EQUIPO[antes] ? `; vendiste ${EQUIPO[antes].nombre.toLowerCase()}` : ''}.`);

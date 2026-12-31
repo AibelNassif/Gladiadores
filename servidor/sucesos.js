@@ -14,7 +14,7 @@ export const SUCESOS = {
     { n: 'Aceptar la apuesta', azar: { p: g => lim(0.3 + g.n.fuerza * 0.07, 0, 0.9), bien: { plata: 150, moral: 8 }, mal: { plata: -150, moral: -8 } } }, { n: 'Usar el carro para entrenar', ef: { noches: { fuerza: 1 }, energia: -20 } }] },
   curandera: { quien: 'herido', n: 'Una curandera en la puerta', d: g => `Dice que puede curar a ${g} antes de tiempo.`, ops: [
     { n: 'Pagarle el tratamiento', ef: { herida: -1, plata: -150 } }, { n: 'Probar el remedio gratis', azar: { p: 0.6, bien: { herida: -1 }, mal: { herida: 1 } } }] },
-  panadero: { quien: 'uno', n: 'El panadero quiere publicidad', d: g => `Ofrece pagar si ${g} sale a la arena con su nombre en el casco.`, ops: [
+  panadero: { quien: 'uno', n: 'El panadero quiere publicidad', d: g => `Ofrece pagar si ${g} sale a la arena con su nombre en el escudo.`, ops: [
     { n: 'Cobrar en sestercios', ef: { plata: 180, moral: -15 } }, { n: 'Cobrar en comida', ef: { energia: 30 } }] },
   mercado: { quien: 'uno', otro: true, n: 'Lío en el mercado', d: g => `Gente de otro ludus le corta el paso a ${g}.`, ops: [
     { n: 'Que les haga frente', ef: { fama: 2, moral: 10 }, azar: { p: 0.75, mal: { herida: 1 } } }, { n: 'Que vuelva corriendo', ef: { noches: { resistencia: 1 }, moral: -8 } }] },
@@ -29,7 +29,7 @@ export const SUCESOS = {
   acrobatas: { quien: 'uno', otro: true, n: 'Llegaron los acróbatas', d: g => `Invitan a ${g} a subirse a la cuerda.`, ops: [
     { n: 'Que se anime', ef: { noches: { agilidad: 2 }, energia: -20 }, azar: { p: 0.8, mal: { herida: 1 } } }, { n: 'Prestarles el patio para la función', ef: { plata: 100, moral: 5 } }] },
   herrero: { quien: 'uno', n: 'El herrero se quedó sin ayudante', d: g => `Pide prestado a ${g} por un día.`, ops: [
-    { n: 'Que vaya a darle al martillo', ef: { noches: { fuerza: 1 }, plata: 70, energia: -35 } }, { n: 'Encargarle un casco nuevo', ef: { plata: -100, moral: 20 } }] },
+    { n: 'Que vaya a darle al martillo', ef: { noches: { fuerza: 1 }, plata: 70, energia: -35 } }, { n: 'Encargarle un escudo pintado', ef: { plata: -100, moral: 20 } }] },
   carta: { quien: 'uno', n: 'Carta de su pueblo', d: g => `${g} extraña a su familia.`, ops: [
     { n: 'Que vaya y vuelva en el día', ef: { moral: 25, energia: -35 } }, { n: 'Mandarles un regalo', ef: { moral: 12, plata: -60 } }] },
   exhibicion: { quien: 'uno', n: 'Piden una exhibición', d: g => `La liga quiere que ${g} muestre sus golpes en la plaza.`, ops: [

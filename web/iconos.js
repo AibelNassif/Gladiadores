@@ -39,16 +39,15 @@ export const I = {
   espadaHierro: ["Espada de hierro", "La que trae todo gladiador."],
   espadaBronce: ["Espada de bronce", "Mejor filo."],
   espadaNorico: ["Espada de Nórico", "El mejor acero del imperio."],
-  espadaLiviana: ["Espada liviana", "Pega menos, se mueve más."],
-  cascoCuero: ["Gorro de cuero", "Lo mínimo."],
-  cascoBronce: ["Casco de bronce", "Aguanta golpes en la cabeza."],
-  galea: ["Galea de Nórico", "Casco con cresta: aguanta y no tapa la vista."],
-  cascoLiviano: ["Casco liviano", "Deja ver todo."],
   acolchada: ["Túnica acolchada", "Barata y liviana."],
   malla: ["Cota de malla", "Anillos de hierro."],
   segmentada: ["Lorica segmentada", "Placas de Nórico. La mejor."],
   cueroGlad: ["Cuero de gladiador", "Correas y cuero duro: aguanta sin pesar."],
-  armeria: ["Armería", "Comprar armas y armaduras."],
+  armeria: ["Armería", "Armas, escudos y armaduras."],
 };
-export const ic = (id, { t = 24, clase = 'ic2' } = {}) => `<img class="${clase}" src="/web/icono-${id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
+// Equipo que todavía no tiene su dibujo: usa el de otra pieza hasta que lleguen los nuevos (ver CAMBIOS.md).
+const T = ['Hierro', 'Bronce', 'Norico'], PROVISORIO = { correas: 'cueroGlad', tachonado: 'cueroGlad',
+  ...Object.fromEntries(['livianas', 'mandoble', 'lanza', 'tridente', 'pinza'].flatMap(l => T.map(t => [l + t, l === 'livianas' ? 'espadaLiviana' : 'espada' + t]))),
+  ...Object.fromEntries(['parma', 'scutum'].flatMap(l => ['Madera', 'Bronce', 'Norico'].map(t => [l + t, 'armeria']))), redCanamo: 'armeria', redPlomos: 'armeria', redGanchos: 'armeria' };
+export const ic = (id, { t = 24, clase = 'ic2' } = {}) => `<img class="${clase}" src="/web/icono-${PROVISORIO[id] ?? id}.webp" width="${t}" height="${t}" alt="" aria-hidden="true" draggable="false">`;
 export const pistaIc = id => `${I[id][0]}|${I[id][1]}`;

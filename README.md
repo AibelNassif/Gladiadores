@@ -50,7 +50,7 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `comun/clases.js` | Clases, golpes, habilidades, tácticas. Solo números y textos |
 | `comun/jefe.js` | Jefes del Coliseo: sus fichas y la pelea de dos contra uno |
 | `comun/combate.js` | Reglas de la pelea. Corre en el servidor, en el laboratorio y en las repeticiones |
-| `comun/equipo.js` | Arma, casco y armadura: qué suma cada pieza y cuánto cuesta |
+| `comun/equipo.js` | Arma de cada clase (tres niveles), escudo o red, y armadura pesada o liviana: qué suma cada pieza y cuánto cuesta |
 | `comun/entreno.js` | Minijuegos de entrenamiento: qué toca hoy y qué nota lleva |
 | `servidor/reglas.js` | Economía, obras, entrenamiento, voluntarios |
 | `servidor/sucesos.js` | Sucesos del día: situaciones, efectos, sorteo |

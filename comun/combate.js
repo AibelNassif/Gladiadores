@@ -11,7 +11,7 @@ import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, nivelesDe, APRENDE,
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 14; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 15; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
@@ -58,7 +58,7 @@ function azar(s) { // mulberry32: el estado vive en la pelea
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-// g: { nombre, clase, especie?, tactica, fuerza, agilidad, resistencia, maestria, n?, elige?, maestrias?, dominio?, todas?, moral?, energia? }
+// g: { nombre, clase, especie?, mods?, tactica, fuerza, agilidad, resistencia, maestria, n?, elige?, maestrias?, dominio?, todas?, moral?, energia? }
 // clase: el arma (golpes, defensa, habilidades). especie: el cuerpo (velocidad, aguante, elemento); sin ella, la de su clase.
 // Las stats van de 15 a 90. n: las mismas del 1 al 10. elige: qué habilidad tomó en cada nivel (ver habilidadesDe).
 // maestria: en su clase. maestrias[clase del rival]: cuánto conoce lo que tiene enfrente.
@@ -66,6 +66,7 @@ const tacticaDe = g => Object.hasOwn(TACTICAS, g.tactica ?? '') ? g.tactica : 'f
 function preparar(g, i, r) {
   const c = CLASES[g.clase], e = ESPECIES[especieDe(g)], golpes = { ...c.golpes }, mod = { ...e.mod }, habs = habilidadesDe(g), n = nivelesDe(g), novato = !!c.novato;
   for (const k in c.mod) mod[k] = (mod[k] ?? 0) + c.mod[k];
+  for (const k in g.mods ?? {}) mod[k] = (mod[k] ?? 0) + g.mods[k]; // lo que trae el equipo (comun/equipo.js: modEquipo)
   for (const h of habs) {
     if (h.golpe) golpes[h.id] = { ...h.golpe, activa: true };
     for (const k in h.mod) mod[k] = (mod[k] ?? 0) + h.mod[k];

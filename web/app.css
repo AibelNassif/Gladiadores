@@ -126,7 +126,7 @@ nav a span{display:none}nav a[aria-current] span{display:block}nav a:hover{color
 /* Equipo puesto: tres lugares que llevan a la armería */
 .stats .equipo{grid-column:1/-1}.equipo{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .eq{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;background:var(--hueso);color:var(--tinta);border:3px solid var(--tinta);text-decoration:none}.eq:hover{background:#fff}
-.eq.vacio{background:#fff0cf66;border-style:dashed}.eq.vacio .ic2{opacity:.3}.eq .mas{position:absolute;top:2px;right:7px;font:400 20px/1 var(--tit);color:var(--tinta)}
+.eq.vacio{background:#fff0cf66;border-style:dashed}.eq.vacio .ic2{opacity:.3}.eq.ocupada{border-style:solid;opacity:.6}.chip.resta{color:var(--rojo,#e0301a)}.eq .mas{position:absolute;top:2px;right:7px;font:400 20px/1 var(--tit);color:var(--tinta)}
 .bons{display:flex;gap:8px}.chip{display:inline-flex;align-items:center;gap:1px;font:400 15px/1 var(--tit)}
 .gotas{display:flex;justify-content:center}.ritmos .en{font-size:15px}
 .carta dl.chicas div{align-items:center}.carta dl.chicas dt{display:flex}
