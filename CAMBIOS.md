@@ -10,7 +10,7 @@ Leer antes de tocar algo. Lo más nuevo va arriba.
 
 ## En curso
 
-Nada por ahora.
+- No mandar a nadie a pelear: cuesta fama y entra un suplente. Toca `servidor/juego.js` (presentar, duelos, cuatro, premios, tabla), `servidor/reglas.js`, `web/app.js` (Pelea, anoche) y `test/`. No toca `comun/`.
 
 ## Decidido
 
