@@ -157,8 +157,10 @@ export function botonesHabilidad(caja, alUsar, alSaltar, alMando) {
 }
 
 // Botones de la tribuna. alTocar(tipo) se encarga de mandar la acción. No gastan nada: cada una tiene su espera.
+// En la tribuna solo queda la silla: alentar, gritar consejo y abuchear salieron de la pantalla (pedido de Aibel, 1 de enero de 2027). Las reglas no cambian.
+const TRIBUNA = ['silla'];
 export function botonesTribuna(caja, alTocar) {
-  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).map(([k, a]) => `<button data-k="${k}" data-pista="${a.nombre}|${a.d}.|Después hay que esperar ${a.espera} segundos para repetirla.">${a.nombre}<small></small><i></i></button>`).join('');
+  caja.className = 'acciones'; caja.innerHTML = Object.entries(CONFIG.acciones).filter(([k]) => TRIBUNA.includes(k)).map(([k, a]) => `<button data-k="${k}" data-pista="${a.nombre}|${a.d}.|Después hay que esperar ${a.espera} segundos para repetirla.">${a.nombre}<small></small><i></i></button>`).join('');
   // El juez de esta pelea y hacia dónde mira. Una trampa pasa solo con el juez de espaldas: si te ve, amarilla; la segunda, afuera.
   const juez = document.createElement('p'); juez.className = 'juez'; juez.innerHTML = '<span class="palco" aria-hidden="true"></span><span></span>'; caja.prepend(juez); let visto = null; const dice = juez.lastChild;
   const OJO = { mira: 'te mira', va: 'se da vuelta…', espalda: 'de espaldas', vuelve: '¡vuelve a mirar!' };

@@ -42,6 +42,11 @@ Nada por ahora.
 
 ## Hecho
 
+### 2027-01-01 (tarde) · La pelea primero (Claude, pedido de Aibel)
+- En la tribuna solo queda **Tirar una silla**, al lado del palco. Alentar, gritar consejo y abuchear ya no tienen botón (`TRIBUNA` en `web/vista.js`); las reglas de `comun/` no cambiaron.
+- Habilidades como fichas chicas y oscuras (el color del elemento arriba, el nombre en Asap), esquivar solo con la flecha, quién decide más chico, carteles y números flotantes más chicos. En el celular parado el marcador va en menos alto. La arena se ve detrás de todo.
+- Laboratorio en celular parado: más compacto, los botones de abajo ya no pisan las habilidades.
+
 ### 2027-01-01 (mediodía) · Celular más compacto (Claude, pedido de Aibel)
 - Aibel probó la versión vieja con Chrome ya en modo celular: los botones y los textos le quedaban grandes. En celulares (ancho hasta 900 o alto hasta 520) los botones bajan a 38 px de alto, los títulos a 24 px y los textos un escalón; en la pelea, tribuna, quién decide, esquivar y habilidades más chicos.
 - Armería acostada: se esconde la explicación general para que entre la pieza; el paginador ya no tapa la espada.
