@@ -18,7 +18,7 @@ test('las peleas duran lo previsto y se definen con pocos golpes', () => {
   for (const s of p) {
     assert.ok(s.real <= CONFIG.segundosMax + 0.2, `duró ${s.real}`); assert.ok(s.historia.length <= s.g[0].aguante + s.g[1].aguante - 1);
     assert.ok(explicar(s).lineas.length > 0);
-    for (const x of s.g) assert.ok(Number.isFinite(x.x + x.y + x.postura + x.aire));
+    for (const x of s.g) assert.ok(Number.isFinite(x.x + x.y + x.postura));
   }
   const d = p.map(s => s.real).sort((a, b) => a - b), med = d[320]; assert.ok(med > 16 && med < 34, `mediana ${med}`);
   assert.ok(p.filter(s => s.fin.motivo === 'tiempo').length < 640 * 0.08);
@@ -217,7 +217,7 @@ test('cada estado hace lo suyo', () => {
   const p = (id, f) => { const v = [0, 1].map(k => { const s = crearCombate(g('toro'), g('tatu'), 5); if (k) s.g[0].estados[id] = { t: 1, total: 1 }; const a = f(s); for (let t = 0; t < 15; t++) avanzar(s); return Math.abs(f(s) - a); }); return v; };
   const s = crearCombate(g('toro'), g('tatu'), 5); s.g[0].postura = 80; s.g[0].estados.sangrando = { t: 9, total: 9 }; const o = crearCombate(g('toro'), g('tatu'), 5); o.g[0].postura = 80; for (let t = 0; t < 20; t++) { avanzar(s); avanzar(o); } assert.ok(s.g[0].postura < o.g[0].postura - 1);
   const [sin, lento] = p('lento', s => s.g[0].x); assert.ok(sin > 0 && lento < sin * 0.8, `${sin} ${lento}`);
-  const v = crearCombate(g('toro'), g('tatu'), 5), w = crearCombate(g('toro'), g('tatu'), 5); v.g[0].aire = w.g[0].aire = 60; v.g[0].estados.envenenado = { t: 9, total: 9 }; for (let t = 0; t < 20; t++) { avanzar(v); avanzar(w); } assert.ok(v.g[0].aire < w.g[0].aire - 1);
+  const v = crearCombate(g('toro'), g('tatu'), 5), w = crearCombate(g('toro'), g('tatu'), 5); v.g[0].postura = w.g[0].postura = 60; v.g[0].estados.envenenado = { t: 9, total: 9 }; for (let t = 0; t < 20; t++) { avanzar(v); avanzar(w); } assert.ok(v.g[0].postura < w.g[0].postura - 1);
   // Debilitado, el que pega gana menos. Expuesto, el que recibe la herida la recibe peor.
   const gana = id => { let n = 0; for (let i = 0; i < 400; i++) { const l = i & 1, s = crearCombate(g(C[(i >> 1) % 6]), g(C[(i / 12 | 0) % 6]), i * 7919 + 3); while (!s.fin) { s.g[l].estados[id] = { t: 1, total: 1 }; avanzar(s); } n += s.fin.ganador === l; } return n / 400; };
   for (const id of ['debilitado', 'expuesto']) assert.ok(gana(id) < 0.45, `${id}: ${gana(id)}`);

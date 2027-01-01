@@ -157,3 +157,43 @@ label{display:block;font-size:15px;font-weight:600}
   .reloj+.rincon,.marcador .rincon.der{grid-template-columns:auto 1fr}.reloj+.rincon b,.marcador .rincon.der b{grid-column:2}.reloj+.rincon .cruces,.marcador .rincon.der .cruces{grid-column:1}
   .medidor,.reloj+.rincon .medidor{grid-template-columns:1fr;font-size:12px;gap:1px}.barra{height:10px;border-width:2px}.barra.aire{height:8px}
 }
+
+/* ---------- Marcador fino arriba (pedido de Aibel, 1 de enero de 2027, como los juegos de pelea de celular) ----------
+   Nombre chico, la vida en tramos (uno por herida que aguanta) y el aguante debajo, finos. Las dos barras se achican
+   hacia el medio, donde está el reloj: se ve de un vistazo a quién le queda más. Rojo y azul quedan en el borde de la vida. */
+.marcador{padding:6px var(--r) 0 var(--l);gap:12px;align-items:start}
+.marcador .rincon,.marcador .reloj+.rincon,.marcador .rincon.der{flex:1 1 0;width:auto;max-width:440px;display:grid;grid-template-columns:1fr;gap:3px;padding:0;background:none;border:0;color:#fff}
+.marcador .reloj+.rincon,.marcador .rincon.der{justify-items:stretch;text-align:right}
+.marcador .rincon b,.marcador .reloj+.rincon b,.marcador .rincon.der b{grid-column:1;grid-row:auto;font-size:15px;line-height:1.1;-webkit-text-stroke:4px var(--tinta);paint-order:stroke fill}
+.marcador .rincon small{display:none}
+.marcador .rincon .cruces,.marcador .reloj+.rincon .cruces,.marcador .rincon.der .cruces{grid-column:1;grid-row:auto;display:flex;gap:2px;height:13px;padding:1px;background:#22123ab3;border:2px solid var(--rojo);outline:2px solid var(--tinta)}
+.marcador .reloj+.rincon .cruces,.marcador .rincon.der .cruces{flex-direction:row-reverse;border-color:var(--azul)}
+.marcador .cruces i{flex:1;width:auto;height:100%;border:0;transform:none;background:var(--oro)}.marcador .cruces i.si{background:none}
+.marcador .medidor,.marcador .reloj+.rincon .medidor,.marcador .rincon.der .medidor{grid-column:1;grid-template-columns:1fr;gap:0}
+.marcador .medidor span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.marcador .barra,.marcador .barra.aire{height:8px;border:2px solid var(--tinta);background:#22123ab3}.marcador .barra i{background:var(--agua);margin-left:auto}.marcador .barra.baja i{background:#ff6a4d}
+.marcador .reloj+.rincon .barra i,.marcador .rincon.der .barra i{margin-left:0}
+.marcador .reloj{background:none;padding:0 4px;font-size:22px;color:var(--hueso);-webkit-text-stroke:5px var(--tinta);paint-order:stroke fill;align-self:start}
+.marcador.cuatro .rincon{flex:1 1 40%}
+
+/* ---------- Habilidades como en los juegos de pelea de celular (pedido de Aibel, con sus capturas de referencia) ----------
+   Botones redondos, chicos y casi transparentes en la esquina de abajo a la derecha; a la izquierda, esquivar, la silla
+   y quién decide. Se ven si los buscás y no tapan la pelea. (Esquinas redondas solo acá: lo pidió él.) */
+.mandos{grid-template:"lado . ." auto ". . ." 1fr "acc . habs" auto "quien . habs" auto "saltos . habs" auto/auto 1fr auto}
+.mandos .toques{display:contents}.mandos .saltos{grid-area:saltos}.mandos .habilidades{grid-area:habs;justify-self:end;align-self:end}
+.habilidades{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-content:flex-start;gap:7px;width:auto;max-width:min(46vw,270px)}
+.habilidades button,.pelea .habilidades button[aria-disabled=true]{position:relative;flex:none;width:58px;height:58px;min-height:0;max-width:none;border-radius:50%;padding:4px;display:grid;place-items:center;background:#22123a73;color:var(--hueso);border:2px solid #fff0cf99;box-shadow:none;text-align:center}
+.habilidades .basica{padding:4px;border-color:var(--int)}
+.habilidades b{display:flex;flex-direction:column;align-items:center;gap:1px;font:700 10px/1.05 Asap,sans-serif;text-wrap:balance;-webkit-text-stroke:3px var(--tinta);paint-order:stroke fill}
+.habilidades b .ic{width:20px;height:20px;margin:0}
+.habilidades i{left:14px;right:auto;bottom:5px;height:3px;border-radius:2px;max-width:30px}
+.habilidades kbd{display:none}
+.habilidades button:hover:not([aria-disabled=true]),.habilidades .ya{background:#ffc02e99;color:var(--tinta);border-color:var(--oro)}.habilidades .ya b{-webkit-text-stroke:0}
+.pelea .habilidades button[aria-disabled=true]{opacity:.55}
+.saltos button{width:50px;height:50px;border-radius:50%;background:#fff0cf8c;border:2px solid var(--tinta);box-shadow:none}.saltos svg{width:24px;height:24px}
+.acciones button{min-height:36px;background:#22123a99;border-width:2px;box-shadow:none;font-size:13px}.palco{width:40px;height:40px}
+.quien button{min-height:32px;background:#22123a99;border-width:2px;box-shadow:none;font-size:12px}.quien button[aria-pressed=true]{background:var(--oro)}
+.habilidades p{max-width:200px;font-size:13px}
+@media(orientation:portrait){.habilidades{max-width:200px}}
+.pelea .mandos .habilidades button,.pelea .mandos .habilidades:has(button:nth-child(4)) button{width:58px;height:58px;min-height:0;padding:4px}.pelea .mandos .habilidades b,.pelea .mandos .habilidades:has(button:nth-child(4)) b{font-size:10px}
+.pelea .mandos .saltos button{width:50px;height:50px;padding:3px}

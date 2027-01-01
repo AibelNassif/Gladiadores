@@ -100,7 +100,7 @@ function termino(c) {
   const cayo = c.frente; c.cae[cayo] = s.fin.motivo; c.ev.push({ t: 'cae', de: cayo, a: 1, motivo: s.fin.motivo });
   if (!c.ayuda) { c.fin = { ganador: 1, motivo: s.fin.motivo }; return; }
   // Queda uno: pelea de frente contra el jefe, los dos con lo que traen.
-  const l = c.ayuda.l, G = c.g[l], J = s.g[1], de = (f, g) => ({ ...f, energia: g.aire, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } });
+  const l = c.ayuda.l, G = c.g[l], J = s.g[1], de = (f, g) => ({ ...f, energia: g.postura, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } });
   const n = crearCombate(de(c.fichas[l], G), de(c.fichas[1], J), (azar(c) * 2 ** 31) | 0, c.juez);
   for (const [a, b] of [[n.g[0], G], [n.g[1], J]]) Object.assign(a, { x: b.x, y: b.y, fx: b.fx, fy: b.fy, armadura: Math.min(a.armadura, b.armadura) });
   for (const [a, b] of [[n.g[0], s.g[0]], [n.g[1], J]]) { a.listo = Object.fromEntries(Object.entries(b.listo).map(([k, v]) => [k, v - s.t])); } // misma tribuna, reloj nuevo
@@ -116,7 +116,7 @@ export const publicoJefe = (c, bando, tipo) => c.fin ? { ok: false, motivo: 'fin
 export function fotoJefe(c) {
   const f = foto(c.s), duelo = { [c.frente]: f.g[0], 1: f.g[1] };
   const g = [0, 1, 2].map(l => {
-    const x = c.g[l], base = duelo[l] ?? { ...f.g[0], nombre: x.nombre, clase: x.clase, especie: x.especie, est: x.est === 'herido' ? 'herido' : 'libre', golpe: null, postura: Math.round(x.postura), aire: Math.round(x.aire), heridas: x.heridas, puntos: x.puntos, aguante: x.aguante, estilo: x.estilo, n: x.n, habs: {}, efectos: [], estados: {} };
+    const x = c.g[l], base = duelo[l] ?? { ...f.g[0], nombre: x.nombre, clase: x.clase, especie: x.especie, est: x.est === 'herido' ? 'herido' : 'libre', golpe: null, postura: Math.round(x.postura), aire: Math.round(x.postura), heridas: x.heridas, puntos: x.puntos, aguante: x.aguante, estilo: x.estilo, n: x.n, habs: {}, efectos: [], estados: {} };
     return { ...base, x: r2(x.x), y: r2(x.y), fx: r2(x.fx), fy: r2(x.fy), especie: x.especie, bando: l === 1 ? 1 : 0, contra: c.cae[l] || c.fin ? null : l === 1 ? c.frente : 1, fuera: !!c.cae[l], ayuda: !!c.ayuda && c.ayuda.l === l, jefe: l === 1 };
   });
   return { ...f, modo: 'jefe', t: r2(c.t), real: r2(c.real), fin: c.fin, ev: c.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, a: e.a, golpe: e.golpe, pesado: e.pesado } : e), proy: f.proy.map(p => ({ ...p, de: lugarDe(c, p.de) })), g };

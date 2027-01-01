@@ -25,7 +25,7 @@ export const iconoEstado = id => `<svg class="ic est-${id}" viewBox="-1 -1 26 26
 // ---------- Textos ----------
 // Qué le hace un estado a cada uno. rivales: [{ nombre, clase, n }]; con varios da el rango.
 const DANO = {
-  sangrando: (e, t) => `pierde ${entre(t, x => Math.round(x * e.guardia))} de guardia`, envenenado: (e, t) => `pierde ${entre(t, x => Math.round(x * e.aire))} de aire`,
+  sangrando: (e, t) => `pierde ${entre(t, x => Math.round(x * e.guardia))} de aguante`, envenenado: (e, t) => `pierde ${entre(t, x => Math.round(x * e.aire))} de aguante`,
   lento: () => 'se mueve y esquiva 30% menos', atontado: (e, t, r) => r.length && r.every(x => CLASES[x.clase].novato) ? 'es novato y no usa habilidades: no le hace nada' : 'se queda sin habilidades',
   expuesto: () => 'la próxima herida es más grave', debilitado: () => 'pega 25% menos', desarmado: () => 'solo se cubre y esquiva',
 };
@@ -37,13 +37,13 @@ export function pistaHab(clase, base, { yo, rango = 1, rivales = [], pide = '' }
   const h = conRango(base, rango || 1), a = h.activa, k = 0.9 + (rango || 1) * 0.1; let t = h.d, ef = '';
   if (a?.tipo === 'contra') t += ` Dura ${S(a.ventana)} s.`; if (a?.tipo === 'estado' && a.dura > 0.5) t += ` Dura ${S(a.dura)} s.`; if (!a) t += ' Siempre activa.';
   if (h.deja) { const d = durar(h.deja, rivales, k); ef = `Deja ${min(ESTADOS[h.deja].nombre)} ${aQuien(rivales)} ${entre(d, x => x)} s: ${DANO[h.deja](ESTADOS[h.deja], d, rivales)}. `; }
-  else if (h.golpe && yo) ef = `${aQuien(rivales).replace('a', 'A')} le saca ${Math.round(sacaGuardia(h.golpe, clase, interno(yo.fuerza)))} de guardia. `;
+  else if (h.golpe && yo) ef = `${aQuien(rivales).replace('a', 'A')} le saca ${Math.round(sacaGuardia(h.golpe, clase, interno(yo.fuerza)))} de aguante. `;
   return junta(h.nombre + (rango > 1 ? `, rango ${rango}` : '') + (pide ? ` (pide ${pide})` : ''), t, `${ef}Contra: ${h.c}.`);
 }
 const PROPIOS = { muralla: 'muralla', furia: 'furia', oculto: 'camuflaje' };
 export function pistaEstado(id, g, total) {
   if (PROPIOS[id]) { const h = CLASES[g.clase].habilidades.find(x => x.id === PROPIOS[id]); return junta(h.nombre, `${h.d} Dura ${S(total)} s.`, `Contra: ${h.c}.`); }
-  const e = ESTADOS[id]; const q = e.guardia ? ` y le saca ${Math.round(total * e.guardia)} de guardia` : e.aire ? ` y le saca ${Math.round(total * e.aire)} de aire` : id === 'atontado' && CLASES[g.clase].novato ? ', pero un novato no usa habilidades' : '';
+  const e = ESTADOS[id]; const q = e.guardia ? ` y le saca ${Math.round(total * e.guardia)} de aguante` : e.aire ? ` y le saca ${Math.round(total * e.aire)} de aguante` : id === 'atontado' && CLASES[g.clase].novato ? ', pero un novato no usa habilidades' : '';
   return junta(e.nombre, e.d, `A ${g.nombre} le dura ${S(total)} s${q}. Conviene ${e.c}.`);
 }
 export const pideTexto = (clase, h) => { const { maestria, ...q } = requisitos(clase, h); return Object.entries(q).map(([k, v]) => `${k} ${v}`).join(' y '); };

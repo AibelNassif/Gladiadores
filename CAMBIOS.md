@@ -42,6 +42,12 @@ Nada por ahora.
 
 ## Hecho
 
+### 2027-01-01 (noche) · Aguante: guardia y aire en una sola barra; marcador y habilidades como los juegos de pelea de celular (Claude, pedido de Aibel). VERSION 20
+- **Reglas:** `aire` dejó de existir; todo lo gasta y lo recupera `postura`, que ahora se llama aguante. Atacar cuesta `(4 + peso del golpe × 0,2) × CONFIG.aguante.golpe` (2,4); cubrir un golpe saca la mitad de lo de antes (`bloqueo` 0,5), así que cubrirse gasta menos que pegar. Una sola recuperación (`recupera` 6, más con resistencia y con `mod.aire`/`mod.temple`). Si llega a cero, el próximo golpe que entra lastima.
+- **Ajustes para que nada domine:** esquivar cuesta 8 (antes 11); Ir al frente gasta 0,8 al pegar; halcón y avispa recuperan más (`mod.aire` 0,3) y la avispa gasta menos al pegar (`mod.gasta` −0,35); veloz esquiva 2,7; roca contesta 0,3; técnico desarma 0,5; conocer al rival ayuda un poco más a cubrirse.
+- **Probado:** `npm test` 95 de 95 (dos pruebas se cambiaron solo porque miraban `aire`). `npm run balance 100`: clases entre 43 y 56 (antes 44 a 54), duración mediana 19 s, +20 en cualquier stat gana 56 a 61, tácticas piedra, papel o tijera, estilos entre 47 y 52.
+- **Pantalla:** marcador fino arriba (vida en tramos y aguante, achicándose hacia el reloj); habilidades redondas y casi transparentes abajo a la derecha; esquivar redondo, silla y quién decide abajo a la izquierda. Textos: "aire" y "guardia" como cansancio pasaron a "aguante".
+
 ### 2027-01-01 (tarde) · La pelea primero (Claude, pedido de Aibel)
 - En la tribuna solo queda **Tirar una silla**, al lado del palco. Alentar, gritar consejo y abuchear ya no tienen botón (`TRIBUNA` en `web/vista.js`); las reglas de `comun/` no cambiaron.
 - Habilidades como fichas chicas y oscuras (el color del elemento arriba, el nombre en Asap), esquivar solo con la flecha, quién decide más chico, carteles y números flotantes más chicos. En el celular parado el marcador va en menos alto. La arena se ve detrás de todo.

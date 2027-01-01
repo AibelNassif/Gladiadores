@@ -17,7 +17,7 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export class Vista {
   constructor(caja) {
-    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1, 2, 3].map(i => `${i === 1 ? '<span class="reloj">0:00</span>' : ''}<div class="rincon${i === 3 ? ' der' : ''}"${i > 1 ? ' hidden' : ''}><b></b><small></small><div class="cruces" role="img" data-pista="Heridas|Cada rombo es una herida que aguanta. Si se apagan todos, pierde.|Una herida grave apaga dos y una brutal, tres."></div><div class="medidor" data-pista="Guardia|Baja al cubrirse o con cada roce. Si se vacía, queda vendido.|Se recupera al separarse."><span>Guardia</span><div class="barra"><i></i></div></div><div class="medidor" data-pista="Aire|Se gasta al atacar, esquivar y usar habilidades.|Sin aire pega menos y casi no se defiende."><span>Aire</span><div class="barra aire"><i></i></div></div></div>`).join('')}</div>
+    caja.innerHTML = `<section aria-label="Arena" class="ring"><div class="marcador">${[0, 1, 2, 3].map(i => `${i === 1 ? '<span class="reloj">0:00</span>' : ''}<div class="rincon${i === 3 ? ' der' : ''}"${i > 1 ? ' hidden' : ''}><b></b><small></small><div class="cruces" role="img" data-pista="Vida|Cada tramo es una herida que aguanta. Si se apagan todos, pierde.|Una herida grave apaga dos y una brutal, tres."></div><div class="medidor" data-pista="Aguante|Pegar, esquivar y usar habilidades lo gastan; cubrirse un golpe, menos. Si se vacía, el próximo golpe que entra lastima.|Se recupera al separarse."><span>Aguante</span><div class="barra"><i></i></div></div></div>`).join('')}</div>
       <div class="pista"><canvas role="img" aria-label="Dos gladiadores mitad bestia peleando en la arena, vista desde arriba"></canvas><div class="flot" aria-hidden="true"></div>${[0, 1, 2, 3].map(() => '<div class="pies"></div><button type="button" class="viene" data-movil="1" hidden></button>').join('')}</div>
       <div class="cartel" aria-live="polite"></div><ul class="relato"></ul></section>`;
     const q = x => caja.querySelector(x);
@@ -45,10 +45,10 @@ export class Vista {
   marcar() {
     const s = this.s, n = s.real | 0; this.reloj.textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
     s.g.forEach((g, i) => {
-      const L = this.lados[i], h = L.querySelector('.cruces'), [ba, ai] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
+      const L = this.lados[i], h = L.querySelector('.cruces'), [ba] = L.querySelectorAll('.barra'), zonas = [...new Set(g.heridas.map(x => x.zona))];
       L.querySelector('b').textContent = g.nombre; L.classList.toggle('fuera', !!g.fuera); const sm = L.querySelector('small'), tx = (g.jefe ? `${ESPECIES[especieDe(g)].nombre}, jefe` : nombreDe(g)) + (g.estilo ? `, ${ESTILOS[g.estilo].nombre.toLowerCase()}` : '') + (zonas.length ? `, herido en ${zonas.map(z => ZONAS[z]).join(' y ')}` : ''); if (sm.dataset.t !== tx) { sm.dataset.t = tx; sm.innerHTML = icono(ESPECIES[especieDe(g)].ambiente) + '<span></span>'; sm.lastChild.textContent = tx; }
       if (h.dataset.n !== `${g.puntos}/${g.aguante}`) { h.dataset.n = `${g.puntos}/${g.aguante}`; h.setAttribute('aria-label', `${g.puntos} de ${g.aguante} heridas`); h.innerHTML = Array.from({ length: g.aguante }, (_, k) => `<i class="${k < g.puntos ? 'si' : ''}"></i>`).join(''); }
-      ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); ai.firstChild.style.width = g.aire + '%';
+      ba.firstChild.style.width = g.postura + '%'; ba.classList.toggle('baja', g.postura < 35); // una sola barra: aguante (guardia y aire juntos)
     });
   }
   // Estados al pie de cada uno, con cuenta regresiva, y arriba de la cabeza el aviso de una habilidad fuerte.
@@ -63,7 +63,7 @@ export class Vista {
       else if (V.dataset.h !== id) { V.className = 'viene'; const h = habDe(g.clase, id), r = s.g[g.contra ?? 1 - i] ?? g; V.dataset.h = id; V.innerHTML = `<span>${iconoEstado(h.deja ?? 'golpe')}</span>`; V.dataset.pista = `Viene ${h.nombre}|${h.d}|Contra: ${h.c}.`; V.setAttribute('aria-label', `Viene ${h.nombre}`); }
       const [x, y] = this.arena.aPantalla(b.x, 3.1, b.z); V.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; unaVez('viene', V, 3500);
     });
-    for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.aire < 25), '.aire']]) if (si >= 0) unaVez(c, this.lados[si].querySelector(q));
+    for (const [c, si, q] of [['heridas', s.g.findIndex(g => g.puntos), '.cruces'], ['guardia', s.g.findIndex(g => g.est === 'abierto'), '.barra'], ['aire', s.g.findIndex(g => g.postura < 25), '.barra']]) if (si >= 0) unaVez(c, this.lados[si].querySelector(q));
   }
   cartel(t, ms = 1200, sangre = false) { this.cart.innerHTML = t && '<span></span>'; if (t) this.cart.firstChild.textContent = t; this.cart.classList.toggle('sangre', sangre); clearTimeout(this.ct); this.ct = setTimeout(() => this.cart.textContent = '', ms); }
   decir(t) { const li = document.createElement('li'); li.textContent = t; this.rel.prepend(li); while (this.rel.children.length > 3) this.rel.lastChild.remove(); }
@@ -91,7 +91,7 @@ export class Vista {
       case 'estado': { const n = ESTADOS[e.estado].nombre; if (e.estado === 'desarmado') { this.cartel('¡Desarmado!'); this.metal(1700, 0.8, 0.16); this.ola(0.9); } else this.flota(o, n.toLowerCase(), 'r'); this.decir(`${A} deja ${n.toLowerCase()} a ${B}.`); break; }
       case 'firme': this.flota(e.de, 'se mantiene firme', 'g'); break;
       case 'habilidad': { const h = habDe(s.g[e.de].clase, e.hab); this.flota(e.de, h.nombre, 'g'); if (h.activa.tipo === 'golpe' || h.activa.tipo === 'estado') this.decir(`${A} usa ${h.nombre}.`); if (e.hab === 'camuflaje' || e.hab === 'furia') this.ola(0.6); break; }
-      case 'brama': this.cartel('¡Bramido!'); this.ruido(120, 0.6, 0.9); this.ola(1); this.decir(`${B} se queda sin aire con el bramido de ${A}.`); break;
+      case 'brama': this.cartel('¡Bramido!'); this.ruido(120, 0.6, 0.9); this.ola(1); this.decir(`${B} se queda sin aguante con el bramido de ${A}.`); break;
       case 'tiembla': this.cartel('¡Tiembla la arena!'); this.ruido(110, 0.5, 1); this.ola(0.8); this.decir(`${B} trastabilla con el golpe de ${A}.`); break;
       case 'aire': if (s.g[o].efectos.includes('oculto')) this.flota(o, 'era una sombra', 'o'); break;
       case 'contraataque': this.cartel(e.justo ? '¡Contraataque justo!' : '¡Contraataque!'); this.metal(1300, 0.7, 0.16); this.ola(1); this.decir(`${A} frena ${golpeDe(s.g[o].clase, e.golpe)} de ${B} y lo devuelve.`); break;

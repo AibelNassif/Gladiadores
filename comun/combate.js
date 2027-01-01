@@ -3,8 +3,9 @@
 // En vivo corre en el servidor. El navegador solo dibuja, así nadie puede adelantar el resultado.
 // NO usar Math.random, Date, ni Math.sin/cos/atan2/hypot acá: rompen las repeticiones.
 //
-// Idea: no hay barra de vida. Cada uno tiene GUARDIA, que sube y baja. Un golpe suelto no lastima:
-// desgasta la guardia. Lastima el golpe que entra cuando el rival quedó VENDIDO (guardia rota, parry
+// Idea: la vida son las heridas que aguanta. Cada uno tiene AGUANTE (postura), una sola barra que antes eran guardia y aire:
+// pegar, esquivar y usar habilidades lo gastan; cubrir un golpe, menos que tirarlo. Un golpe suelto no lastima:
+// desgasta el aguante. Lastima el golpe que entra cuando el rival quedó VENDIDO (sin aguante, parry
 // perfecto, finta comida, red, derribo, golpe al aire). Cada uno aguanta distinto (clase y resistencia) y cada
 // golpe quita 1, 2 o 3 según el arma y la fuerza. La mejor stat define el ESTILO, con una jugada propia.
 import { CLASES, ESPECIES, TACTICAS, ESTILOS, habilidadesDe, basicasDe, basicaDe, nivelesDe, ESTADOS, INMUNE, duraEstado, aguanteDe, estiloDe, ventajaDe, especieDe } from './clases.js';
@@ -12,19 +13,22 @@ import { EQUIPO, otraMano } from './equipo.js';
 import { crearCuatro, avanzarCuatro, fotoCuatro, publicoCuatro, explicarCuatro } from './cuatro.js'; // los cuatro a la vez: dos de estas peleas en la misma arena
 import { crearJefe, avanzarJefe, fotoJefe, publicoJefe, explicarJefe } from './jefe.js'; // dos contra un jefe del Coliseo
 
-export const VERSION = 19; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
+export const VERSION = 20; // subir si cambia cualquier regla o número: las repeticiones viejas dejan de valer
 
 export const CONFIG = {
   dt: 0.05,
   segundosMax: 70, // segundos reales, con cámara lenta incluida
   impacto: 1.5,     // cuánta guardia saca cada golpe: más alto, menos golpes para definir
+  // Aguante (pedido de Aibel, 1 de enero de 2027): guardia y aire son una sola barra. Atacar, esquivar y las habilidades la gastan;
+  // cubrir un golpe también, pero menos que tirarlo (bloqueo). Si llega a cero, el próximo golpe que entra lastima.
+  aguante: { recupera: 6, bloqueo: 0.5, golpe: 2.4, mod: 1 },
   dano: { leve: 1, grave: 2, brutal: 3 },
   arena: { rx: 6.2, ry: 6.2 }, // un círculo
   paso: { espera: 4, invul: 0.35, contra: 0.6, expone: 0.2 }, // esquivar a mano, hacia un costado: salva, pero no regala al rival como un esquive propio
   contraSaca: 45, // guardia que saca un contraataque a mano que no fue justo
   justo: 0.1, // contraataque tocado con menos de esto de anticipación: la herida es grave seguro
   parryMinimo: 0.4, // recién aprendido, el parry ya se intenta
-  dash: { vel: 8.5, dura: 0.22, costo: 11 },
+  dash: { vel: 8.5, dura: 0.22, costo: 8 },
   ayuda: { llega: 4.5, cada: [5, 7], ve: 0.6, guardia: 0.4, devuelve: 0.6 }, // cuatro.js: cuánto tarda en meterse, cada cuánto pega, qué tan seguido lo ven venir, cuánta guardia saca si lo ven y cuántas veces el que está solo le contesta
   cuatroMax: 100, // segundos de la pelea de cuatro, final incluida
   jefe: { cada: [4, 6], gira: 0.5, devuelve: 0.4 }, // jefe.js: cada cuánto pega el que ayuda, chance de que el jefe se dé vuelta si lo lastima, y de que le conteste si lo ve
@@ -92,7 +96,7 @@ function preparar(g, i, r) {
     muralla: 0, furia: 0, oculto: 0, clavado: 0, rapido: 0, apura: 0, filosa: false, pasos: 0, quedan: 0, entran: 0, encadena: false, // ver HACE
     n, deja: Object.fromEntries(habs.filter(h => h.deja).map(h => [h.id, { estado: h.deja, k: 0.9 + h.rango * 0.1 + (h.dominio ?? 0) * 0.03 }])), estados: {}, firme: 0, // estados: { sangrando: { t, total } }
     manual: false, pide: null, ventana: 0, justo: 0, moral: g.moral ?? 50,
-    postura: 100, aire: g.energia ?? 100, tope: 100, heridas: [...(g.arrastra?.heridas ?? [])], puntos: Math.min(g.arrastra?.puntos ?? 0, aguanteDe(g) - 1), aguante: aguanteDe(g), estilo: estiloDe(g), leido: false, impulso: 0, paso: 0, aMano: false, armadura: mod.armadura ?? 0,
+    postura: g.energia ?? 100, tope: 100, heridas: [...(g.arrastra?.heridas ?? [])], puntos: Math.min(g.arrastra?.puntos ?? 0, aguanteDe(g) - 1), aguante: aguanteDe(g), estilo: estiloDe(g), leido: false, impulso: 0, paso: 0, aMano: false, armadura: mod.armadura ?? 0,
     x: i ? 5 : -5, y: 0, vx: 0, vy: 0, fx: i ? -1 : 1, fy: 0,
     est: 'libre', te: 0, golpe: null, finta: false, ult: null, piensa: 0.3, mx: 0, my: 0, orbita: i ? 1 : -1,
     defiende: null, invul: 0, contra: 0, expuesto: 0, causa: null, red: 4, consejo: 0, entra: 0, sale: 0,
@@ -145,7 +149,7 @@ export function accionJugador(s, bando, { tipo, hab, valor }) {
   if (tipo === 'manual') { g.manual = !!valor; g.pide = null; return { ok: true }; }
   if (tipo === 'esquivar') { // lado 1 o -1: hacia cuál costado
     const r = s.g[1 - bando]; if (g.sinDash) return { ok: false, motivo: 'no-sabe' }; if (falta(s, g, 'paso') > 0) return { ok: false, motivo: 'espera' };
-    if (g.aire < CONFIG.dash.costo) return { ok: false, motivo: 'aire' }; if (!['libre', 'bloquea', 'recupera', 'prepara'].includes(g.est) || g.expuesto > 0) return { ok: false, motivo: 'vendido' };
+    if (g.postura < CONFIG.dash.costo) return { ok: false, motivo: 'aire' }; if (!['libre', 'bloquea', 'recupera', 'prepara'].includes(g.est) || g.expuesto > 0) return { ok: false, motivo: 'vendido' };
     const dx = g.x - r.x, dy = g.y - r.y, l = valor < 0 ? -1 : 1; g.lista.paso = s.t + CONFIG.paso.espera; g.defiende = null; dash(s, g, dx * 0.2 - dy * l, dy * 0.2 + dx * l, 'esquiva'); g.invul = CONFIG.paso.invul; g.paso = 0.5; return { ok: true };
   }
   return usar(s, g, hab, true);
@@ -158,17 +162,17 @@ const falta = (s, g, id) => id === 'red' ? g.red : Math.max(0, (g.lista[id] ?? 0
 function usar(s, g, id, aMano = false) {
   const h = Object.hasOwn(g.activas, id ?? '') ? g.activas[id] : null;
   if (!h) return { ok: false, motivo: 'no-tiene' }; if (falta(s, g, id) > 0) return { ok: false, motivo: 'espera' };
-  if (g.aire < COSTO[h.tipo] + 4) return { ok: false, motivo: 'aire' };
+  if (g.postura < COSTO[h.tipo] + 4) return { ok: false, motivo: 'aire' };
   if (trabado(g)) return { ok: false, motivo: tiene(g, 'atontado') ? 'atontado' : 'desarmado' };
   if (VENDIDO.includes(g.est) || g.est === 'herido') return { ok: false, motivo: 'vendido' };
   if (h.tipo === 'contragolpe') { // agua: se planta un segundo y espera el golpe
     if (!['libre', 'bloquea', 'recupera'].includes(g.est) || g.expuesto > 0) return { ok: false, motivo: 'vendido' };
-    g.lista[id] = s.t + h.espera; g.aire -= COSTO.contragolpe; g.est = 'contragolpe'; g.te = h.dura; g.golpe = null; g.finta = false; g.defiende = null; g.pide = null; g.mx = g.my = 0; g.vx *= 0.2; g.vy *= 0.2; g.intT = s.tick + 1;
+    g.lista[id] = s.t + h.espera; g.postura -= COSTO.contragolpe; g.est = 'contragolpe'; g.te = h.dura; g.golpe = null; g.finta = false; g.defiende = null; g.pide = null; g.mx = g.my = 0; g.vx *= 0.2; g.vy *= 0.2; g.intT = s.tick + 1;
     g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); return { ok: true };
   }
   if (h.tipo !== 'contra') { g.pide = { id, t: 2, solo: !aMano }; if (g.est === 'libre') g.piensa = 0; return { ok: true }; } // sale apenas pueda
   if (g.est === 'dash' || g.expuesto > 0) return { ok: false, motivo: 'vendido' };
-  g.lista[id] = s.t + h.espera; g.aire -= COSTO.contra; g.est = 'parry'; g.te = g.ventana = h.ventana; g.golpe = null; g.finta = false; g.defiende = null; g.pide = null; g.aMano = aMano;
+  g.lista[id] = s.t + h.espera; g.postura -= COSTO.contra; g.est = 'parry'; g.te = g.ventana = h.ventana; g.golpe = null; g.finta = false; g.defiende = null; g.pide = null; g.aMano = aMano;
   g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); return { ok: true };
 }
 
@@ -194,7 +198,7 @@ const HACE = {
 };
 function pasoLado(s, g, r) { const dx = r.x - g.x, dy = r.y - g.y; dash(s, g, dx * 0.55 - dy * g.orbita, dy * 0.55 + dx * g.orbita, 'esquiva'); g.piensa = 0; }
 function empezar(s, g, r, id) {
-  g.pide = null; g.lista[id] = s.t + g.activas[id].espera; g.aire = Math.max(0, g.aire - COSTO.estado); g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); HACE[id](s, g, r);
+  g.pide = null; g.lista[id] = s.t + g.activas[id].espera; g.postura = Math.max(0, g.postura - COSTO.estado); g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); HACE[id](s, g, r);
 }
 
 // Cuándo tirar cada habilidad. Devuelve de 0 a 1 qué tan buen momento es: el gladiador espera a que el rival quede
@@ -205,11 +209,11 @@ function momento(s, g, r, id, d) {
   if (g.golpes[id]?.basica) { const a = g.golpes[id]; if (!cruce && !vendido || r.invul > 0.2 || d > a.alcance + a.avance * 0.9 || r.est === 'contragolpe' && !a.atraviesa) return 0;
     if (a.atraviesa) return vendido ? 0 : ['bloquea', 'parry', 'contragolpe'].includes(r.est) ? 0.6 : d > 1.6 ? 0.05 : 0.01;
     return vendido ? (r.te > 1.1 ? 0.5 : 0) : ['recupera', 'aturdido'].includes(r.est) && r.te > 0.5 ? 0.25 : 0.025; }
-  if (h.tipo === 'red') return r.firme > 0 || d <= 2 || d >= 5 || r.est === 'dash' ? 0 : vendido ? 0 : ['recupera', 'aturdido', 'brama'].includes(r.est) || r.aire < 20 ? 0.8 : r.est === 'prepara' ? 0.45 : cruce ? 0.25 : 0.12;
+  if (h.tipo === 'red') return r.firme > 0 || d <= 2 || d >= 5 || r.est === 'dash' ? 0 : vendido ? 0 : ['recupera', 'aturdido', 'brama'].includes(r.est) || r.postura < 20 ? 0.8 : r.est === 'prepara' ? 0.45 : cruce ? 0.25 : 0.12;
   if (h.tipo === 'estado') switch (id) {
     case 'muralla': return cruce && !vendido && d > 1.2 && d < 4 ? (r.est === 'prepara' ? 0.8 : 0.3) : 0;
-    case 'bramido': return d > 2.9 && !vendido && !['dash', 'prepara'].includes(r.est) && (g.aire < 75 || r.aire < 50) ? 0.45 : 0;
-    case 'furia': return cruce && d < 2.8 && g.aire > 45 && (g.postura < 70 || r.postura < 65 || r.est === 'prepara') ? 0.5 : 0;
+    case 'bramido': return d > 2.9 && !vendido && !['dash', 'prepara'].includes(r.est) && (g.postura < 75 || r.postura < 50) ? 0.45 : 0;
+    case 'furia': return cruce && d < 2.8 && g.postura > 45 && (g.postura < 70 || r.postura < 65 || r.est === 'prepara') ? 0.5 : 0;
     case 'camuflaje': return cruce && d < 3.2 && !vendido && (r.est === 'prepara' || s.cruce.quien !== ind(s, g)) ? 0.45 : 0;
     default: return !vendido && d < 2.3 && (r.est === 'recupera' || r.est === 'prepara' && r.te > 0.1) ? 0.7 : 0; // mudanza
   }
@@ -236,7 +240,7 @@ function dash(s, g, x, y, motivo) {
   const l = largo(x, y) || 1; if (g.sinDash) { g.mx = x / l; g.my = y / l; return; } // todavía no aprendió: camina
   g.est = 'dash'; g.te = CONFIG.dash.dura * (motivo === 'esquiva' ? 0.75 : 1); g.golpe = null; g.finta = false; g.mx = x / l; g.my = y / l;
   g.invul = motivo === 'esquiva' ? 0.24 : 0;
-  if (!(motivo === 'esquiva' && g.mod.incansable && g.aire > 50)) g.aire = Math.max(0, g.aire - CONFIG.dash.costo * (1 + (g.mod.dash ?? 0)) * (herido(g, 'pierna') ? 1.4 : 1) * (g.estilo === 'veloz' ? 0.65 : 1.5 - g.agilidad * 0.01));
+  if (!(motivo === 'esquiva' && g.mod.incansable && g.postura > 50)) g.postura = Math.max(0, g.postura - CONFIG.dash.costo * (1 + (g.mod.dash ?? 0)) * (herido(g, 'pierna') ? 1.4 : 1) * (g.estilo === 'veloz' ? 0.65 : 1.5 - g.agilidad * 0.01));
   if (g.estilo === 'veloz' && motivo === 'entra') g.impulso = 0.9;
   if (motivo === 'esquiva' && tiene(g, 'sangrando')) g.estados.sangrando.doble = true;
   g.datos.dashes++; emitir(s, 'dash', g, { motivo });
@@ -263,7 +267,7 @@ function atacar(s, g, id, finta) {
   const r = s.g[1 - ind(s, g)], a = g.golpes[id];
   g.filosa = !finta && g.rapido > 0; g.est = 'prepara'; g.golpe = id; g.finta = finta;
   g.te = a.prep * (finta ? 0.7 : 1) * (1.16 - g.agilidad * 0.0032) * (herido(g, 'brazo') ? 1.12 : 1) * (g.impulso > 0 ? 0.7 : 1) * (g.rapido > 0 && !finta ? 1 - g.apura : 1);
-  g.leido = false; g.encadena = false; if (!finta) g.rapido = 0; g.aireVe = g.aire; g.aire = Math.max(0, g.aire - (finta ? 2 : 4 + a.postura * 0.2));
+  g.leido = false; g.encadena = false; if (!finta) g.rapido = 0; g.posturaVe = g.postura; g.postura = Math.max(0, g.postura - (finta ? 2 : (4 + a.postura * 0.2) * CONFIG.aguante.golpe * (TACTICAS[g.tactica]?.gasta ?? 1) * (1 + (g.mod.gasta ?? 0)))); // ir al frente está hecho para apretar: gasta menos
   g.datos[finta ? 'fintas' : 'ataques']++;
   if (a.basica && !finta) g.intT = s.tick + 1; // arranca algo que se avisa sobre la cabeza
   emitir(s, 'prepara', g, { golpe: id, finta, pesado: !!a.pesado });
@@ -289,9 +293,9 @@ function leer(s, r, g, a, id, finta) {
     const ve = lim(0.42 + (r.maestria - 50) * 0.004 + r.conoce * 0.002 + apoyo - (g.mod.creible ?? 0) - (g.maestria - 50) * 0.003, 0.05, 0.9);
     if (azar(s) < ve) { r.contra = 0.9; r.piensa = 0.05; emitir(s, 'finta-leida', r); return; }
   } else {
-    let p = 0.77 + (r.maestria - 50) * 0.003 + (r.agilidad - 50) * 0.002 + r.conoce * 0.0007 + apoyo + (TACTICAS[r.tactica].defensa ?? 0)
+    let p = 0.77 + (r.maestria - 50) * 0.003 + (r.agilidad - 50) * 0.002 + r.conoce * 0.001 + apoyo + (TACTICAS[r.tactica].defensa ?? 0)
       + Math.min(visto, 6) * 0.0003 * r.conoce - (g.maestria - 50) * 0.003 - (g.moral - 50) * 0.001;
-    if (r.aire < 15) p *= 0.65;
+    if (r.postura < 15) p *= 0.65;
     if (r.est === 'recupera') p *= 0.8; // volver a la guardia a mitad de un golpe cuesta
     if (azar(s) > lim(p, 0.25, 0.96)) return;
   }
@@ -301,7 +305,7 @@ function leer(s, r, g, a, id, finta) {
   const d = CLASES[r.clase].def, pesos = {
     bloqueo: d.bloqueo * (1 - (a.rodea ?? 0) * 0.35),
     parry: a.pesado || r.sinParry || tiene(r, 'desarmado') ? 0 : d.parry * (Math.max(CLASES[r.clase].novato ? CONFIG.parryMinimo : 0, destreza(r.maestria)) + Math.max(0, r.maestria - 50) * 0.03 + (r.mod.parry ?? 0)),
-    esquive: r.sinDash || r.aire < CONFIG.dash.costo ? 0 : 1.5 * d.esquive * (destreza(r.agilidad) + (r.mod.esquive ?? 0)) * (r.estilo === 'veloz' ? ESTILOS.veloz.esquiva : 1) * (herido(r, 'pierna') ? 0.6 : 1) * (tiene(r, 'lento') ? 1 - ESTADOS.lento.menos : 1) * (tiene(r, 'sangrando') ? 1 - r.maestria * 0.005 : 1), // con oficio, el que sangra esquiva menos
+    esquive: r.sinDash || r.postura < CONFIG.dash.costo ? 0 : 1.5 * d.esquive * (destreza(r.agilidad) + (r.mod.esquive ?? 0)) * (r.estilo === 'veloz' ? ESTILOS.veloz.esquiva : 1) * (herido(r, 'pierna') ? 0.6 : 1) * (tiene(r, 'lento') ? 1 - ESTADOS.lento.menos : 1) * (tiene(r, 'sangrando') ? 1 - r.maestria * 0.005 : 1), // con oficio, el que sangra esquiva menos
   };
   let n = azar(s) * (pesos.bloqueo + pesos.parry + pesos.esquive), tipo = 'bloqueo';
   for (const k in pesos) { n -= pesos[k]; if (n <= 0) { tipo = k; break; } }
@@ -346,7 +350,7 @@ function contraatacar(s, g, r, a, id, d, nx, ny) {
 function impacto(s, g, r) {
   const a = g.golpes[g.golpe], id = g.golpe, dx = r.x - g.x, dy = r.y - g.y, d = largo(dx, dy) || 1, nx = dx / d, ny = dy / d;
   const frente = -(nx * r.fx + ny * r.fy), D = g.datos;
-  const fuerza = a.postura * (1 + g.ventaja) * CONFIG.impacto * (0.5 + g.fuerza * 0.01) * (1 + (g.mod.rompe ?? 0)) * (herido(g, 'brazo') ? 0.85 : 1) * (g.aire < 15 ? 0.75 : 1) * (tiene(g, 'debilitado') ? 1 - ESTADOS.debilitado.menos : 1) * (0.9 + g.moral * 0.002)
+  const fuerza = a.postura * (1 + g.ventaja) * CONFIG.impacto * (0.5 + g.fuerza * 0.01) * (1 + (g.mod.rompe ?? 0)) * (herido(g, 'brazo') ? 0.85 : 1) * (g.postura < 15 ? 0.75 : 1) * (tiene(g, 'debilitado') ? 1 - ESTADOS.debilitado.menos : 1) * (0.9 + g.moral * 0.002)
     * (g.encadena ? 1 + (g.mod.filoCadena ?? 0) : 1) * (a.serie && g.quedan < a.serie - 1 ? a.floja ?? 1 : 1)
     * (0.95 + s.t * 0.007 + Math.max(0, s.t - 30) * 0.05); // si se estira, el cansancio la define // con los minutos la guardia pesa: el final siempre es más peligroso
   g.est = 'recupera'; g.te = a.rec; g.golpe = null; g.ult = id;
@@ -359,7 +363,7 @@ function impacto(s, g, r) {
       else if (g.entran >= a.serie) dejar(s, g, r, id);
       return;
     }
-    const n = a.sigue; if (!n || g.aire < 14 || g.est !== 'recupera' || s.fin) return;
+    const n = a.sigue; if (!n || g.postura < 14 || g.est !== 'recupera' || s.fin) return;
     if (azar(s) < 0.3 + g.maestria * 0.004 + (g.mod.cadena ?? 0)) { atacar(s, g, n, false); g.encadena = true; }
   };
   // Básicas (BASICAS en clases.js). Tierra le gana a aire: la estocada que llega mientras carga se come el golpe cargado.
@@ -422,7 +426,7 @@ function impacto(s, g, r) {
     if (prende()) return;
     if (a.engancha && azar(s) < a.engancha * (1 - (r.mod.zafa ?? 0)) * (0.7 + g.maestria * 0.006)) {
       r.x -= nx * 0.4; r.y -= ny * 0.4; abrir(s, r, 'gancho', 1.1);
-    } else desgastar(s, r, fuerza * (1 - absorbe) * (1 - (r.mod.bloqueo ?? 0)), 'postura');
+    } else desgastar(s, r, fuerza * CONFIG.aguante.bloqueo * (1 - absorbe) * (1 - (r.mod.bloqueo ?? 0)), 'postura'); // cubrirse gasta menos que pegar
     if (g.estilo === 'demoledor' && r.est !== 'abierto' && azar(s) < ESTILOS.demoledor.sacude) { r.est = 'aturdido'; r.te = 0.45; r.contra = 0; emitir(s, 'sacude', g, ev); }
     return seguir();
   }
@@ -522,15 +526,15 @@ function decidir(s, g, r) {
     if (id === 'red' ? d > 1.2 && d < 5.5 : d <= a.alcance + a.avance * 0.9 && d > (a.cerca ?? 0)) {
       if (g.pide.solo && id !== 'red' && momento(s, g, r, id, d) <= 0) { g.pide = null; return ir(0, 0.6); } // el momento ya pasó: la guarda
       g.pide = null; g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); if (id === 'red') return tirarRed(s, g, r, d);
-      g.aire = Math.max(0, g.aire - COSTO.golpe * 0.5); g.lista[id] = s.t + g.activas[id].espera; atacar(s, g, id, false); g.quedan = (a.serie ?? 1) - 1; g.entran = 0; return;
+      g.postura = Math.max(0, g.postura - COSTO.golpe * 0.5); g.lista[id] = s.t + g.activas[id].espera; atacar(s, g, id, false); g.quedan = (a.serie ?? 1) - 1; g.entran = 0; return;
     }
-    return id === 'red' && d <= 1.2 || a && d <= (a.cerca ?? 0) ? ir(-1, 0.3) : d > 3.4 && g.aire > 25 ? dash(s, g, nx, ny, 'entra') : ir(1, 0);
+    return id === 'red' && d <= 1.2 || a && d <= (a.cerca ?? 0) ? ir(-1, 0.3) : d > 3.4 && g.postura > 25 ? dash(s, g, nx, ny, 'entra') : ir(1, 0);
   }
   if (tiene(g, 'desarmado')) return ir(-1, 0.6); // sin arma: toma distancia y se cubre
   if (g.noPega > 0 && !VENDIDO.includes(r.est)) return ir(-0.4, 0.7, 0.7); // leyó el contragolpe: no le pega hasta que se le pase
   if (g.pasos > 0) { g.pasos--; return pasoLado(s, g, r); }
   if (!g.manual && !trabado(g) && s.fase !== 'pausa' && !g.defiende) for (const id of g.ordenSolo ??= Object.keys(g.activas).sort((x, y) => !!basicaDe(x) - !!basicaDe(y))) { // las de su clase primero: las básicas son para cuando no hay nada mejor
-    const h = g.activas[id]; if (h.tipo === 'contra' || falta(s, g, id) > 0 || h.tipo !== 'red' && g.aire < 18) continue;
+    const h = g.activas[id]; if (h.tipo === 'contra' || falta(s, g, id) > 0 || h.tipo !== 'red' && g.postura < 18) continue;
     const m = momento(s, g, r, id, d); if (m <= 0 || azar(s) >= m * (0.5 + g.maestria * 0.006)) continue;
     if (h.tipo === 'red') { g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); return tirarRed(s, g, r, d); }
     if (usar(s, g, id).ok) return g.est === 'contragolpe' ? undefined : decidir(s, g, r);
@@ -538,11 +542,11 @@ function decidir(s, g, r) {
   if (g.muralla > 0 && !VENDIDO.includes(r.est)) { // avanza detrás del escudo y, si llega, empuja
     const e = lista.find(([, a]) => a.tipo === 'escudo'); if (e && azar(s) < 0.35) return atacar(s, g, e[0], false); return ir(1, 0);
   }
-  if (g.mod.chorro && d < 1.5 && g.aire > 20 && falta(s, g, 'chorro') <= 0 && !VENDIDO.includes(r.est) && azar(s) < g.mod.chorro) { g.lista.chorro = s.t + 4; dash(s, g, -nx - g.x * 0.15, -ny - g.y * 0.15, 'sale'); g.invul = 0.15; return; }
+  if (g.mod.chorro && d < 1.5 && g.postura > 20 && falta(s, g, 'chorro') <= 0 && !VENDIDO.includes(r.est) && azar(s) < g.mod.chorro) { g.lista.chorro = s.t + 4; dash(s, g, -nx - g.x * 0.15, -ny - g.y * 0.15, 'sale'); g.invul = 0.15; return; }
   // 1. Rival vendido: a definir.
   if (VENDIDO.includes(r.est) && r.te > 0.2) {
     if (lista.length) return atacar(s, g, elegir(a => (a.prep < r.te ? 1 : 0.05) * (a.tipo === 'escudo' ? (r.puntos ? 0.5 : 0.15) : 0.4 + a.filo * 3)), false);
-    if (d > 2.6 && g.aire > 12) return dash(s, g, nx, ny, 'entra');
+    if (d > 2.6 && g.postura > 12) return dash(s, g, nx, ny, 'entra');
     return ir(1, 0);
   }
   if (g.defiende) return ir(-0.3, 0.4, 0.6);
@@ -556,7 +560,7 @@ function decidir(s, g, r) {
   }
   if (g.sale > 0) {
     g.sale = 0;
-    if (d < 2.6 && g.aire > 35) return dash(s, g, -nx * 0.8 - ny * g.orbita * 0.8, -ny * 0.8 + nx * g.orbita * 0.8, 'sale');
+    if (d < 2.6 && g.postura > 35) return dash(s, g, -nx * 0.8 - ny * g.orbita * 0.8, -ny * 0.8 + nx * g.orbita * 0.8, 'sale');
   }
   const lejos = d - (c.dist + T.dist);
   // 4. Estudio: giran, amagan y miden. Casi nadie pega.
@@ -566,13 +570,13 @@ function decidir(s, g, r) {
   }
   // 5. Cruce
   const mio = s.cruce.quien === ind(s, g);
-  if (g.aire < 14 && s.t < 45) return ir(-0.8, 0.5, 0.8); // sin aire: sobrevivir
-  if (lista.length && azar(s) < lim(T.ataca * (mio ? 1.25 : 0.7) + (g.moral - 50) * 0.002 + (g.impulso > 0 ? 0.3 : 0) - (g.aire < 30 ? 0.15 : 0) - (r.est === 'prepara' ? 0.3 : 0), 0.05, 0.95)) {
+  if (g.postura < 14 && s.t < 45) return ir(-0.8, 0.5, 0.8); // sin aguante: sobrevivir
+  if (lista.length && azar(s) < lim(T.ataca * (mio ? 1.25 : 0.7) + (g.moral - 50) * 0.002 + (g.impulso > 0 ? 0.3 : 0) - (g.postura < 30 ? 0.15 : 0) - (r.est === 'prepara' ? 0.3 : 0), 0.05, 0.95)) {
     const finta = r.est === 'libre' && !r.defiende && azar(s) < 0.04 + T.finta + (g.mod.finta ?? 0) + (g.maestria - 40) * 0.003;
     return atacar(s, g, elegir(a => a.peso), finta);
   }
-  if (mio && d > c.dist + 0.8 && g.aire > 30 && azar(s) < g.agilidad * 0.008 + (g.mod.entra ?? 0)) return dash(s, g, nx - ny * g.orbita * 0.4, ny + nx * g.orbita * 0.4, 'entra');
-  if (g.estilo === 'veloz' && d < 2.6 && g.aire > 35 && r.est === 'libre' && azar(s) < 0.2) return dash(s, g, nx * 0.3 - ny * g.orbita, ny * 0.3 + nx * g.orbita, 'entra'); // le gana el costado
+  if (mio && d > c.dist + 0.8 && g.postura > 30 && azar(s) < g.agilidad * 0.008 + (g.mod.entra ?? 0)) return dash(s, g, nx - ny * g.orbita * 0.4, ny + nx * g.orbita * 0.4, 'entra');
+  if (g.estilo === 'veloz' && d < 2.6 && g.postura > 35 && r.est === 'libre' && azar(s) < 0.2) return dash(s, g, nx * 0.3 - ny * g.orbita, ny * 0.3 + nx * g.orbita, 'entra'); // le gana el costado
   ir(lim((mio ? d - c.dist * 0.85 : lejos) * 1.3, -1, 1), T.orbita * 0.8 + 0.2, mio ? 1 : 0.85);
 }
 
@@ -582,7 +586,7 @@ export const intencionDe = g => g.est === 'contragolpe' ? 'agua' : g.est === 'pr
 // El que pelea solo mira el círculo del rival: con más maestría lo lee más seguido y contesta con lo que le gana, si lo tiene listo.
 // Si no tiene la respuesta: ante el contragolpe no le pega hasta que se le pase; ante lo demás se defiende como siempre.
 export const lecturaDe = g => lim(0.2 + (g.maestria - 15) * 0.009 + (g.mod.leer ?? 0), 0.15, 0.9);
-const listaYa = (s, g, id) => !!g.activas[id] && falta(s, g, id) <= 0 && g.aire >= COSTO[g.activas[id].tipo] + 4;
+const listaYa = (s, g, id) => !!g.activas[id] && falta(s, g, id) <= 0 && g.postura >= COSTO[g.activas[id].tipo] + 4;
 function intencion(s, g, r) {
   const el = intencionDe(r); if (!el || g.vio === r.intT) return; g.vio = r.intT;
   const lee = lecturaDe(g); if (azar(s) >= lee) return;
@@ -595,7 +599,7 @@ function responder(s, g, r, id) {
   if (s.fin || trabado(g) || VENDIDO.includes(g.est) || ['herido', 'dash', 'prepara', 'contragolpe'].includes(g.est) || g.expuesto > 0 || !listaYa(s, g, id) || r.est === 'herido' || s.fase === 'pausa') return;
   if (g.activas[id].tipo === 'contragolpe') return void usar(s, g, id);
   const a = g.golpes[id], d = largo(r.x - g.x, r.y - g.y); if (d > a.alcance + a.avance * 0.95) return;
-  g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); g.aire = Math.max(0, g.aire - COSTO.golpe * 0.5); g.lista[id] = s.t + g.activas[id].espera; g.defiende = null; atacar(s, g, id, false);
+  g.datos.habilidades++; g.usos[id] = (g.usos[id] ?? 0) + 1; emitir(s, 'habilidad', g, { hab: id }); g.postura = Math.max(0, g.postura - COSTO.golpe * 0.5); g.lista[id] = s.t + g.activas[id].espera; g.defiende = null; atacar(s, g, id, false);
 }
 
 function actualizar(s, g, r) {
@@ -603,16 +607,16 @@ function actualizar(s, g, r) {
   g.te -= dt; g.piensa -= dt;
   for (const k of ['invul', 'contra', 'red', 'consejo', 'expuesto', 'impulso', 'justo', 'paso', 'muralla', 'oculto', 'clavado', 'rapido', 'firme', 'noPega']) g[k] = Math.max(0, g[k] - dt);
   if (tiene(g, 'sangrando') && g.postura > 1 && !VENDIDO.includes(g.est)) g.postura = Math.max(1, g.postura - ESTADOS.sangrando.guardia * (g.estados.sangrando.doble ? 2 : 1) * dt); // desgasta, pero no abre solo
-  if (tiene(g, 'envenenado')) g.aire = Math.max(0, g.aire - ESTADOS.envenenado.aire * dt);
+  if (tiene(g, 'envenenado')) g.postura = Math.max(0, g.postura - ESTADOS.envenenado.aire * dt);
   for (const k in g.estados) if ((g.estados[k].t -= dt) <= 0) delete g.estados[k];
-  if (g.furia > 0 && (g.furia -= dt) <= 0) { g.furia = 0; g.aire = Math.min(g.aire, 12); } // se vació
+  if (g.furia > 0 && (g.furia -= dt) <= 0) { g.furia = 0; g.postura = Math.min(g.postura, 12); } // se vació
   if (g.pide && (g.pide.t -= dt) <= 0) g.pide = null;
   if (g.ventana > 0 && (g.ventana -= dt) <= 0) { g.ventana = 0; if (g.est === 'parry') { g.est = 'recupera'; g.te = 0.35; g.expuesto = 0.35; g.causa = 'apurado'; emitir(s, 'contra-falla', g); } }
   if (g.defiende && (g.defiende.en -= dt) <= 0) defender(s, g, r);
   if (!s.fin) intencion(s, g, r);
   if (g.responde && (g.responde.en -= dt) <= 0) { const id = g.responde.id; g.responde = null; responder(s, g, r, id); }
   if (g.te <= 0 && g.est !== 'libre') {
-    if (g.est === 'brama') { const f = g.activas.bramido.fuerza; g.est = 'libre'; r.aire = Math.max(0, r.aire - f); g.aire = Math.min(g.tope, g.aire + f); r.moral = lim(r.moral - 4, 0, 100); emitir(s, 'brama', g); dejar(s, g, r, 'bramido'); }
+    if (g.est === 'brama') { const f = g.activas.bramido.fuerza; g.est = 'libre'; r.postura = Math.max(0, r.postura - f); g.postura = Math.min(g.tope, g.postura + f); r.moral = lim(r.moral - 4, 0, 100); emitir(s, 'brama', g); dejar(s, g, r, 'bramido'); }
     else if (g.est === 'prepara' && !g.finta) impacto(s, g, r);
     else if (g.est === 'prepara') { // fin de la finta
       g.est = 'libre'; g.golpe = null; g.finta = false; g.piensa = 0.1;
@@ -631,7 +635,7 @@ function actualizar(s, g, r) {
   if (g.est === 'libre' && g.piensa <= 0) decidir(s, g, r);
 
   let tx = 0, ty = 0, ac = 9;
-  const v = g.vel * (0.82 + g.agilidad * 0.0036) * (g.aire < 20 ? 0.8 : 1) * (herido(g, 'pierna') ? 0.82 : 1) * (tiene(g, 'lento') ? 1 - ESTADOS.lento.menos : 1);
+  const v = g.vel * (0.82 + g.agilidad * 0.0036) * (g.postura < 20 ? 0.8 : 1) * (herido(g, 'pierna') ? 0.82 : 1) * (tiene(g, 'lento') ? 1 - ESTADOS.lento.menos : 1);
   if (g.est === 'libre') { tx = g.mx * v; ty = g.my * v; }
   if (g.est === 'bloquea') { tx = g.mx * v * 0.3; ty = g.my * v * 0.3; }
   if (g.est === 'dash') { tx = g.mx * CONFIG.dash.vel; ty = g.my * CONFIG.dash.vel; ac = 60; }
@@ -656,10 +660,10 @@ function actualizar(s, g, r) {
   }
   if (g.est !== 'dash') g.frenado = false;
   const calma = s.fase !== 'cruce';
-  if (g.aire < 15) g.datos.sinAire += dt;
+  if (g.postura < 15) g.datos.sinAire += dt;
   if (g.est === 'libre' || g.est === 'recupera') {
-    g.aire = Math.min(g.tope, g.aire + (2.9 + g.resistencia * 0.02) * (1 + (g.mod.aire ?? 0)) * (calma ? 1.5 : 1) * dt);
-    g.postura = Math.min(100, g.postura + (3 + g.resistencia * 0.01) * (1 + (g.mod.temple ?? 0)) * (calma ? 2 : 0.8) * dt);
+    // Aguante: una sola barra (antes guardia y aire). Se recupera quieto o entre golpes, más lejos del cruce.
+    g.postura = Math.min(g.tope, g.postura + CONFIG.aguante.recupera * (1 + g.resistencia * 0.006) * (1 + ((g.mod.aire ?? 0) + (g.mod.temple ?? 0)) * CONFIG.aguante.mod) * (calma ? 1.7 : 0.9) * dt);
   }
 }
 
@@ -671,7 +675,7 @@ function ritmo(s) {
     if (quieto && (s.cruce.golpes >= s.cruce.max || s.faseT <= 0)) { s.fase = 'estudio'; s.faseT = 0.8 + azar(s) * 1.2; s.cruce = null; for (const g of s.g) g.sale = azar(s) < 0.6 ? 1 : 0; }
   } else if (s.faseT <= 0) {
     if (s.fase === 'pausa') { s.fase = 'estudio'; s.faseT = 0.5; return; }
-    const w = s.g.map(g => TACTICAS[g.tactica].inicia * (0.5 + g.moral * 0.01) * (0.3 + g.aire * 0.007) * (g.postura < 35 ? 0.5 : 1));
+    const w = s.g.map(g => TACTICAS[g.tactica].inicia * (0.5 + g.moral * 0.01) * (0.3 + g.postura * 0.007) * (g.postura < 35 ? 0.5 : 1));
     const quien = azar(s) * (w[0] + w[1]) < w[0] ? 0 : 1;
     s.fase = 'cruce'; s.faseT = 6; s.cruce = { quien, golpes: 0, max: 2 + Math.floor(azar(s) * 4) };
     s.ev.push({ t: 'cruce', de: quien });
@@ -725,14 +729,14 @@ const fotoUno = s => ({
   t: r2(s.t), real: r2(s.real), vel: velocidad(s), fase: s.fase, juez: s.juez, ojo: s.ojo && (s.ojo.est === 'va' || s.ojo.est === 'vuelve' ? { est: s.ojo.est, t: r2(s.ojo.t), dura: s.ojo.dura } : { est: s.ojo.est }), /* cuánto le queda de cada lado no se dice: hay que mirarlo */ fin: s.fin, ev: s.ev.map(e => e.t === 'prepara' ? { t: e.t, de: e.de, golpe: e.golpe, pesado: e.pesado } : e), // sin decir si es finta: quien juega a mano haría trampa
   proy: s.proy.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), x0: r2(p.x0), y0: r2(p.y0), t: r2(p.t) })),
   g: s.g.map(g => ({ nombre: g.nombre, clase: g.clase, especie: g.especie, x: r2(g.x), y: r2(g.y), fx: r2(g.fx), fy: r2(g.fy), est: g.est, te: g.est === 'prepara' ? +(g.te > 0.1) : r2(g.te), /* el tiempo justo y el aire gastado delatarían la finta */ manual: g.manual, intencion: intencionDe(g), ventana: r2(g.ventana), ventaja: g.ventaja, paso: r2(falta(s, g, 'paso')), habs: Object.fromEntries(Object.keys(g.activas).map(k => [k, r2(falta(s, g, k))])), golpe: g.golpe, ult: g.ult,
-    postura: Math.round(g.postura), aire: Math.round(g.est === 'prepara' ? g.aireVe : g.aire), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),
+    postura: Math.round(g.est === 'prepara' ? g.posturaVe : g.postura), aire: Math.round(g.est === 'prepara' ? g.posturaVe : g.postura), moral: Math.round(g.moral), heridas: g.heridas, puntos: g.puntos, aguante: g.aguante, estilo: g.estilo, armadura: g.armadura, sabe: !g.sinDash, efectos: ['muralla', 'furia', 'oculto'].filter(k => g[k] > 0), n: g.n, firme: r2(g.firme),
     estados: Object.fromEntries([...Object.entries(g.estados).map(([k, e]) => [k, [r2(e.t), r2(e.total)]]), ...[['muralla', 'muralla'], ['furia', 'furia'], ['oculto', 'camuflaje']].filter(([k]) => g[k] > 0).map(([k, h]) => [k, [r2(g[k]), g.activas[h].dura]])]), // cuánto falta y cuánto dura
     red: r2(g.red),
     listo: Object.fromEntries(Object.entries(g.listo).map(([k, v]) => [k, r2(v)])) })),
 });
 
 const CAUSAS = {
-  postura: ['le rompieron la guardia', 'Entrenar resistencia para sostener la guardia.'],
+  postura: ['se quedó sin aguante', 'Entrenar resistencia: da más aguante y lo recupera antes.'],
   parry: ['le desviaron el ataque', 'Subir la maestría, o probar una táctica con más fintas.'],
   finta: ['se comió una finta', 'Subir la maestría, en su clase o en la del rival, para no caer en engaños.'],
   esquive: ['atacó y el rival ya no estaba', 'Entrenar agilidad para recuperarse antes.'],
@@ -765,6 +769,6 @@ export function explicar(s) {
     return peor ? CAUSAS[peor]?.[1] ?? CAUSAS.postura[1] : i === w ? 'Salió sin una herida. Así se gana.' : 'Llegar descansado y con la moral alta ayuda en peleas así.';
   });
   if (L.ventaja <= -0.1) lineas.push(`${L.nombre} peleó con una táctica que le hacía el juego al rival.`);
-  if (L.datos.sinAire > 6) lineas.push(`${L.nombre} estuvo ${Math.round(L.datos.sinAire)} segundos sin aire.`);
+  if (L.datos.sinAire > 6) lineas.push(`${L.nombre} estuvo ${Math.round(L.datos.sinAire)} segundos sin aguante.`);
   return { lineas, consejo: consejos[1 - w], consejos };
 }

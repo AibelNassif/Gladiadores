@@ -99,7 +99,7 @@ function termino(c, k) {
 }
 // Los dos que quedaron, uno de cada ludus, en el medio de la arena con lo que les quedó.
 function final(c, la, lb) {
-  const de = l => { const g = c.g[l], [x, y, fx, fy] = pos(c, l); return { f: { ...c.fichas[l], energia: g.aire, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } }, x, y, fx, fy }; };
+  const de = l => { const g = c.g[l], [x, y, fx, fy] = pos(c, l); return { f: { ...c.fichas[l], energia: g.postura, moral: g.moral, arrastra: { puntos: g.puntos, heridas: g.heridas } }, x, y, fx, fy }; };
   const A = de(la), B = de(lb), s = crearCombate(A.f, B.f, (azar(c) * 2 ** 31) | 0, c.juez);
   for (const [g, o, l] of [[s.g[0], A, la], [s.g[1], B, lb]]) Object.assign(g, { x: o.x, y: o.y, fx: o.fx, fy: o.fy, usos: { ...c.g[l].usos } }); // lo usado en su duelo cuenta para el dominio
   s.real = Math.max(0, c.real - (CONFIG.cuatroMax - CONFIG.segundosMax)); s.fase = 'estudio'; s.faseT = 1;

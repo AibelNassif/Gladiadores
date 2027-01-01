@@ -27,7 +27,7 @@
 
 // Tres ambientes, dos bestias en cada uno. Agua le gana a tierra, tierra a aire y aire a agua.
 export const AMBIENTES = {
-  agua: { nombre: 'Agua', vence: 'tierra', d: 'Estrategas con mucho aire: cansan, atrapan y esperan el momento.' },
+  agua: { nombre: 'Agua', vence: 'tierra', d: 'Estrategas con mucho aguante: cansan, atrapan y esperan el momento.' },
   tierra: { nombre: 'Tierra', vence: 'aire', d: 'Pesados y lentos: aguantan o parten al medio.' },
   aire: { nombre: 'Aire', vence: 'agua', d: 'Ágiles y livianos: esquivan, entran y salen. Aguantan poco.' },
 };
@@ -75,8 +75,8 @@ export const CLASES = {
       { id: 'partir', nv: 9, op: 'a', nombre: 'Partir al medio', d: 'El golpe más fuerte del juego. Se ve venir.', c: 'esquivar o alejarse', activa: { tipo: 'golpe', espera: 22 }, golpe: { nombre: 'un golpe para partir al medio', tipo: 'salto', alcance: 2.0, avance: 1.8, prep: 0.8, rec: 0.95, postura: 62, filo: 0.8, peso: 1.4, pesado: true } },
       { id: 'testarudo', nv: 4, op: 'b', nombre: 'Testarudo', d: 'Se come una herida leve y contesta seguro.', c: 'una finta', deja: 'atontado', activa: { tipo: 'contra', ventana: 0.6, espera: 12, efecto: 'testarudo' }, mod: { temple: 0.2 } },
       { id: 'cuero', nv: 5, op: 'b', nombre: 'Cuero duro', d: 'La primera herida leve no le entra.', c: 'un golpe grave', mod: { armadura: 1 }, r2: { mod: { armadura: 1, temple: 0.1 } }, r3: { mod: { armadura: 1, temple: 0.25 } } },
-      { id: 'bramido', nv: 7, op: 'b', nombre: 'Bramido', d: 'Le saca aire al rival y lo recupera él.', c: 'pegarle mientras brama', deja: 'debilitado', activa: { tipo: 'estado', dura: 0.9, espera: 14 }, fuerza: 18, r2: { activa: { espera: 13 }, fuerza: 20 }, r3: { activa: { espera: 13, dura: 0.8 }, fuerza: 22 } },
-      { id: 'furia', nv: 9, op: 'b', nombre: 'Furia', d: 'Nada interrumpe sus golpes. Después queda sin aire.', c: 'alejarse hasta que pase', activa: { tipo: 'estado', dura: 4, espera: 26 }, r2: { activa: { dura: 4.5 } }, r3: { activa: { dura: 5 } } },
+      { id: 'bramido', nv: 7, op: 'b', nombre: 'Bramido', d: 'Le saca aguante al rival y lo recupera él.', c: 'pegarle mientras brama', deja: 'debilitado', activa: { tipo: 'estado', dura: 0.9, espera: 14 }, fuerza: 18, r2: { activa: { espera: 13 }, fuerza: 20 }, r3: { activa: { espera: 13, dura: 0.8 }, fuerza: 22 } },
+      { id: 'furia', nv: 9, op: 'b', nombre: 'Furia', d: 'Nada interrumpe sus golpes. Después queda sin aguante.', c: 'alejarse hasta que pase', activa: { tipo: 'estado', dura: 4, espera: 26 }, r2: { activa: { dura: 4.5 } }, r3: { activa: { dura: 5 } } },
     ],
   },
   halcon: {
@@ -118,11 +118,11 @@ export const CLASES = {
       { id: 'contra', nv: 4, op: 'a', nombre: 'Quiebre', d: 'Se corre en el último instante y pica.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.6, espera: 12 } },
       { id: 'zumbido', nv: 5, op: 'a', nombre: 'Zumbido', d: 'Hace más fintas, y más creíbles.', c: 'no apurarse a defender', mod: { finta: 0.05, creible: 0.1 } },
       { id: 'enjambre', nv: 7, op: 'a', nombre: 'Enjambre', d: 'Dos picaduras seguidas, sin pausa.', c: 'cubrirse', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'una picadura doble', tipo: 'estocada', alcance: 2.4, cerca: 1.2, avance: 0.8, prep: 0.42, rec: 0.3, postura: 30, filo: 0.42, peso: 2, serie: 2, floja: 0.7 }, r2: { activa: { espera: 10 }, golpe: { floja: 1 } }, r3: { activa: { espera: 10 }, golpe: { floja: 1, serie: 3 } } },
-      { id: 'vuelo', nv: 9, op: 'a', nombre: 'Vuelo', d: 'Esquiva más y gasta menos aire.', c: 'golpes que barren', mod: { esquive: 0.4, dash: -0.2 } },
+      { id: 'vuelo', nv: 9, op: 'a', nombre: 'Vuelo', d: 'Esquiva más y gasta menos aguante.', c: 'golpes que barren', mod: { esquive: 0.4, dash: -0.2 } },
       { id: 'escudito', nv: 4, op: 'b', nombre: 'Escudito', d: 'Frena con el escudo chico y pica en el acto.', c: 'una finta', activa: { tipo: 'contra', ventana: 0.6, espera: 10, efecto: 'pica' } },
       { id: 'veneno', nv: 5, op: 'b', nombre: 'Veneno', d: 'Cada picadura que entra envenena.', c: 'cubrirse o esquivar', deja: 'envenenado' },
       { id: 'aguijon', nv: 7, op: 'b', nombre: 'Aguijón clavado', d: 'Una estocada larga que clava la pierna.', c: 'entrarle de cerca', deja: 'lento', activa: { tipo: 'golpe', espera: 12 }, golpe: { nombre: 'un aguijón clavado', tipo: 'estocada', alcance: 2.6, cerca: 1.2, avance: 1, prep: 0.55, rec: 0.5, postura: 44, filo: 0.55, peso: 1.5, zona: 'pierna' } },
-      { id: 'incansable', nv: 9, op: 'b', nombre: 'Incansable', d: 'No gasta aire al esquivar si tiene más de la mitad.', c: 'bajarle el aire primero', mod: { incansable: 1, aire: 0.25 }, r2: { mod: { incansable: 1, aire: 0.22 } }, r3: { mod: { incansable: 1, aire: 0.3 } } },
+      { id: 'incansable', nv: 9, op: 'b', nombre: 'Incansable', d: 'No gasta aguante al esquivar si tiene más de la mitad.', c: 'bajarle el aguante primero', mod: { incansable: 1, aire: 0.25 }, r2: { mod: { incansable: 1, aire: 0.22 } }, r3: { mod: { incansable: 1, aire: 0.3 } } },
     ],
   },
   pulpo: {
@@ -178,7 +178,7 @@ export const BESTIAS = Object.keys(CLASES); // las seis que se eligen al graduar
 //   freno: limita lo que puede hacer. fuerte: además, al terminar quedan INMUNE segundos sin recibir otro freno.
 export const INMUNE = 3, ESTADOS = {
   sangrando: { nombre: 'Sangrando', dura: 4, guardia: 6, d: 'Pierde guardia de a poco. Si esquiva, el doble.', c: 'cubrirse en vez de esquivar' },
-  envenenado: { nombre: 'Envenenado', dura: 5, aire: 4, d: 'Pierde aire de a poco.', c: 'pegar menos y tomar distancia' },
+  envenenado: { nombre: 'Envenenado', dura: 5, aire: 4, d: 'Pierde aguante de a poco.', c: 'pegar menos y tomar distancia' },
   lento: { nombre: 'Lento', dura: 3, freno: true, menos: 0.3, d: 'Se mueve y esquiva 30% menos.', c: 'cubrirse y no salir a buscar' },
   atontado: { nombre: 'Atontado', dura: 3, freno: true, d: 'No puede usar habilidades.', c: 'tomar distancia hasta que pase' },
   expuesto: { nombre: 'Expuesto', dura: 4, d: 'La próxima herida le entra más grave.', c: 'cubrirse: sin herida no pasa nada' },
@@ -244,8 +244,8 @@ export const bestiasDe = a => BESTIAS.filter(c => CLASES[c].ambiente === a);
 export const ESPECIES = {
   tatu: { nombre: 'Tatú', ambiente: 'tierra', vel: 2.75, mod: { temple: 0.4, zafa: 0.6 }, stat: 'resistencia', arma: 'tatu', d: 'Caparazón duro: no lo tumban fácil, pero es el más lento.' },
   toro: { nombre: 'Toro', ambiente: 'tierra', vel: 2.65, mod: { temple: 0.05, zafa: 0.4 }, stat: 'fuerza', arma: 'toro', d: 'Pesado y fuerte. Lento para moverse.' },
-  halcon: { nombre: 'Halcón', ambiente: 'aire', vel: 3.35, mod: { dash: -0.15, zafa: 0.2 }, stat: 'agilidad', arma: 'halcon', d: 'Rápido y liviano. Sale de un salto.' },
-  avispa: { nombre: 'Avispa', ambiente: 'aire', vel: 3.45, mod: { dash: -0.3, esquive: 0.26, zafa: 0.4 }, stat: 'agilidad', arma: 'avispa', d: 'La más rápida y la que mejor esquiva. Aguanta muy poco.' },
+  halcon: { nombre: 'Halcón', ambiente: 'aire', vel: 3.35, mod: { dash: -0.15, zafa: 0.2, aire: 0.3 }, stat: 'agilidad', arma: 'halcon', d: 'Rápido y liviano. Sale de un salto.' },
+  avispa: { nombre: 'Avispa', ambiente: 'aire', vel: 3.45, mod: { dash: -0.3, esquive: 0.26, zafa: 0.4, aire: 0.3, gasta: -0.35 }, stat: 'agilidad', arma: 'avispa', d: 'La más rápida y la que mejor esquiva. Aguanta muy poco.' },
   pulpo: { nombre: 'Pulpo', ambiente: 'agua', vel: 3, mod: {}, stat: 'resistencia', arma: 'pulpo', d: 'Blando y escurridizo. Resiste.' },
   cangrejo: { nombre: 'Cangrejo', ambiente: 'agua', vel: 2.8, mod: { aire: 0.35, zafa: 0.2 }, stat: 'fuerza', arma: 'cangrejo', d: 'Tiene aire de sobra y se zafa bien.' },
   // Jefes del Coliseo (comun/jefe.js). armas: las dos escuelas de su elemento; cada semana pelea con una.
@@ -318,7 +318,7 @@ export function conDominio(h, d) {
 // Piedra, papel o tijera: cada táctica le gana a otra (vence). Además, cada clase tiene una táctica que la complica
 // (conviene) y otra que le hace el juego (evitar). VENTAJA dice cuánto pesa cada cosa: ver ventajaDe.
 export const TACTICAS = {
-  frente: { nombre: 'Ir al frente', d: 'Presiona y no deja respirar. Le gana a moverse y pierde contra esperar.', vence: 'mover', inicia: 1.7, ataca: 0.52, contra: 0.42, dist: -0.2, orbita: 0.35, finta: 0.03, defensa: 0.075 },
+  frente: { nombre: 'Ir al frente', d: 'Presiona y no deja respirar. Le gana a moverse y pierde contra esperar.', vence: 'mover', gasta: 0.8, inicia: 1.7, ataca: 0.52, contra: 0.42, dist: -0.2, orbita: 0.35, finta: 0.03, defensa: 0.075 },
   contra: { nombre: 'Esperar el error', d: 'Deja venir y castiga. Le gana a ir al frente y pierde contra moverse.', vence: 'frente', inicia: 0.6, ataca: 0.38, contra: 0.52, dist: 0.15, orbita: 0.5, finta: 0, defensa: 0.015 },
   mover: { nombre: 'Moverse y engañar', d: 'Gira y amaga. Le gana a esperar y pierde contra ir al frente.', vence: 'contra', inicia: 1, ataca: 0.42, contra: 0.45, dist: 0.5, orbita: 1, finta: 0.08 },
 };
@@ -346,9 +346,9 @@ export const STATS = {
 const MARGEN = 7, CUERPO = ['demoledor', 'veloz', 'roca'];
 export const ESTILOS = {
   demoledor: { stat: 'fuerza', nombre: 'Demoledor', d: 'Sus golpes atraviesan el escudo, sacuden y pueden definir de una.', atraviesa: 0.5, sacude: 0.35, brutal: 0.35 },
-  veloz: { stat: 'agilidad', nombre: 'Veloz', d: 'Entra con dash por el costado y pega antes de que se cubran.', rodea: 0.8, esquiva: 1.8 },
-  roca: { stat: 'resistencia', nombre: 'Roca', d: 'No retrocede cuando lo rozan: contesta en el mismo cruce.', recibe: 1, contesta: 0.17 },
-  tecnico: { stat: 'maestria', nombre: 'Técnico', d: 'Cuerpo parejo y mucho oficio: su parry puede dejar desarmado al rival.', desarma: 0.45 },
+  veloz: { stat: 'agilidad', nombre: 'Veloz', d: 'Entra con dash por el costado y pega antes de que se cubran.', rodea: 0.8, esquiva: 2.7 },
+  roca: { stat: 'resistencia', nombre: 'Roca', d: 'No retrocede cuando lo rozan: contesta en el mismo cruce.', recibe: 1, contesta: 0.3 },
+  tecnico: { stat: 'maestria', nombre: 'Técnico', d: 'Cuerpo parejo y mucho oficio: su parry puede dejar desarmado al rival.', desarma: 0.5 },
 };
 export function estiloDe(g) {
   const v = CUERPO.map(k => [k, g[ESTILOS[k].stat]]).sort((a, b) => b[1] - a[1]);

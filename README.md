@@ -102,7 +102,7 @@ El diseño completo está en [docs/diseno-v2.md](docs/diseno-v2.md) y los estado
 
 ## Cómo funciona una pelea
 
-No hay barra de vida. Cada gladiador tiene **guardia**, que baja al bloquear o recibir roces y se recupera al separarse. Un golpe solo lastima si agarra al rival **vendido**: guardia rota, parry, finta, esquive, red, gancho o derribo.
+La **vida** son las heridas que aguanta cada uno (una barra en tramos arriba de la pantalla). Debajo va el **aguante**: una sola barra, que antes eran guardia y aire. Pegar, esquivar y usar habilidades lo gastan; cubrir un golpe también, pero menos que tirarlo (`CONFIG.aguante`). Se recupera al separarse. Un golpe solo lastima si agarra al rival **vendido**: sin aguante, parry, finta, esquive, red, gancho o derribo. El que aprieta sin parar se cansa y queda expuesto.
 
 **Presentarse es opcional.** Si no mandás a nadie perdés la fecha y fama, y tu rival pelea contra un suplente.
 
