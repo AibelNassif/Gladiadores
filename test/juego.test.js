@@ -156,6 +156,7 @@ test('mirar sin cuenta: el enlace sirve antes, durante y después, y no adelanta
   const yo = m.j.registrar("L'Escuela", 'x', 'aire'), p = m.j.estado(yo).liga.find(x => x.a === yo || x.b === yo);
   let [, o] = await ver('/api/pelea/' + p.id); assert.equal(o.pelea.estado, 'pendiente'); assert.deepEqual(o.pelea.glad, [null, null]); assert.equal((await ver('/api/repeticion/' + p.id))[0], 400); assert.equal((await ver('/api/envivo/' + p.id))[0], 404);
   const pag = await (await fetch(U + '/pelea/' + p.id)).text(); assert.match(pag, /og:title" content="[^"]*L&#39;Escuela/); assert.match(pag, /og:image" content="http:\/\/localhost:\d+\/web\/tapa\.jpg"/); assert.equal((await fetch(U + '/web/tapa.jpg')).headers.get('content-type'), 'image/jpeg');
+  assert.equal((await fetch(U + '/web/juego.webmanifest')).headers.get('content-type'), 'application/manifest+json; charset=utf-8'); assert.equal((await fetch(U + '/web/icono-app-192.png')).headers.get('content-type'), 'image/png');
   assert.equal((await ver('/api/pelea/999999'))[0], 400); assert.equal((await ver('/api/estado'))[0], 401);
   m.t = p.inicio + 100; m.j.latido(); const vivo = await fetch(U + '/api/envivo/' + p.id), [, c] = await ver('/api/cartelera'); assert.equal(vivo.status, 200); assert.ok(c.vivo.some(x => x.id === p.id));
   const sinCuenta = await fetch(U + '/api/publico', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, tipo: 'alentar', bando: 0 }) }); assert.equal(sinCuenta.status, 401, 'para actuar hace falta cuenta');

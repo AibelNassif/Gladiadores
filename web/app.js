@@ -8,6 +8,7 @@ import { paginar } from './hojas.js';
 import { jugar } from './entreno.js';
 import { alVer, ficha, iconoEstado, pideTexto, pistaHab } from './pista.js';
 import { retratarSolo } from './retrato.js';
+import { hayCompleta, completaSi, cambiarCompleta } from './pantalla.js';
 import { ic, I as IC, pistaIc } from './iconos.js';
 import { EQUIPO, LUGARES, LINEAS, VUELVE, sumaEquipo, conEquipo, leSirve, otraMano, lineaArma, armaInicial } from '/comun/equipo.js';
 retratarSolo();
@@ -340,13 +341,14 @@ app.addEventListener('click', e => {
 // ---------- Pelea en vivo o repetida ----------
 function marcoPelea(id) { // sin id, es una práctica
   const comparte = id ? `<button data-a="compartir" data-id="${id}" data-n="Pelea de gladiadores">Compartir</button>` : '';
-  app.innerHTML = `<div class="pelea"><div id="v"></div><div class="menu"><button data-k="menu" aria-expanded="false">Menú</button><button data-k="son"></button><div class="opciones" hidden><a class="boton" href="${E ? '/#ludus' : '/'}">${E ? 'Volver al ludus' : 'Abrir un ludus'}</a><button data-k="san"></button>${comparte}</div></div>
+  app.innerHTML = `<div class="pelea"><div id="v"></div><div class="menu"><button data-k="menu" aria-expanded="false">Menú</button><div class="opciones" hidden><a class="boton" href="${E ? '/#ludus' : '/'}">${E ? 'Volver al ludus' : 'Abrir un ludus'}</a><button data-k="son"></button><button data-k="san"></button><button data-k="comp"${hayCompleta() ? '' : ' hidden'}></button>${comparte}</div></div>
     <div class="mandos" id="trib" hidden><div id="lado"></div><div id="mando" hidden></div><div id="acc"></div></div>
     <div class="final"><div id="res"></div><div class="fila" id="pie" hidden>${E ? '<a class="boton fuerte" id="volver" href="/#ludus">Volver al ludus</a>' : '<a class="boton fuerte" href="/">Abrir un ludus</a>'}<span id="otra"></span>${comparte}</div></div></div>`;
   const v = new Vista($('#v')), menu = $('.menu'), ops = $('.opciones'), son = $('[data-k=son]'), san = $('[data-k=san]'), suena = () => { const on = v.sonido(); son.textContent = on ? 'Sonido: sí' : 'Sonido: no'; son.setAttribute('aria-pressed', on); return on; };
   son.textContent = 'Sonido: no'; if (guardado.get('sonido') && navigator.userActivation?.hasBeenActive) suena(); const sangra = () => { v.arena.sangre = !guardado.get('sinSangre'); san.textContent = v.arena.sangre ? 'Ocultar la sangre' : 'Mostrar la sangre'; }; sangra();
+  const comp = $('[data-k=comp]'), pone = () => { comp.textContent = completaSi() ? 'Sin pantalla completa' : 'Pantalla completa'; }; pone();
   const abre = si => { ops.hidden = !si; menu.firstChild.setAttribute('aria-expanded', si); };
-  menu.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'son') guardado.set('sonido', suena() ? 1 : ''); if (k === 'san') { guardado.set('sinSangre', v.arena.sangre ? 1 : ''); sangra(); } abre(k === 'menu' && ops.hidden); };
+  menu.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'son') guardado.set('sonido', suena() ? 1 : ''); if (k === 'san') { guardado.set('sinSangre', v.arena.sangre ? 1 : ''); sangra(); } if (k === 'comp') { cambiarCompleta(!completaSi()); pone(); } abre(k === 'menu' && ops.hidden); };
   menu.onkeydown = e => { if (e.key === 'Escape') { abre(false); menu.firstChild.focus(); } };
   $('.pelea').addEventListener('click', e => { if (!menu.contains(e.target)) abre(false); }); return v;
 }

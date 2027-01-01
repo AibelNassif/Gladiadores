@@ -149,3 +149,32 @@ nav a span{display:none}nav a[aria-current] span{display:block}nav a:hover{color
   nav{border-top-width:8px}nav a,.casa:has(main) nav a[aria-current]{width:54px;min-height:46px;padding:3px 0 12px}.casa:has(main) nav a[aria-current]{min-height:54px}nav a .ic2{width:26px;height:26px}nav a span{display:none!important}
   .subs a .ic2{width:24px;height:24px}.stats .fila-st{min-height:42px}.fila-st .sq{width:40px}.fila-st .sq .ic2{width:26px;height:26px}.equipo .eq{min-height:44px}
 }
+/* Chrome en modo computadora (pantalla.js pone --z): todo crece hasta el tamaño de un celular */
+.escritorio .casa,.escritorio .lugar,.escritorio .anuncio{zoom:var(--z)}
+/* ---------- Celular (enero 2027): la pantalla de hoy ----------
+   La carta propia va acostada: el retrato a la izquierda y, al lado, el nombre, lo que tiene puesto y sus stats.
+   Así dos cartas entran en un celular parado (una arriba de la otra) y en uno acostado (una al lado de la otra). */
+.mesa>div:first-child>.cartas{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.carta.mia,.mesa .carta.mia{grid-template:"fig nom" auto "fig col" auto "fig tira" auto "fig est" auto/auto 1fr;justify-items:start;align-items:center;text-align:left;gap:3px 10px;padding:6px 10px 8px}
+.carta.mia .fig,.mesa div.carta.mia .fig,.mesa .carta.mia .fig{width:auto;height:84px;align-self:center}
+.carta.mia .col{flex-direction:row}.carta.mia .tira{justify-content:start}.carta.mia .nom{font-size:17px}
+.carta.mia>small{font-weight:700}
+.carta.mia .cuad.st{width:auto;min-width:0;padding:0 5px 0 3px;gap:3px}.carta.mia .tira,.carta.mia .col{gap:4px}
+/* Practicar y No mandar a nadie van debajo de las tácticas, no encima del título */
+.tacticas .sueltos{position:static;grid-column:1/-1}
+.tacticas label{box-shadow:inset 0 -4px 0 #0000001f}
+@media(orientation:portrait){.carta.mia .fig,.mesa .carta.mia .fig{height:62px}.carta.mia .nom{font-size:16px}.carta.mia,.mesa .carta.mia{padding:4px 8px 6px;gap:2px 8px}.carta.mia>small{display:none}.carta.mia[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--oro)}.carta.mia .cuad,.carta.mia .cuad.st{height:26px}.carta.mia .cuad:not(.st){width:26px}.carta.mia .cuad img{width:20px;height:20px}.carta.mia .cuad b{font-size:14px}.carta.mia .tira,.carta.mia .col{gap:3px;flex-wrap:nowrap}}
+@media(max-height:520px) and (orientation:landscape){
+  .carta.mia,.mesa .carta.mia{grid-template:"fig nom" auto "fig col" auto "fig tira" auto "fig est" auto/auto 1fr;gap:2px 8px;padding:4px 8px 6px}
+  .carta.mia .fig,.mesa .carta.mia .fig{height:70px}.mesa>div:first-child>.cartas{grid-row:auto}.mesa>div:first-child{grid-template-columns:1fr}
+  .mesa .tacticas{grid-template-columns:repeat(3,1fr)}.mesa .tacticas label{min-height:42px;padding:4px 6px 7px;text-align:center}
+  /* El botón para pasar al rival va arriba a la derecha: la cita le deja lugar */
+  main:has(.mesa>.pasar) .cita{padding-right:130px}
+  .cita{grid-template-columns:auto 1fr;gap:0 14px}.cita h2{font-size:26px}.cita .quienes{font-size:16px}.cita .pie{font-size:14px;gap:0 10px}.cita .suelto{min-height:34px;padding-inline:2px;font-size:14px}
+  .carta.mia>small{display:none}.carta.mia .cuad{width:26px;height:26px}.carta.mia .cuad img{width:20px;height:20px}.carta.mia .cuad b{font-size:14px}.carta.mia .tira,.carta.mia .col{gap:3px}.mesa .tacticas legend{display:none}.mesa .tacticas{margin-top:6px}.carta.mia[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--oro)}
+}
+@media(orientation:portrait) and (max-height:690px){.carta.mia .col{display:none}.cita .suelto{min-height:34px}.cita .pie{gap:0 10px}.carta.mia .fig,.mesa .carta.mia .fig{height:50px}.mesa .tacticas legend{display:none}.mesa .tacticas label{padding:5px 4px 8px}.tacticas .suelto{min-height:36px}}
+/* Botones con canto abajo, como fichas de tablero: se ven tocables. Al apretar, el canto baja. */
+button.fuerte,.boton,.pasar button,.subs a,.tarjeta button:not(.suelto),.entrada button:not(.suelto),.panel button:not(.suelto){box-shadow:inset 0 -4px 0 #00000038}
+button.fuerte:active,.boton:active,.pasar button:active,.subs a:active{box-shadow:inset 0 -1px 0 #00000038}
+.pasar button:disabled{box-shadow:none}

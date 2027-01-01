@@ -18,7 +18,11 @@
 - **Nada se desliza.** Cada pantalla entra entera. Lo que no entra pasa de página con botones, rueda o dedo; nunca con barra de desplazamiento. Probar en 360×640, 390×700, 844×390, 1280×720 y 1920×1080.
 - **Al entrar al ludus:** primero qué pasó, en pantalla propia, y después qué se decide hoy.
 - **En la pelea, la arena primero.** Llena la pantalla. Arriba se lee (marcador y reloj); abajo a la izquierda se toca todo (pedido de Aibel): la tribuna con el juez, quién decide, esquivar y las habilidades. Lo de la tribuna no gasta nada: cada botón muestra su espera. El resto de la arena queda libre.
-- **La carta de A quién mandás:** el nombre arriba, a la izquierda cuadritos con la clase y lo que tiene puesto, y abajo una tira de cuadritos con el dibujo de su elemento y sus cuatro stats.
+- **Celular acostado con la barra del navegador: 300 px de alto.** Todo tiene que entrar ahí, la pelea sobre todo: arriba el marcador en una sola franja, el menú arriba a la derecha y, abajo a la izquierda, tres filas: quién decide, la tribuna con el palco, y esquivar con las habilidades. Probar también 640×300 y 740×300.
+- **Pantalla completa en el celular.** Se pide con el primer toque (pantalla.js) y se apaga desde el menú de la pelea. Con el manifiesto (`web/juego.webmanifest`) el juego se instala como app sin barra.
+- **Chrome en modo computadora** dibuja a unos 1.100 px y todo queda chiquito: pantalla.js lo nota, agranda con `zoom` (`--z`, clase `escritorio`) y avisa una vez cómo sacarlo.
+- **Botones con canto abajo** (`box-shadow` interno de 4 o 5 px, sin desenfoque): se ven como fichas que se pueden tocar.
+- **La carta de A quién mandás va acostada:** retrato a la izquierda; al lado el nombre, lo que tiene puesto y sus stats. Parado, una arriba de la otra; acostado, una al lado de la otra.
 - **Botones de 44 px o más.** La navegación va arriba en computadora y abajo en celular vertical.
 
 ## 3D

@@ -42,6 +42,17 @@ Nada por ahora.
 
 ## Hecho
 
+### 2027-01-01 · Celular: la pelea entra entera, pantalla completa y modo computadora (Claude, pedido de Aibel)
+- **Pelea en horizontal con la barra del navegador (300 px de alto):** antes esquivar y las habilidades quedaban afuera. Ahora el marcador ocupa una franja, el menú va arriba a la derecha (con Sonido, Sangre y Pantalla completa adentro) y abajo a la izquierda quedan tres filas: quién decide, la tribuna con el palco, y esquivar con las habilidades. Probado en 640×300, 740×300, 844×390, 390×760 y 1280×720.
+- **Habilidades:** el botón crece con el nombre ("Contragolpe" ya no se sale) y, si son muchas, bajan de fila.
+- **Parado:** el menú ya no tapa al juez.
+- **Hoy:** la carta propia va acostada (retrato al lado de los datos): entran las dos y las tácticas en un celular parado. Practicar y No mandar a nadie van debajo de las tácticas. En horizontal bajo, la cita va en dos renglones y le deja lugar al botón del rival.
+- **Chrome en modo computadora** (Aibel lo tenía así: por eso todo se veía chiquito en vertical): `web/pantalla.js` lo nota, agranda con `zoom` y avisa una vez cómo sacarlo.
+- **Pantalla completa** con el primer toque en el celular; se apaga desde el menú de la pelea. Manifiesto `web/juego.webmanifest` con íconos `web/icono-app-*.png` para instalarlo como app. El servidor ahora sirve `.png` y `.webmanifest` de `web/`.
+- **Botones con canto abajo** para que se vean tocables.
+- Archivos: `web/estilo.css`, `web/app.css`, `web/app.js`, `web/index.html`, `web/pantalla.js` (nuevo), `web/juego.webmanifest` (nuevo), `web/icono-app-192.png`, `web/icono-app-512.png`, `servidor/web.js`, `test/juego.test.js`, `DESIGN.md`. No toca `comun/`.
+- Probado con WebKit (no había Chrome en la máquina): conviene mirarlo en el celular.
+
 ### Habilidades básicas: piedra, papel o tijera. VERSION 19 (31/12, idea de Aibel, charlada en el chat: "Me cierra")
 - **Tres básicas** (`BASICAS` en `comun/clases.js`): cargar (tierra, 1 s de carga, golpe doble que no se puede desviar y que un roce no frena), contragolpe (agua, 1 s quieto: el próximo golpe sin habilidad o cargado lo para y lo devuelve entero, sin bloqueo ni esquive) y estocada (aire, 0,5 s y un dash de 3 m: pega 1,5 y pasa bloqueo, parry, esquive, contragolpe y el contraataque de las clases). Tierra le gana a aire: si la estocada llega mientras carga, el golpe cargado sale primero y lastima (`carga-primero`). Espera de 6 s cada una. El golpe sale del arma: el cargado del más pesado, la estocada del más rápido.
 - **Orden** (`ORDEN_BASICAS`): la propia, la del elemento al que le gana y la del que le gana a él. Tierra: cargar, estocada, contragolpe. Agua: contragolpe, cargar, estocada. Aire: estocada, contragolpe, cargar. Llegan con la maestría de nacimiento, +1 y +2: tierra y aire en 1, 2 y 3; agua (que nace con 2) en 2, 3 y 4, para que todos arranquen con una sola. Los graduados las tienen todas.
