@@ -20,6 +20,8 @@ const AREAS = { ...STATS, maestria: { nombre: 'Maestría', d: 'El oficio: con 4 
 const op = (o, x) => Object.entries(o).map(([k, c]) => `<option value="${k}" ${k === x ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
 const dia = f => new Date(f + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 const horaDe = ms => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: Z.zona });
+// Herido: la enfermería ya le dio turno (cura.desde y cura.hasta, en ms del servidor).
+const enCama = g => g.cura && g.cura.desde <= Date.now() + desfase, seCura = g => g.cura ? `Se cura a las ${horaDe(g.cura.hasta)}` : `Herido hasta el ${dia(g.baja_hasta)}`;
 let E = null, Z = null, I = {}, /* cómo se entra: { google, alta } */ desfase = 0, cerrarPelea = null, cerrarMuestra = null;
 
 const guardado = { get(k) { try { return localStorage[k]; } catch { } }, set(k, v) { try { localStorage[k] = v; } catch { } } };
@@ -133,7 +135,7 @@ function dibujar() {
 function plantel(t) {
   const [, id, sub] = donde(), L = E.ludus, n = E.gladiadores.length, sale = t === 'pelea', elige = t === 'entrenar' || t === 'armeria';
   const sel = sale ? E.elegido : elige ? +id || E.elegido || E.gladiadores[0]?.id : -1, destino = x => t === 'armeria' ? `#armeria/${x.id}` : `#entrenar/${x.id}/${t === 'entrenar' ? sub ?? 'plan' : 'ficha'}`;
-  const dentro = x => `${fig(x.clase, 'rojo', x.aspecto)}<div><b>${esc(x.nombre)}</b><span>${quien(x)}</span><small>${x.sano ? `Ganó ${x.victorias}, perdió ${x.derrotas}` : `Herido hasta el ${dia(x.baja_hasta).split(/[ ,]/)[0]}`}</small></div>`;
+  const dentro = x => `${fig(x.clase, 'rojo', x.aspecto)}<div><b>${esc(x.nombre)}</b><span>${quien(x)}</span><small>${x.sano ? `Ganó ${x.victorias}, perdió ${x.derrotas}` : seCura(x)}</small></div>`;
   const uno = x => sale ? `<button class="gl ${x.sano ? '' : 'herido'}" data-a="titular" data-id="${x.id}" data-f="p${x.id}" aria-pressed="${x.id === sel}" ${x.sano ? '' : 'disabled'}>${dentro(x)}</button>`
     : `<a class="gl ${x.sano ? '' : 'herido'}" href="${destino(x)}" ${x.id === sel ? 'aria-current="true"' : ''}>${dentro(x)}</a>`;
   const libre = L.camas > n ? '<a class="gl vacia" href="#puerta"><div><b>Cama libre</b><small>Ver quién espera en la puerta</small></div></a>' : L.camas < 3 ? '<a class="gl vacia" href="#barracas"><div><b>Tercera cama</b><small>Se construye en las barracas</small></div></a>' : '';
@@ -155,7 +157,7 @@ function proxima() {
 const dejo = (p, nombre) => { const m = p.mio, L = []; if (m.plata) L.push(`<strong class="mas">+${$$(m.plata)} sestercios</strong>${m.murio ? ', con la compensación del organizador' : ''}`);
   if (m.murio) return [...L, `<strong class="menos">${esc(nombre)} murió en la arena.</strong>`];
   if (m.puntos) L.push(`${m.sube ? `<strong>Subió a maestría ${m.sube}</strong>` : 'Maestría'}: sumó ${m.puntos} ${m.puntos === 1 ? 'punto' : 'puntos'}${m.gradua ? '. <strong>Ya puede graduarse</strong>' : ''}`);
-  if (m.herido) L.push(`<strong class="menos">Herido hasta el ${dia(m.herido)}${m.pierde ? `: pierde ${Object.entries(m.pierde).map(([k, v]) => `${v} de ${k}`).join(' y ')} hasta curarse` : ''}</strong>`); return L; };
+  if (m.herido) L.push(`<strong class="menos">Quedó herido${m.pierde ? `: pierde ${Object.entries(m.pierde).map(([k, v]) => `${v} de ${k}`).join(' y ')} hasta curarse` : ''}. Lo cura la enfermería.</strong>`); return L; };
 const verla = p => `${p.id}:${p.cambios.length}`;
 // Al volver, primero qué pasó. El primer día, en cambio, invita a practicar.
 function vAnoche() {
@@ -263,7 +265,7 @@ function entreno(g) {
   const suma = sumaEquipo(g.equipo), boton = k => { const x = Math.min(10 - g.n[k], suma[k] ?? 0); return `<button class="fila-st" data-a="entrena" data-id="${g.id}" data-v="${k}" data-f="en${k}" aria-pressed="${g.entrena === k}" aria-label="${AREAS[k].nombre} ${g.n[k] + x}${x ? `, ${x} del equipo` : ''}" data-pista="${esc(`${AREAS[k].nombre}|${AREAS[k].d}${x ? ` El equipo le suma ${x}.` : ''}|${faltan(g, k)}`)}"><span class="sq st-${k}">${ic(k, { t: 34 })}</span>${nivel(g, k, x)}</button>`; };
   return `<div class="stats" data-nombre="Qué entrena">${equipo(g)}${[...Object.keys(STATS), 'maestria'].map(boton).join('')}
       <label>Aprender a enfrentar<select data-c="entrena" data-id="${g.id}" data-f="e${g.id}"><option value="maestria" ${otra ? '' : 'selected'}>A nadie en especial</option>${BESTIAS.filter(k => k !== g.clase).map(k => `<option value="maestria:${k}" ${k === otra ? 'selected' : ''}>${CLASES[k].nombre}</option>`).join('')}</select></label></div>
-    <div class="plan" data-nombre="Cómo entrena">${g.estudiando ? `<p class="grande">Está aprendiendo una habilidad hasta el ${dia(g.estudia_hasta)}. Hasta entonces no suma puntos.</p>` : !g.sano ? `<p class="grande peor">Herido hasta el ${dia(g.baja_hasta)}. Hasta entonces descansa.</p>` : `<div class="ritmos" role="group" aria-label="Con cuánta fuerza entrena">${Object.entries(T.ritmos).map(([k, y]) => `<button data-a="ritmo" data-id="${g.id}" data-v="${k}" data-f="r${k}" aria-pressed="${k === g.ritmo}"><span class="gotas">${ic('gota', { t: 18 }).repeat(Math.max(1, Math.round(y.x * 2 - 0.4)))}</span><b>${y.nombre}</b><small>${y.lastima ? `<strong class="peor">Riesgo ${porCiento(T.riesgo)}</strong>` : 'Sin riesgo'}</small></button>`).join('')}</div>
+    <div class="plan" data-nombre="Cómo entrena">${g.estudiando ? `<p class="grande">Está aprendiendo una habilidad hasta el ${dia(g.estudia_hasta)}. Hasta entonces no suma puntos.</p>` : !g.sano ? `<p class="grande peor">${g.cura ? `Herido: ${enCama(g) ? 'está en la enfermería' : 'espera cama en la enfermería'} y se cura a las ${horaDe(g.cura.hasta)}` : `Herido hasta el ${dia(g.baja_hasta)}`}. Hasta entonces descansa.</p>` : `<div class="ritmos" role="group" aria-label="Con cuánta fuerza entrena">${Object.entries(T.ritmos).map(([k, y]) => `<button data-a="ritmo" data-id="${g.id}" data-v="${k}" data-f="r${k}" aria-pressed="${k === g.ritmo}"><span class="gotas">${ic('gota', { t: 18 }).repeat(Math.max(1, Math.round(y.x * 2 - 0.4)))}</span><b>${y.nombre}</b><small>${y.lastima ? `<strong class="peor">Riesgo ${porCiento(T.riesgo)}</strong>` : 'Sin riesgo'}</small></button>`).join('')}</div>
       <p class="grande">Esta noche suma <strong>${nro(g.suma)} puntos</strong> de ${min(AREAS[area].nombre)}${otra ? ` contra ${min(CLASES[otra].nombre)}` : ''}.${r.lastima ? ` Entrenando fuerte, ${Math.round(T.riesgo * 100)} de cada 100 noches se lastima y descansa un día.` : ''}</p>
       <div class="ejercicio"><div><h3>${J.nombre}</h3><p>${g.jugo === E.hoy ? `Hoy sacó ${g.ultima} de 100.` : J.d} ${x ? `<strong>Suma ${porCiento(T.juego * x / 100)} más hasta el ${dia(g.marca_hasta).split(/[ ,]/)[0]}.</strong>` : g.jugo === E.hoy ? '' : `Suma hasta un ${porCiento(T.juego)} más, por ${T.noches} noches.`}</p></div>${g.jugo === E.hoy ? '' : `<a class="boton fuerte" href="#ejercicio/${g.id}">${x ? 'Mejorar la nota' : 'Hacer el ejercicio'}</a>`}</div>`}</div>`;
 }
@@ -322,9 +324,11 @@ function vBarracas() {
   const L = E.ludus, libres = L.camas - E.gladiadores.length;
   return `${obras('cama')}<ul class="lista pag" data-p="barracas"><li class="dia" data-junto>Duermen acá</li>${E.gladiadores.map(g => `<li><span><b>${esc(g.nombre)}</b>, ${esc(nombreDe(g))}<br><span class="suave">Cobra ${g.sueldo} por día.</span></span><a class="boton" href="#entrenar/${g.id}/ficha">Ver ficha</a></li>`).join('')}${libres > 0 ? `<li><span>${libres === 1 ? 'Queda una cama libre' : `Quedan ${libres} camas libres`}.</span><a class="boton" href="#puerta">Ver quién espera en la puerta</a></li>` : ''}</ul>`;
 }
+// Cura sola, por orden: primero las heridas leves. Los turnos los calcula el servidor.
 function vEnfermeria() {
-  const h = E.gladiadores.filter(g => !g.sano);
-  return `${obras('enfermeria')}<ul class="lista pag" data-p="enfermeria"><li class="dia" data-junto>Heridos</li>${h.length ? h.map(g => `<li><span><b>${esc(g.nombre)}</b><br><span class="suave">Herido hasta el ${dia(g.baja_hasta)}. Hasta entonces no pelea.</span></span></li>`).join('') : '<li><span>Nadie está herido.</span></li>'}</ul>`;
+  const h = E.gladiadores.filter(g => !g.sano).sort((a, b) => (a.cura?.desde ?? 9e15) - (b.cura?.desde ?? 9e15)), en = E.ludus.enfermeria, ocupadas = h.filter(enCama).length;
+  const fila = g => `<li><span><b>${esc(g.nombre)}</b><br><span class="suave">Herida ${g.herida === 'grave' ? 'grave' : 'leve'}. ${!g.cura ? `Herido hasta el ${dia(g.baja_hasta)}.` : enCama(g) ? `En la cama: se cura a las ${horaDe(g.cura.hasta)}.` : `Espera cama: entra a las ${horaDe(g.cura.desde)} y se cura a las ${horaDe(g.cura.hasta)}.`}</span></span></li>`;
+  return `${obras('enfermeria')}<ul class="lista pag" data-p="enfermeria"><li class="dia" data-junto>${en.camas === 1 ? `Una cama, ${ocupadas ? 'ocupada' : 'libre'}` : `${ocupadas} de ${en.camas} camas ocupadas`}</li>${h.length ? h.map(fila).join('') : `<li><span>Nadie está herido. Si alguien se lastima, entra solo: una herida leve se cura en ${en.minutos.leve} minutos y una grave en ${en.minutos.grave}.</span></li>`}</ul>`;
 }
 function vTaller() {
   const v = E.gladiadores.reduce((n, g) => n + g.victorias, 0), t = E.reglas.taller;

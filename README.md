@@ -96,7 +96,7 @@ El ambiente ayuda pero no decide: gana cerca de 6 de cada 10 en todos los nivele
 - **Entrenar.** Cada noche se practica una stat, con ritmo normal o fuerte. El fuerte rinde 50% más y una de cada diez noches lastima. No hay energía fuera de la pelea: ni entrenar ni pelear cansan. Un minijuego por día suma hasta 30% durante tres noches.
 - **Suceso del día.** Pasa algo y se elige entre dos salidas con costo, premio y riesgo a la vista. Vale por hoy.
 - **Habilidades.** Con maestría 4, 5, 7 y 9 se elige una de dos. Piden stats y suben de rango solas. Cambiar una cuesta plata y días.
-- **Obras.** Un espacio de entrenamiento por stat, más Puerta de reclutas, arena propia, taller, enfermería y casa de entrenadores.
+- **Obras.** Un espacio de entrenamiento por stat, más Puerta de reclutas, arena propia, taller, enfermería (viene en nivel 1 y cura sola a los heridos en minutos; cada nivel suma una cama y va más rápido) y casa de entrenadores.
 - **Voluntarios.** Cada lunes llega una tanda a la puerta de cada ludus. Los entrenadores sí son de un mercado compartido.
 - Del próximo rival se ven todos sus gladiadores, no a cuál manda ni con qué táctica.
 

@@ -29,7 +29,7 @@ const placa = (x, y, t, nivel = 0, de = 0, extra = '') => {
 export function escena(L, nuevo = '') {
   const m = L.mejoras, e = L.espacios;
   const nv = (n, bajo, alto) => n <= bajo ? 1 : n >= alto ? 5 : 0; // 1: la capa chica; 5: la mejor; 0: la de la pintura de fondo
-  const puerta = Math.min(5, Math.max(1, m.puerta || 1)), arena = Math.min(3, m.arena || 0), enfermeria = Math.min(3, m.enfermeria || 0);
+  const puerta = Math.min(5, Math.max(1, m.puerta || 1)), arena = Math.min(3, m.arena || 0), enfermeria = Math.min(3, Math.max(1, m.enfermeria || 1)) /* viene con el ludus */;
   // Las capas que van según lo construido. Se dibujan en el orden de CAPAS, que es el de la pintura (de atrás hacia adelante).
   const hay = new Set();
   if (m.cama) hay.add('ala');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearJuego } from '../servidor/juego.js';
 import { crearServidor } from '../servidor/web.js';
 import { crearGoogle } from '../servidor/google.js';
-import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, moteDe, niveles, ingresos, mejorasNuevas, diasDeHerida, ficha, ENFERMERIA } from '../servidor/reglas.js';
+import { REGLAS, entrenarUnDia, aprenderPeleando, nuevoNovato, moteDe, niveles, ingresos, mejorasNuevas, diasDeHerida, ficha, ENFERMERIA, turnosEnfermeria } from '../servidor/reglas.js';
 import { simular, avanzar, foto, CONFIG } from '../comun/combate.js';
 import { TACTICAS } from '../comun/clases.js';
 import { CLASES, ESPECIES, puntosDe, nivelDe, novatoDe, bestiasDe } from '../comun/clases.js';
@@ -430,10 +430,8 @@ test('el domingo a la tarde el Coliseo pelea con los cuatro a la vez, y se repit
   m.j.cerrar();
 });
 
-test('heridas por golpes: con uno no pasa nada; desde el segundo, baja y un nivel menos por golpe hasta curarse; la enfermería cura días', () => {
-  assert.equal(diasDeHerida(0), 0); assert.equal(diasDeHerida(1), 0); assert.equal(diasDeHerida(3, 0), 2); assert.equal(diasDeHerida(4, 0), 3);
-  assert.equal(diasDeHerida(3, 3, () => 0.5), 0, 'nivel 3: el azar bajo la chance cura'); assert.equal(diasDeHerida(3, 1, () => 0.5), 2);
-  assert.ok(ENFERMERIA.every((c, i) => !i || c > ENFERMERIA[i - 1]), 'cada nivel cura más');
+test('heridas por golpes: con uno no pasa nada; desde el segundo, baja y un nivel menos por golpe hasta curarse', () => {
+  assert.equal(diasDeHerida(0), 0); assert.equal(diasDeHerida(1), 0); assert.equal(diasDeHerida(3), 2); assert.equal(diasDeHerida(4), 3);
   const g = { ...nuevoNovato('agua'), id: 1, nombre: 'x', fuerza: 60, maestrias: {}, elige: {}, secuela: { fuerza: 2 }, baja_hasta: '2027-01-05' }, sano = niveles(g).fuerza;
   assert.equal(ficha(g, '2027-01-05').n.fuerza, Math.max(1, sano - 2), 'herido: pelea con menos fuerza'); assert.equal(ficha(g, '2027-01-06').n.fuerza, sano, 'curado: vuelve lo que perdió');
   const m = mundo(), a = m.j.registrar('Los Golpeados', 'x', 'agua'); pasar(m, 6); const gs = m.j.todos('SELECT secuela, baja_hasta FROM gladiadores WHERE muerto = 0 AND ludus_id IS NOT NULL');
@@ -451,6 +449,26 @@ test('jefe por la web, IP detrás del proxy y el invitado que se va no deja anot
   assert.equal((await post('salir', {}, c)).status, 200); assert.equal(m.j.uno("SELECT COUNT(*) n FROM peleas WHERE tipo = 'jefe' AND a = ?", id).n, 0, 'al irse el invitado se borra su anotación');
   let ultimo; for (let i = 0; i < 21; i++) ultimo = await post('entrar', { nombre: 'x', clave: 'y' }, '', `inventada-${i}, 9.9.9.9`);
   assert.equal(ultimo.status, 429, 'cuenta la IP que pone el proxy, no las que manda el navegador');
+});
+
+test('la enfermería viene con el ludus: cura primero la leve y cada nivel suma una cama y va más rápido', () => {
+  const M = ENFERMERIA.minutos; assert.deepEqual(ENFERMERIA.camas, [1, 2, 3]); assert.equal(M.leve[0], 30); assert.equal(M.grave[0], 60);
+  for (const k of ['leve', 'grave']) assert.ok(M[k].every((x, i) => !i || x < M[k][i - 1]), `cada nivel cura más rápido la ${k}`);
+  const t = turnosEnfermeria([{ id: 1, herida: 'grave', cura_desde: 0 }, { id: 2, herida: 'leve', cura_desde: 0 }], 1, 0);
+  assert.deepEqual(t[2], { desde: 0, hasta: 30 * 60000 }, 'una cama: entra primero la leve'); assert.deepEqual(t[1], { desde: 30 * 60000, hasta: 90 * 60000 }, 'y la grave cuando se libera');
+  assert.equal(turnosEnfermeria([{ id: 1, herida: 'grave', cura_desde: 0 }, { id: 2, herida: 'leve', cura_desde: 0 }], 2, 0)[1].hasta, 40 * 60000, 'nivel 2: dos camas a la vez');
+  const m = mundo(), a = m.j.registrar('Los Vendados', 'x', 'aire'), e0 = m.j.estado(a), [g1, g2] = e0.gladiadores; assert.equal(e0.ludus.mejoras.enfermeria, 1); assert.equal(e0.ludus.enfermeria.camas, 1);
+  m.j.hacer("UPDATE peleas SET estado = 'cancelada' WHERE estado = 'pendiente'"); const f = m.j.hoy(), mañana = new Date(Date.parse(f) + DIA).toISOString().slice(0, 10);
+  m.j.hacer("UPDATE gladiadores SET baja_hasta = ?, herida = 'grave', secuela = ? WHERE id = ?", mañana, JSON.stringify({ fuerza: 1 }), g1.id); m.j.hacer("UPDATE gladiadores SET baja_hasta = ?, herida = 'leve' WHERE id = ?", f, g2.id);
+  m.j.latido(); const sano = () => Object.fromEntries(m.j.estado(a).gladiadores.map(g => [g.id, g.sano])), e1 = m.j.estado(a).gladiadores.find(g => g.id === g1.id);
+  assert.deepEqual(sano(), { [g1.id]: false, [g2.id]: false }); assert.equal(e1.cura.hasta - m.t, 90 * 60000, 'la grave sale en una hora y media: espera a la leve');
+  m.t += 31 * 60000; m.j.latido(); assert.deepEqual(sano(), { [g1.id]: false, [g2.id]: true }, 'a la media hora sale la leve');
+  assert.ok(m.j.estado(a).novedades.some(n => /salió curado/.test(n.texto)));
+  m.t += 60 * 60000; m.j.latido(); assert.deepEqual(sano(), { [g1.id]: true, [g2.id]: true }, 'y después la grave');
+  assert.deepEqual(JSON.parse(m.j.uno('SELECT secuela FROM gladiadores WHERE id = ?', g1.id).secuela), {}, 'curado, recupera lo que perdió');
+  m.j.hacer('UPDATE ludus SET dinero = 9000 WHERE id = ?', a); m.j.acciones.mejorar(a, { mejora: 'enfermeria' }); assert.equal(m.j.estado(a).ludus.dinero, 4000, 'el nivel 2 cuesta 5000');
+  m.j.hacer("UPDATE gladiadores SET baja_hasta = ?, herida = 'grave' WHERE ludus_id = ?", mañana, a); m.j.latido(); m.t += 41 * 60000; m.j.latido(); assert.deepEqual(sano(), { [g1.id]: true, [g2.id]: true }, 'nivel 2: dos graves a la vez, en 40 minutos');
+  m.j.cerrar();
 });
 
 test('la secuela de una herida vieja no vuelve con una lesión nueva', () => {

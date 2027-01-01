@@ -32,7 +32,7 @@ export const REGLAS = {
   // Afinidad de la especie: su stat de nacimiento entrena más rápido, y con su arma de siempre la maestría sube más rápido.
   afinidad: { stat: 0.2, maestria: 0.2 },
 };
-// Obras que se hacen una vez o por niveles. costo: el de cada nivel. La Puerta ya viene en nivel 1.
+// Obras que se hacen una vez o por niveles. costo: el de cada nivel. La Puerta y la Enfermería ya vienen en nivel 1.
 export const MEJORAS = {
   puerta: { nombre: 'Puerta de reclutas', costo: [0, 1200, 3000, 7000, 15000], d: ['Dos voluntarios por semana.', 'Tres voluntarios por semana.', 'La mitad trae el arma de uno de tus dos animales: graduarlo sale más barato.', 'Cuatro voluntarios por semana.', 'Cinco voluntarios por semana.'] },
   cama: { nombre: 'Tercera cama', costo: [1000], d: ['Lugar para un gladiador más.'] },
@@ -40,16 +40,31 @@ export const MEJORAS = {
   puestos: { nombre: 'Puestos de comida y vino', costo: [1500], pide: 'arena', d: ['Medio sestercio más por cada espectador de tu arena.'] },
   toldo: { nombre: 'Toldo', costo: [2500], pide: 'arena', d: ['Diez de cada cien lugares más, ocupados todos los días.'] },
   taller: { nombre: 'Taller de recuerdos', costo: [1800], d: ['2 sestercios por día por cada victoria de tus gladiadores vivos, hasta 150.'] },
-  enfermeria: { nombre: 'Enfermería', costo: [2000, 5000, 10000], d: ['Cura uno de cada cuatro días de baja.', 'Cura casi la mitad de los días de baja. Si uno tiene que pelear herido, sale con la herida leve.', 'Cura seis de cada diez días de baja.'] },
+  enfermeria: { nombre: 'Enfermería', costo: [0, 5000, 10000], d: [] }, // viene en nivel 1; d sale de ENFERMERIA, abajo
   casa: { nombre: 'Casa de entrenadores', costo: [3000], d: ['Lugar para un entrenador más.'] },
 };
-// Días de baja que ahorra la enfermería según su nivel (0 a 3) y el tipo de pelea.
 // Heridas: con un golpe (un punto de aguante) no pasa nada. Desde el segundo, un día de baja y un nivel menos de fuerza,
-// agilidad o resistencia (al azar) por cada golpe, hasta que se cure. La enfermería cura cada día de baja con la chance de
-// su nivel (ENFERMERIA); si los cura todos, no queda herido ni pierde nada. azar: de 0 a 1.
-export const ENFERMERIA = [0, 0.25, 0.45, 0.6];
-export const diasDeHerida = (golpes, enfermeria = 0, azar = Math.random) => { let d = 0; for (let i = 1; i < golpes; i++) if (azar() >= ENFERMERIA[enfermeria]) d++; return d; };
-export const mejorasNuevas = () => ({ ...Object.fromEntries(Object.keys(MEJORAS).map(k => [k, 0])), puerta: 1 });
+// agilidad o resistencia (al azar) por cada golpe, hasta que se cure. Un día de baja es una herida leve; dos o más, grave.
+export const diasDeHerida = golpes => Math.max(0, golpes - 1);
+// Enfermería (pedido de Aibel, 1/1/2027: que el arranque no se trabe con los dos heridos). Viene con el ludus y cura sola, por
+// orden: primero las leves, así vuelve antes alguien a entrenar. Cada nivel (1 a 3) tiene sus camas y sus minutos por herida.
+// Los de los niveles 2 y 3 los propuso Claude: se cambian acá y el texto de la obra se arma solo.
+export const ENFERMERIA = { camas: [1, 2, 3], minutos: { leve: [30, 20, 10], grave: [60, 40, 20] } };
+const nivelEnf = n => lim(n || 1, 1, ENFERMERIA.camas.length) - 1;
+export const camasEnfermeria = n => ENFERMERIA.camas[nivelEnf(n)];
+export const duraCura = (herida, n) => ENFERMERIA.minutos[herida === 'grave' ? 'grave' : 'leve'][nivelEnf(n)] * 60000;
+const tiempo = m => m % 60 ? `${m} minutos` : m === 60 ? '1 hora' : `${m / 60} horas`, CAMAS = ['Una cama', 'Dos camas', 'Tres camas', 'Cuatro camas'];
+MEJORAS.enfermeria.d = ENFERMERIA.camas.map((c, i) => `${CAMAS[c - 1] ?? `${c} camas`}${i ? `, y cura ${i > 1 ? 'todavía ' : ''}más rápido:` : ': cura'} una herida leve en ${tiempo(ENFERMERIA.minutos.leve[i])} y una grave en ${tiempo(ENFERMERIA.minutos.grave[i])}.${i === 1 ? ' Si uno tiene que pelear herido, sale con la herida leve.' : ''}`);
+// Turno de cada herido: desde (entra a la cama) y hasta (sale curado), en ms. heridos: [{ id, herida, cura_desde }]; cura_desde 0 = espera.
+// Los que ya están en una cama siguen; los que esperan entran a la primera que se libera (si estuvo apagado, encadena desde entonces).
+export function turnosEnfermeria(heridos, n, ahora) {
+  const t = {}, libre = heridos.filter(g => g.cura_desde > 0).map(g => (t[g.id] = { desde: g.cura_desde, hasta: g.cura_desde + duraCura(g.herida, n) }).hasta);
+  while (libre.length < camasEnfermeria(n)) libre.push(ahora);
+  for (const g of heridos.filter(g => !(g.cura_desde > 0)).sort((a, b) => (a.herida === 'grave') - (b.herida === 'grave') || a.id - b.id)) {
+    libre.sort((a, b) => a - b); const desde = libre.shift(); t[g.id] = { desde, hasta: desde + duraCura(g.herida, n) }; libre.push(t[g.id].hasta); }
+  return t;
+}
+export const mejorasNuevas = () => ({ ...Object.fromEntries(Object.keys(MEJORAS).map(k => [k, 0])), puerta: 1, enfermeria: 1 });
 export const AREAS = [...Object.keys(STATS), 'maestria'];
 export const espaciosNuevos = (n = 1) => Object.fromEntries(AREAS.map(a => [a, { n, hasta: '' }]));
 export const nivelEspacio = (e, f) => e.n - (e.hasta > f ? 1 : 0);
