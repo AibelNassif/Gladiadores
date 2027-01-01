@@ -25,16 +25,17 @@ float punto(vec3 q, float r, float aro){ vec3 h = hz(floor(q)); float e = length
 `;
 export const pinta = (c, o = {}) => {
   const { fina, dib, ...resto } = o, m = new T.MeshLambertMaterial({ color: c, ...resto });
-  const D = m.userData.dib = { uR: { value: 0 }, uT: { value: dib?.tipo ?? 0 }, uP: { value: new T.Color(dib?.color ?? '#000000') }, uE: { value: dib?.escala ?? 1 }, uG: { value: dib?.giro ?? 0 }, uA: { value: dib?.ancho ?? 0.5 } };
+  const D = m.userData.dib = { uR: { value: 0 }, uB: { value: 0 }, uT: { value: dib?.tipo ?? 0 }, uP: { value: new T.Color(dib?.color ?? '#000000') }, uE: { value: dib?.escala ?? 1 }, uG: { value: dib?.giro ?? 0 }, uA: { value: dib?.ancho ?? 0.5 } };
   m.customProgramCacheKey = () => (fina ? 'fina' : 'pinta') + (m.userData.unida ? '-u' : '');
   m.onBeforeCompile = s => { s.uniforms.uS = sombraU; s.uniforms.uRc = rojoU; Object.assign(s.uniforms, D); const u = m.userData.unida;
     s.vertexShader = (u ? 'attribute vec3 lugar; ' : '') + 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vL = ' + (u ? 'lugar' : 'position') + ';');
-    s.fragmentShader = 'uniform vec3 uS, uP, uRc; uniform float uT, uE, uG, uA, uR; varying vec3 vL;\n' + PUNTO + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + DIBUJAR + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uRc, uR);').replace('#include <output_fragment>', `
+    s.fragmentShader = 'uniform vec3 uS, uP, uRc; uniform float uT, uE, uG, uA, uR, uB; varying vec3 vL;\n' + PUNTO + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + DIBUJAR + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uRc, uR);').replace('#include <output_fragment>', `
     float k = dot(reflectedLight.directDiffuse, vec3(1.)) / max(.002, dot(diffuseColor.rgb, vec3(1.)));
     float luz = smoothstep(.30, .34, k), raya = step(.55, fract((gl_FragCoord.x + gl_FragCoord.y) * ${(fina ? 0.16 : 0.11).toFixed(2)}));
     vec3 osc = diffuseColor.rgb * mix(uS, vec3(1.), .22) * 1.15;
     float medio = smoothstep(.10, .12, k) * (1. - luz); osc = mix(osc, mix(osc, diffuseColor.rgb, .55), medio * raya);
     outgoingLight = mix(osc, diffuseColor.rgb, luz) + diffuseColor.rgb * smoothstep(.93, .95, k) * .13 + totalEmissiveRadiance;
+    outgoingLight = mix(outgoingLight, vec3(1.), uB); // destello blanco al recibir un golpe
     #include <output_fragment>`); }; return m;
 };
 const ROJO = rojoU.value;
@@ -259,6 +260,8 @@ export class Bestia {
     this.hD.rotation.set(j.hD, 0, j.zD); this.cD.rotation.x = j.cD; this.mD.rotation.x = j.mD; this.hI.rotation.set(j.hI, 0, j.zI); this.cI.rotation.x = j.cI; if (this.v === 'halcon') this.mI.rotation.x = 1.1;
     this.escudo.position.set(j.ex, j.ey, j.ez); this.escudo.rotation.y = j.er; this.atrapa.visible = g.est === 'enredado'; if (this.redMano) this.redMano.visible = g.red < 6;
   }
+  // Al recibir: un instante en blanco y el cuerpo que se aplasta y vuelve. Solo se ve; no cambia la pelea.
+  golpeado(k = 1) { this.fl = Math.max(this.fl ?? 0, k); this.ap = Math.max(this.ap ?? 0, k); }
   // Camuflaje: queda casi transparente y sin tinta. Furia: se pone al rojo.
   tinge(k, si) { this.cuerpo.traverse(o => { const m = o.material; if (!m) return; if (k === 'oculto') { if (m === linea) o.visible = !si; else if (m.isMeshLambertMaterial) { m.transparent = si; m.opacity = si ? 0.3 : 1; m.needsUpdate = true; } } else if (m.userData.dib) m.userData.dib.uR.value = si ? 0.55 : 0; else if (m.isMeshLambertMaterial) { m.userData.c ??= m.color.clone(); m.color.copy(m.userData.c); const P = m.userData.dib?.uP; if (P) { m.userData.p ??= P.value.clone(); P.value.copy(m.userData.p); if (si) P.value.lerp(ROJO, 0.55); } if (si) m.color.lerp(ROJO, 0.55); } }); }
   dosManos() { // la izquierda va a buscar la empuñadura
@@ -271,6 +274,7 @@ export class Bestia {
     if (this.dedos) { const ab = ['prepara', 'parry'].includes(g.est) && !(g.est === 'prepara' && g.te < 0.1) ? 0.55 : g.est === 'recupera' ? -0.12 : 0.12; this.pz = suave(this.pz ?? 0.1, ab, 26, dt); for (const [d, s] of this.dedos) d.rotation.z = s * this.pz; }
     if (this.v === 'toro' && !['caido', 'herido', 'brama'].includes(g.est)) this.dosManos();
     for (const k of ['oculto', 'furia']) { const v = !!g.efectos?.includes(k); if (v !== !!this[k]) this.tinge(k, this[k] = v); }
-    const e = g.est === 'dash' ? 1 : 0; this.es = suave(this.es ?? 0, e, 24, dt); this.cuerpo.scale.set(1 - this.es * 0.1, 1 - this.es * 0.14, 1 + this.es * 0.2); this.vel = vel; this.marcas.cabeza.visible = g.heridas.some(h => h.zona === 'cabeza');
+    const e = g.est === 'dash' ? 1 : 0; this.es = suave(this.es ?? 0, e, 24, dt); const ap = this.ap = Math.max(0, (this.ap ?? 0) - dt * 7), q = Math.sin(Math.min(1, ap) * PI) * 0.16; this.cuerpo.scale.set(1 - this.es * 0.1 + q * 0.6, 1 - this.es * 0.14 - q, 1 + this.es * 0.2 + q * 0.6);
+    const fl = this.fl = Math.max(0, (this.fl ?? 0) - dt * 9), b = fl > 0.55 ? 1 : fl / 0.55 * 0.8; if (b !== this.flV) { this.flV = b; if (!this.dibs) { this.dibs = []; this.cuerpo.traverse(o => { const d = o.material?.userData?.dib; if (d && !this.dibs.includes(d)) this.dibs.push(d); }); } for (const d of this.dibs) d.uB.value = b; } this.vel = vel; this.marcas.cabeza.visible = g.heridas.some(h => h.zona === 'cabeza');
   }
 }
