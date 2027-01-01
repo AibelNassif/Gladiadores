@@ -6,7 +6,8 @@
 - **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D: el retrato propio de cada gladiador (`fig` con su `aspecto`) o, para hablar de la clase, `web/bestia-*.webp`.
 - **Rojo contra azul.** El primer ludus o gladiador es rojo y el segundo azul: en la cartelera, el marcador, la ropa y la tribuna. No invertirlos.
 - **Tinta.** Los contornos son casi negros y gruesos. Los marcos son objetos del mundo: madera, hierro con remaches y filete de bronce. Esquinas apenas redondeadas (`--r`, 7 px), como madera gastada. Sin vidrios ni sombras de colores.
-- **Nada de plenos lisos.** Todo fondo lleva textura pintada (`web/textura-*.webp`: grano, manchas, veta) y un degradé de luz desde arriba. Los marcos grandes (panel, botón principal, placa, retrato) son piezas pintadas en Gemini (`web/ui-*.webp`, de `herramientas/hojas-interfaz.py`) estiradas con `border-image`, para que no se deformen.
+- **Lo que se lee va liso.** El pergamino, la arena y los paneles donde hay texto no llevan grano ni manchas: solo un degradé suave. La textura queda para marcos, botones y fondos sin texto (pedido de Aibel, 1 de enero de 2027). Texto claro sobre madera, oscuro sobre pergamino y arena; el texto suave sobre papel es marrón (`#6b5640`), nunca lila.
+- **Nada de plenos lisos en los marcos.** Los fondos sin texto llevan textura pintada (`web/textura-*.webp`: grano, manchas, veta) y un degradé de luz desde arriba. Los marcos grandes (panel, botón principal, placa, retrato) son piezas pintadas en Gemini (`web/ui-*.webp`, de `herramientas/hojas-interfaz.py`) estiradas con `border-image`, para que no se deformen.
 - **Tres superficies:** tabla oscura para el fondo y los paneles, arena para lo que se decide hoy, pergamino para lo que se lee (fichas, tablas, formularios).
 - **Oro viejo** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo sangre en botones** solo para la acción principal.
 - **Un dibujo por ambiente:** gota, montaña y pluma (`web/icono-agua|tierra|aire.webp`). Van siempre al lado del nombre de la bestia. Los íconos de estado están en `web/pista.js` (`iconoEstado`).
@@ -44,7 +45,7 @@
 - **Liviano en celular.** Todo se arma con `pieza()` y `unir()` junta las del mismo grupo: no agregar mallas sueltas por fuera. Antes de cerrar un cambio en 3D, mirar `?medir`: una pelea de dos tiene que quedar cerca de 135 dibujos por cuadro, y la de cuatro, cerca de 225.
 
 ## Tipografía
-- **Grenze** (600 y 700): títulos, nombres y números, chicos. Serif grabada, a lo Darkest Dungeon. Nunca en párrafos.
+- **Grenze** (600 y 700): títulos, nombres y números, chicos. Serif grabada, a lo Darkest Dungeon. Nunca en párrafos. Los botones, las solapas y los que pasan de página van en Asap; el único botón en Grenze es "Preparar la pelea".
 - **Asap:** todo lo demás. Mínimo 15 px y párrafos de hasta 66 caracteres.
 - Sin mayúsculas sostenidas ni rótulos chicos encima de los títulos.
 
