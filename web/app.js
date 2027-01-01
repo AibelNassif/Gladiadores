@@ -114,7 +114,7 @@ function dibujar() {
     panel = `<main class="panel ${t === 'pelea' || t === 'suceso' ? 'arena' : 'hoja'}" aria-labelledby="ptit"><header>${dibujo ? ic(dibujo, { t: 34 }) : ''}<h2 id="ptit">${titulo}</h2><a class="cerrar boton" href="#ludus" aria-label="Cerrar" data-pista="Cerrar|Volver al ludus. También con Esc.">X</a></header><div class="cuerpo">${pestañas}${VER[t]()}</div></main>`;
   }
   app.innerHTML = `<div class="pueblo"><div class="esc"><svg class="vista" viewBox="0 0 2576 1104" role="group" aria-label="Tu ludus">${escena(L, nuevaObra)}</svg>
-      <h1 class="nombre">${icono(L.elemento, true)}${esc(L.nombre)}</h1>${panel}</div>
+      <h1 class="nombre">${icono(L.elemento, true)}${esc(L.nombre)}</h1>${hayCompleta() ? `<button class="completa" data-a="completa" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>` : ''}${panel}</div>
     <aside class="plantel" aria-label="Tus gladiadores">${plantel(t)}</aside>
     <footer class="abajo"><p class="num"><span class="plata" data-pista="${pistaIc('moneda')}" aria-label="${$$(L.dinero)} sestercios">${ic('moneda')}${$$(L.dinero)}</span> <span data-pista="${pistaIc('fama')}" aria-label="Fama ${$$(L.fama)}">${ic('fama')}${$$(L.fama)}</span></p>${L.invitado ? '<a class="invitado" href="#cuentas">Jugás como invitado</a>' : ''}<a class="boton fuerte pelear" href="#pelea"><b>Preparar la pelea</b><small class="proxima"></small></a><span class="ir"><a class="boton" href="#liga" aria-label="Liga" data-pista="${pistaIc('liga')}">${ic('liga', { t: 30 })}<span>Liga</span></a><a class="boton" href="#clases" aria-label="Bestias" data-pista="${pistaIc('bestias')}">${ic('bestias', { t: 30 })}<span>Bestias</span></a></span></footer>
     <div class="girar" role="alert"><svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="4" width="48" height="92" fill="#5a2b94" stroke="#fff0cf" stroke-width="5"/><rect x="14" y="14" width="32" height="66" fill="#ffd683"/></svg><h2>Girá el celular</h2><p>El ludus se juega acostado, para que entren los edificios y tus gladiadores.</p></div></div>`;
@@ -372,6 +372,7 @@ app.addEventListener('change', e => { const d = e.target.dataset; if (d.c) tocan
 app.addEventListener('click', e => {
   const l = e.target.closest('[data-lugar]'); if (l) return void (location.hash = EDIFICIOS[l.dataset.lugar]);
   const b = e.target.closest('[data-a]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; const a = b.dataset.a, id = +b.dataset.id;
+  if (a === 'completa') return cambiarCompleta(true); // el botón del ludus: vuelve a pedir pantalla completa aunque se haya apagado
   if (a === 'salir' && E.ludus.invitado && !confirm(`Jugás como invitado. Si cerrás sesión, ${E.ludus.nombre} se pierde para siempre. ¿Cerrar igual?`)) return;
   if (a === 'salir') return api('salir', {}).then(() => { E = null; location.hash = ''; I.alta = false; entrada(); }).catch(x => avisar(x.message));
   if (a === 'mote') { guardado.set('mote' + id, 1); return dibujar(); }

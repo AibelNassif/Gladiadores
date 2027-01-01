@@ -41,3 +41,6 @@ export function cambiarCompleta(si) {
 export const hayCompleta = sePuede;
 document.addEventListener('fullscreenchange', () => { if (!enCompleta() && pedida) salio = true; pedida = enCompleta(); dispatchEvent(new Event('resize')); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pedirCompleta(); }, true);
+// Girar el celular es empezar de nuevo: si había salido de la pantalla completa, el próximo toque la vuelve a pedir.
+screen.orientation?.addEventListener('change', () => { salio = false; });
+addEventListener('orientationchange', () => { salio = false; });
