@@ -48,6 +48,7 @@ Nada por ahora.
 - `web/bestias.js`: `golpeado()` pone al gladiador en blanco un instante (uniforme `uB` en `pinta`) y lo aplasta y estira al volver.
 - `web/vista.js` y `web/estilo.css`: el tramo de vida que se pierde destella y el rincón del marcador tiembla; el aguante gastado queda un momento en blanco antes de bajar.
 - Tiempos y fuerzas en las llamadas a `pegue()` dentro de `eventos()`, para afinar a ojo.
+- `larga()` acepta una dirección: la sangre y las chispas de heridas, bloqueos y armadura salen hacia donde va el golpe (idea del reel "How to make a punch juicy").
 
 ### 2027-01-01 (noche) · Aguante: guardia y aire en una sola barra; marcador y habilidades como los juegos de pelea de celular (Claude, pedido de Aibel). VERSION 20
 - **Reglas:** `aire` dejó de existir; todo lo gasta y lo recupera `postura`, que ahora se llama aguante. Atacar cuesta `(4 + peso del golpe × 0,2) × CONFIG.aguante.golpe` (2,4); cubrir un golpe saca la mitad de lo de antes (`bloqueo` 0,5), así que cubrirse gasta menos que pegar. Una sola recuperación (`recupera` 6, más con resistencia y con `mod.aire`/`mod.temple`). Si llega a cero, el próximo golpe que entra lastima.
