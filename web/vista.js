@@ -6,9 +6,8 @@ import { Coliseo } from './coliseo.js';
 import { iconoEstado, pistaHab, pistaEstado, unaVez, esc } from './pista.js';
 
 const golpeDe = (c, id) => (CLASES[c].golpes[id] ?? CLASES[c].habilidades.find(h => h.id === id)?.golpe)?.nombre ?? 'un golpe';
-// Un dibujo por ambiente: gota, montaña y pluma.
-const TRAZO = { agua: 'M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13Z', tierra: 'M1 21 8 6l4 7 3-5 8 13Z', aire: 'M2 20C3 9 11 3 22 3c0 4-2 6-5 7 1 0 2 0 3 .5-2 3-5 4-8 4l3 1c-3 3-6 3-9 2l-2 4Z' };
-export const icono = (a, nombra) => `<svg class="ic" viewBox="0 0 24 24" fill="var(--${a})" ${nombra ? `role="img" aria-label="${AMBIENTES[a].nombre}"` : 'aria-hidden="true"'}><path d="${TRAZO[a]}"/></svg>`;
+// Un dibujo por ambiente: gota, montaña y pluma, pintados como el ludus (web/icono-agua|tierra|aire.webp).
+export const icono = (a, nombra) => `<img class="ic amb" src="/web/icono-${a}.webp" width="24" height="24" draggable="false" ${nombra ? `alt="${AMBIENTES[a].nombre}"` : 'alt="" aria-hidden="true"'}>`;
 const habDe = (c, id) => CLASES[c].habilidades.find(h => h.id === id) ?? basicaDe(id) ?? (id === 'red' ? CLASES.pulpo.habilidades.find(h => h.id === 'red') : undefined); // la red la tira el que la tenga puesta
 // Las básicas: qué le gana a qué. El círculo sobre la cabeza dice el tipo (su elemento), no cuál ni cuándo sale.
 const VENCE = { tierra: 'aire', agua: 'tierra', aire: 'agua' }, CONTRA = { aire: 'cargar', tierra: 'contragolpe', agua: 'estocadaAire' };

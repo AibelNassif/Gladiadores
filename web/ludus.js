@@ -44,7 +44,7 @@ export function escena(L, nuevo = '') {
   const img = c => { const [x, y, w, h] = CAPAS[c]; return `<image class="capa${nuevo && obraDe(c) === nuevo ? ' nuevo' : ''}" href="/web/ludus-${c}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`; };
   let s = `<rect x="-3000" y="-4000" width="${ANCHO + 6000}" height="${4000 + ALTO / 2}" fill="${CIELO}"/>`;
   s += `<image href="/web/ludus-fondo.webp" x="0" y="0" width="${ANCHO}" height="${ALTO}" preserveAspectRatio="none"/>`;
-  s += `<defs><linearGradient id="cielo-borde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CIELO}"/><stop offset="1" stop-color="${CIELO}" stop-opacity="0"/></linearGradient></defs><rect x="0" y="-1" width="${ANCHO}" height="90" fill="url(#cielo-borde)"/>`;
+  s += `<defs><linearGradient id="placa-madera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e4331"/><stop offset="1" stop-color="#2e2019"/></linearGradient><linearGradient id="cielo-borde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CIELO}"/><stop offset="1" stop-color="${CIELO}" stop-opacity="0"/></linearGradient></defs><rect x="0" y="-1" width="${ANCHO}" height="90" fill="url(#cielo-borde)"/>`;
   s += Object.keys(CAPAS).filter(c => hay.has(c)).map(img).join('');
 
   // Lo que se toca: una zona por edificio con su cartelito. Los lotes vacíos llevan "+ nombre".

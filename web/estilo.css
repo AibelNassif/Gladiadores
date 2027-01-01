@@ -1,5 +1,5 @@
-/* Seis bestias: noche violeta, arena de oro y tinta alrededor de todo. Ver DESIGN.md. */
-:root{color-scheme:dark;--noche:#24123f;--tinta:#22123a;--violeta:#3a1a63;--lila:#5a2b94;--claro:#d9c6ff;--hueso:#fff0cf;--arena:#ffd683;--oro:#ffc02e;--rojo:#dc2f18;--azul:#1f5fd6;--agua:#38c1d9;--tierra:#ffa04a;--aire:#fffaf0;--tit:"Dela Gothic One","Arial Black",sans-serif}
+/* Seis bestias: una noche de luna pintada, madera, hierro y pergamino a la luz de la antorcha. Ver DESIGN.md. */
+:root{color-scheme:dark;--noche:#1c1720;--tinta:#0f0b0e;--violeta:#2b2127;--lila:#5a3e30;--claro:#aea8cc;--hueso:#ead5a6;--arena:#d8b077;--oro:#e3a93b;--rojo:#b8321f;--azul:#2f5ea8;--agua:#38c1d9;--tierra:#ffa04a;--aire:#fffaf0;--sangre:#9e2418;--canto:#5a1109;--bronce:#b5884f;--madera:#5a3e30;--tabla:#2b2127;--r:7px;--grano:url(/web/textura-grano.webp);--manchas:url(/web/textura-manchas.webp);--veta:url(/web/textura-veta.webp);--tit:"Grenze",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 ::selection{background:var(--oro);color:var(--tinta)}

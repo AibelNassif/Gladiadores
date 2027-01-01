@@ -292,3 +292,91 @@ button.fuerte:active,.boton:active,.pasar button:active,.subs a:active{box-shado
 .escritorio .pueblo{zoom:var(--z)}
 @media(min-width:1600px) and (min-height:900px){.pueblo{zoom:1.3}}
 @media(min-width:2300px) and (min-height:1250px){.pueblo{zoom:1.75}}
+
+/* ---------- Madera, hierro y pergamino (estilo pintado, enero 2027) ----------
+   Todo tiene que parecer parte de la misma pintura que el ludus: noche de luna, luz de antorcha y tinta gruesa.
+   Los marcos grandes son piezas pintadas en Gemini (web/ui-*.webp) estiradas con border-image; lo demás se pinta acá,
+   siempre con textura (web/textura-*.webp) y esquinas apenas redondeadas. Ver DESIGN.md. */
+body,.pueblo{background:var(--grano),var(--tinta)}
+h1,h2,h3,h4{letter-spacing:.01em}
+.ic.amb{stroke:none;object-fit:contain}
+/* Botones: tablas de madera con canto; lo elegido, en oro; la acción principal, rojo sangre */
+button,.boton{border-radius:var(--r);background:var(--veta),var(--grano),linear-gradient(#6a4a38,#4a3226);color:var(--hueso);box-shadow:inset 0 0 0 1px #9a7a5680,inset 0 1px 0 1px #ffffff14,inset 0 -4px 0 #2a1a12}
+button:hover:not(:disabled,[aria-disabled=true]),.boton:hover{background:var(--veta),var(--grano),linear-gradient(#7e5a44,#5a3e30);color:#fff3d6}
+button[aria-pressed=true]{background:var(--grano),linear-gradient(#f0bd55,#c98d24);color:var(--tinta);box-shadow:inset 0 0 0 1px #fff2,inset 0 -4px 0 #8a5a12}
+.fuerte,button.fuerte{background:var(--manchas),var(--grano),linear-gradient(#c23422,var(--sangre) 60%,#7e1a10);color:#fbe9c8;text-shadow:0 1px 0 #0008;box-shadow:inset 0 0 0 1px #e0893f,inset 0 1px 0 1px #ffffff30,inset 0 -4px 0 var(--canto)}
+.fuerte:hover:not(:disabled),.boton.fuerte:hover{background:var(--manchas),var(--grano),linear-gradient(#d4412c,#ad2a1b 60%,#8a1e12);color:#fff}
+button:disabled{background:var(--grano),#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
+select,input{border-radius:6px;border-width:2px;background:var(--grano),#f6e8c6}
+:focus-visible{outline-color:var(--oro)}
+/* Pergamino: lo que se lee */
+.hueso,.lista,table,.plan,.puesto,.panel .ojo,#pista,.tarjeta{background:var(--manchas),var(--grano),radial-gradient(ellipse at 50% 35%,#f1dfb6 50%,#dcbd86);color:var(--tinta)}
+.hueso,.lista,.plan,.puesto,#pista,.tarjeta{border-radius:var(--r);box-shadow:inset 0 0 0 1px #7a4f2240,inset 0 0 14px #7a4f2238}
+table{border-radius:var(--r);overflow:hidden}td,th,.lista>li{border-bottom-color:#b9945a55}
+.stats button,.eq,.ritmos button,button.carta,.tacticas label,.salidas button{border-radius:6px;background:var(--grano),#f1dfb6;color:var(--tinta);box-shadow:inset 0 0 0 1px #7a4f2238,inset 0 -3px 0 #c8a56c}
+.stats button:hover:not(:disabled),button.carta:hover:not(:disabled),.ritmos button:hover:not(:disabled),.salidas button:hover:not(:disabled){background:var(--grano),#fbeccb;color:var(--tinta)}
+.stats button[aria-pressed=true],button.carta[aria-pressed=true],.ritmos button[aria-pressed=true],.tacticas label:has(input:checked){background:var(--grano),linear-gradient(#f0bd55,#d69a2e);color:var(--tinta)}
+.hueso button:disabled,.lista button:disabled,.puesto button:disabled,.plan button:disabled{background:#d9c294;color:#5a4a3a;box-shadow:none}
+.hueso .boton:hover,.hueso button:not(.hab):hover:not(:disabled),.tarjeta .boton:hover,.tarjeta button:hover{background:var(--veta),var(--grano),linear-gradient(#3b2a22,#241a18);color:var(--hueso)}
+.pj small,.hueso button:disabled{color:#5a4a3a}
+.ejercicio,.lista .dia{background:var(--grano),#e6c98f;border-radius:6px}
+.invita,.guardar,#aviso,.casa>.ojo{background:var(--grano),linear-gradient(#f0bd55,#d69a2e)}
+#aviso,.guardar{border-radius:var(--r)}
+#pista{border-width:3px}
+/* La arena rastrillada y la madera oscura de las hojas */
+main.arena,.arena{background:var(--grano),repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#c49a5e 15px 17px),var(--arena)}
+main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d171b)}
+.fila-st .sq{border-radius:5px 0 0 5px}.st-fuerza{--s:#d9833a}.st-agilidad{--s:#3aa5b8}.st-resistencia{--s:#c9452f}.st-maestria{--s:#79b04a}.st-descanso{--s:#2b2127}
+.tramos i,.notas i{background:#cdb07a;border-radius:2px}
+/* Solapas: tablitas; la elegida, en oro */
+.subs a{border-radius:var(--r) var(--r) 0 0;border:2px solid var(--tinta);background:var(--veta),var(--grano),linear-gradient(#5a3e30,#3b2a22);box-shadow:inset 0 0 0 1px #9a7a5660}
+.subs a:hover{background:var(--veta),var(--grano),linear-gradient(#7e5a44,#5a3e30);color:var(--hueso)}
+.subs a[aria-current]{background:var(--grano),linear-gradient(#f0bd55,#c98d24);color:var(--tinta)}
+/* Pantalla principal: el ludus, los gladiadores y la barra */
+.placa rect{fill:url(#placa-madera);stroke:var(--tinta);stroke-width:1.6}
+.placa text{font:600 11px var(--tit);fill:var(--hueso);letter-spacing:.3px}
+.placa .tramos rect{fill:#1a1214;stroke:var(--bronce);stroke-width:.6}
+.placa .tramos rect.lleno{fill:var(--oro);stroke:var(--tinta)}
+.placa.vacia rect{fill:#2e2019cc;stroke:var(--bronce);stroke-dasharray:4 3}
+.edif:hover .placa rect:first-child,.edif:focus-visible .placa rect:first-child{fill:url(#placa-madera);stroke:var(--oro);stroke-width:2.4}
+.edif:hover .placa text,.edif:focus-visible .placa text{fill:var(--oro)}
+.esc::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px #000b}
+.pueblo .nombre{border:10px solid transparent;border-image:url(/web/ui-placa.webp) 40 fill/10px;background:none;padding:0 10px;color:var(--hueso);font-weight:700;border-radius:0}
+.plantel{background:var(--veta),var(--grano),linear-gradient(90deg,#1c1518,var(--tabla) 18%,#221a1f);border-left:4px solid var(--tinta);box-shadow:inset 2px 0 0 #8a6a4a80}
+.plantel h2{color:var(--hueso)}
+.gl{background:var(--grano),linear-gradient(#2e2329,#1a1418);border:3px solid var(--tinta);border-radius:var(--r);box-shadow:inset 0 0 0 1px #7a6450,inset 0 1px 0 1px #ffffff12,inset 0 0 16px #000a;color:var(--hueso)}
+.gl:hover:not(:disabled){background:var(--grano),linear-gradient(#3b2e34,#241c21);color:var(--hueso)}
+.gl[aria-current],.gl[aria-pressed=true]{background:var(--grano),linear-gradient(#3b2e24,#221912);color:var(--oro);box-shadow:inset 0 0 0 2px var(--oro),0 0 12px #e3a93b40}
+.gl .fig{border:5px solid transparent;border-image:url(/web/ui-retrato.webp) 24/5px;background:radial-gradient(circle at 50% 35%,#4a3a3a,#171216 75%) padding-box}
+.gl .en{border-radius:4px;background:linear-gradient(#f0bd55,#b77a1f) 0/var(--e) 100% no-repeat #0b080a;box-shadow:0 0 0 1px #6b5a4a}
+.gl[aria-current] .en,.gl[aria-pressed=true] .en{background-image:linear-gradient(#c23422,var(--sangre))}
+.gl.herido small{color:#e0735c}.gl.herido[aria-current] small,.gl.herido:hover small{color:#ff8f78}
+.gl.vacia{background:var(--grano);border:3px dashed #6b5a4a;box-shadow:none;color:var(--claro)}
+.abajo{background:var(--veta),var(--grano),linear-gradient(#2a2025,#18121a);border-top:4px solid var(--tinta);box-shadow:inset 0 2px 0 #8a6a4a90}
+.abajo .fuerte{border:10px solid transparent;border-image:url(/web/ui-placa-roja.webp) 40 fill/10px;background:none;box-shadow:none;border-radius:0;padding-block:0}
+.abajo .fuerte:hover:not(:disabled){background:none;filter:brightness(1.15)}
+.abajo .ir .boton{border:10px solid transparent;border-image:url(/web/ui-placa.webp) 40 fill/10px;background:none;box-shadow:none;border-radius:0;padding-block:0;padding-inline:8px}
+.abajo .ir .boton:hover{background:none;filter:brightness(1.2)}
+/* Un panel abierto: tablón con marco de hierro y esquineros de bronce */
+.pueblo main.panel{border:18px solid transparent;border-image:url(/web/ui-panel.webp) 84 fill/18px;background:none;box-shadow:0 14px 40px #000c}
+.pueblo main.panel.arena{border-image:url(/web/ui-panel.webp) 84/18px;background:var(--grano),repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#c49a5e 15px 17px),var(--arena);background-clip:padding-box}
+.pueblo .panel>header{background:none;border-bottom:2px solid #0009;box-shadow:0 1px 0 #ffffff14;padding:0 0 4px 4px}
+.pueblo main.panel.arena>header{background:var(--veta),var(--grano),linear-gradient(#3b2a22,#241a18)}
+.pueblo .cerrar{width:44px;min-height:44px;border-radius:50%;background:var(--grano),radial-gradient(circle at 50% 40%,#3a2a26,#140e10);color:var(--hueso);box-shadow:inset 0 0 0 3px var(--bronce),inset 0 0 0 5px var(--tinta);font:700 18px Asap,sans-serif}
+.pueblo .cerrar:hover{background:var(--grano),radial-gradient(circle at 50% 40%,#c23422,#7e1a10);color:#fff}
+.pueblo .panel.sola .cerrar{right:2px;top:2px}
+.pueblo .panel>.cuerpo{padding:8px clamp(6px,1.4vw,14px)}
+@media(max-height:430px){
+  .pueblo main.panel,.pueblo main.panel.arena{border-width:12px;border-image-width:12px}
+  .pueblo .panel>.cuerpo{padding:4px 6px}
+  .pueblo .cerrar{width:38px;min-height:38px}
+  .pueblo .nombre,.abajo .fuerte,.abajo .ir .boton{border-width:8px;border-image-width:8px}
+}
+/* La entrada y el minijuego: pergamino sobre la noche */
+.entrada .panel,.tarjeta{border-radius:var(--r);border-width:4px}
+.girar{background:var(--grano),var(--noche)}
+/* La pelea: el mismo marcador, con los colores de la pintura y esquinas suaves */
+.reloj{background:var(--grano),var(--tinta);border-radius:0 0 var(--r) var(--r)}
+.rincon{background:var(--manchas),var(--grano),var(--rojo)}.reloj+.rincon{background:var(--manchas),var(--grano),var(--azul)}
+.final{border-radius:var(--r);background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d171b);outline-color:var(--bronce)}
+.opciones{border-radius:var(--r);background:var(--manchas),var(--grano),#f1dfb6}

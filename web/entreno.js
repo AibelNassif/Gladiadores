@@ -2,7 +2,7 @@
 // acá se dibuja y se juntan los toques, que después puntúa el servidor.
 import { JUEGOS, CARRILES, PASO, reto, franjaEn, pasoRoca } from '/comun/entreno.js';
 import { retrato } from './retrato.js';
-const C = { tinta: '#22123a', noche: '#24123f', lila: '#5a2b94', hueso: '#fff0cf', arena: '#ffd683', surco: '#f0b95a', oro: '#ffc02e', rojo: '#dc2f18', agua: '#38c1d9', verde: '#2f8f46', claro: '#8fd14f', madera: '#a8622c', piedra: '#9a8bb5' };
+const C = { tinta: '#0f0b0e', noche: '#1c1720', lila: '#5a3e30', hueso: '#ead5a6', arena: '#d8b077', surco: '#c49a5e', oro: '#e3a93b', rojo: '#b8321f', agua: '#38c1d9', verde: '#2f8f46', claro: '#8fd14f', madera: '#a8622c', piedra: '#9a8bb5' };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // caja: dónde se dibuja. datos: lo que manda el servidor. suena: función que dice si hay sonido. listo(marcas): al terminar.
@@ -16,7 +16,7 @@ export function jugar(caja, datos, suena, listo) {
   let ac = null; const tono = (f, d, v = 0.25, tipo = 'triangle') => { if (!suena()) return; ac ??= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(ac.destination); o.start(); o.stop(t + d); };
   // ---------- Dibujo ----------
   const forma = (color, f, g = 5) => { x.beginPath(); f(); x.fillStyle = color; x.fill(); if (g) { x.lineWidth = g * u; x.strokeStyle = C.tinta; x.lineJoin = 'round'; x.stroke(); } }, circulo = (px, py, r, color, g) => forma(color, () => x.arc(px, py, Math.max(0, r), 0, 7), g), caja2 = (a, b, c, d, color, g) => forma(color, () => x.rect(a, b, c, d), g);
-  const letra = (t, px, py, s, color = C.hueso) => { x.font = `400 ${s}px "Dela Gothic One",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = s * 0.24; x.strokeStyle = C.tinta; x.strokeText(t, px, py); x.fillStyle = color; x.fillText(t, px, py); };
+  const letra = (t, px, py, s, color = C.hueso) => { x.font = `400 ${s}px "Grenze",Georgia,serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = s * 0.24; x.strokeStyle = C.tinta; x.strokeText(t, px, py); x.fillStyle = color; x.fillText(t, px, py); };
   const muneco = (px, py, alto, giro = 0, sx = 1) => { if (!fig.complete || !fig.naturalWidth) return; const a = alto * fig.naturalWidth / fig.naturalHeight; x.save(); x.translate(px, py); x.fillStyle = '#c98a3a'; x.beginPath(); x.ellipse(0, 0, a * 0.34, alto * 0.05, 0, 0, 7); x.fill(); x.rotate(giro); x.scale(sx, 1); x.drawImage(fig, -a / 2, -alto * 0.97, a, alto); x.restore(); };
   const fondo = () => { x.fillStyle = C.noche; x.fillRect(0, 0, W, H); x.fillStyle = C.lila; x.fillRect(0, H * 0.1, W, H * 0.14); caja2(-20, H * 0.24, W + 40, 16 * u, C.oro, 4); x.fillStyle = C.arena; x.fillRect(0, H * 0.24 + 18 * u, W, H); x.strokeStyle = C.surco; x.lineWidth = 3 * u; for (let i = 1; i < 9; i++) { x.beginPath(); x.ellipse(W / 2, H * 0.72, i * W * 0.11 + 30, i * H * 0.055 + 12, 0, 0, 7); x.stroke(); } };
   const tiempo = t => { const k = Math.max(0, 1 - t / R.dura); const y = W > H && H < 520 ? 14 : 74 * Math.max(1, u); caja2(W * 0.5 - 130 * u, y, 260 * u, 16 * u, C.noche, 5); x.fillStyle = C.oro; x.fillRect(W * 0.5 - 127 * u, y + 3 * u, 254 * u * k, 10 * u); };

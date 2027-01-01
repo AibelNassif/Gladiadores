@@ -1,15 +1,16 @@
 # Diseño
 
-**Idea:** novatos con casco que se convierten en seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro dentro de una noche violeta. Lo que se ve en la pelea es lo que se ve en las pantallas: mismos personajes, mismos colores, misma línea.
+**Idea:** novatos con casco que se convierten en seis bestias de juguete, pintadas y con tinta alrededor, en una arena de oro bajo una noche de luna. La interfaz parece parte de la misma pintura que el ludus: madera, hierro y pergamino a la luz de la antorcha, a lo Darkest Dungeon pero romano (1 de enero de 2027, pedido de Aibel).
 
 ## Reglas
 - **Los personajes mandan.** Cada pantalla se apoya en las bestias, no en íconos ni en adornos. Siempre salen de los modelos 3D: el retrato propio de cada gladiador (`fig` con su `aspecto`) o, para hablar de la clase, `web/bestia-*.webp`.
 - **Rojo contra azul.** El primer ludus o gladiador es rojo y el segundo azul: en la cartelera, el marcador, la ropa y la tribuna. No invertirlos.
-- **Tinta.** Los contornos y los marcos son violeta casi negro, gruesos y rectos. Sin sombras difusas, vidrios ni esquinas redondeadas.
-- **Tres superficies:** noche para el fondo, arena para lo que se decide hoy, hueso para lo que se lee (fichas, tablas, formularios).
-- **Oro** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo en botones** solo para la acción principal.
-- **Un dibujo por ambiente:** gota, montaña y pluma. Van siempre al lado del nombre de la bestia. Los íconos de estado están en `web/pista.js` (`iconoEstado`).
-- **Menos texto, más dibujo.** Menú, solapas, stats, plata, fama, equipo y botones de compra van con su dibujo de `web/iconos.js` (`ic`). Son ilustraciones pintadas, con volumen, contorno oscuro grueso y brillo, al estilo del paquete "Ancient Rome Icons" (`web/icono-*.webp`, 96 px; su licencia deja usarlos y modificarlos en juegos, sin atribución, pero no revenderlos sueltos). Los que el paquete gratis no trae se generan en Gemini con la hoja del paquete como modelo, sobre fondo magenta liso, y se recortan. Las variantes de equipo salen de recolorear el metal. Todo ícono nuevo, igual. Ni emojis ni SVG dibujados a mano.
+- **Tinta.** Los contornos son casi negros y gruesos. Los marcos son objetos del mundo: madera, hierro con remaches y filete de bronce. Esquinas apenas redondeadas (`--r`, 7 px), como madera gastada. Sin vidrios ni sombras de colores.
+- **Nada de plenos lisos.** Todo fondo lleva textura pintada (`web/textura-*.webp`: grano, manchas, veta) y un degradé de luz desde arriba. Los marcos grandes (panel, botón principal, placa, retrato) son piezas pintadas en Gemini (`web/ui-*.webp`, de `herramientas/hojas-interfaz.py`) estiradas con `border-image`, para que no se deformen.
+- **Tres superficies:** tabla oscura para el fondo y los paneles, arena para lo que se decide hoy, pergamino para lo que se lee (fichas, tablas, formularios).
+- **Oro viejo** para lo propio, lo elegido y lo que conviene tocar ya. **Rojo sangre en botones** solo para la acción principal.
+- **Un dibujo por ambiente:** gota, montaña y pluma (`web/icono-agua|tierra|aire.webp`). Van siempre al lado del nombre de la bestia. Los íconos de estado están en `web/pista.js` (`iconoEstado`).
+- **Menos texto, más dibujo.** Menú, solapas, stats, plata, fama, equipo y botones de compra van con su dibujo de `web/iconos.js` (`ic`). Son ilustraciones pintadas, con volumen y contorno oscuro grueso. Los de todos los días (plata, fama, liga, pelea, entrenar, ludus, bestias, armería, las cuatro stats, herido y los tres ambientes) están repintados en Gemini con la misma tinta que el ludus, más sobrios; los demás siguen el paquete "Ancient Rome Icons" (`web/icono-*.webp`, 96 px; su licencia deja usarlos y modificarlos en juegos, sin atribución, pero no revenderlos sueltos). Los que el paquete gratis no trae se generan en Gemini con la hoja del paquete como modelo, sobre fondo magenta liso, y se recortan. Las variantes de equipo salen de recolorear el metal. Todo ícono nuevo, igual. Ni emojis ni SVG dibujados a mano.
 - **El nombre nunca se pierde.** Todo dibujo que se toca lleva `aria-label` y su cuadrito (`data-pista`). La solapa y el banderín elegidos muestran además su nombre. Los avisos y los motivos ("te faltan 150") siguen escritos.
 - **El menú son banderines** colgados de la baranda dorada, como los de la arena: violeta, y el elegido en oro y más largo. Arriba en computadora, abajo en celular vertical.
 - **Fondos del escenario, no colores lisos:** la arena rastrillada en círculos donde se decide la pelea y los tablones de la tribuna en las hojas. Son gradientes de CSS: no pesan.
@@ -43,20 +44,23 @@
 - **Liviano en celular.** Todo se arma con `pieza()` y `unir()` junta las del mismo grupo: no agregar mallas sueltas por fuera. Antes de cerrar un cambio en 3D, mirar `?medir`: una pelea de dos tiene que quedar cerca de 135 dibujos por cuadro, y la de cuatro, cerca de 225.
 
 ## Tipografía
-- **Dela Gothic One:** títulos, nombres y números. Nunca en párrafos. Es ancha: probar los nombres largos en 390 px.
+- **Grenze** (600 y 700): títulos, nombres y números, chicos. Serif grabada, a lo Darkest Dungeon. Nunca en párrafos.
 - **Asap:** todo lo demás. Mínimo 15 px y párrafos de hasta 66 caracteres.
 - Sin mayúsculas sostenidas ni rótulos chicos encima de los títulos.
 
 ## Colores
 | Variable | Valor | Uso |
 |---|---|---|
-| `--noche` | `#24123f` | Fondo |
-| `--tinta` | `#22123a` | Contornos, marcos, texto sobre claro |
-| `--violeta`, `--lila` | `#3a1a63`, `#5a2b94` | Tribuna, botones comunes |
-| `--hueso` | `#fff0cf` | Texto sobre oscuro, fichas |
-| `--arena` | `#ffd683` | Arena, la apuesta del día |
-| `--oro` | `#ffc02e` | Elegido, propio, listo para usar |
-| `--rojo`, `--azul` | `#dc2f18`, `#1f5fd6` | Los dos bandos. Como texto sobre claro: `#b3200c`, `#174ab0` |
+| `--noche` | `#1c1720` | Fondo (de las sombras del ludus) |
+| `--tinta` | `#0f0b0e` | Contornos, marcos, texto sobre claro |
+| `--violeta` (`--tabla`), `--lila` (`--madera`) | `#2b2127`, `#5a3e30` | Paneles oscuros, botones de madera |
+| `--bronce` | `#b5884f` | Filete de adentro de los marcos, remaches |
+| `--hueso` | `#ead5a6` | Pergamino: texto sobre oscuro, fichas |
+| `--claro` | `#aea8cc` | Texto suave: la luz de la luna, el violeta que queda |
+| `--arena` | `#d8b077` | Arena, la apuesta del día |
+| `--oro` | `#e3a93b` | Elegido, propio, listo para usar |
+| `--sangre`, `--canto` | `#9e2418`, `#5a1109` | Botón principal |
+| `--rojo`, `--azul` | `#b8321f`, `#2f5ea8` | Los dos bandos. Como texto sobre claro: `#b3200c`, `#174ab0` |
 | `--agua`, `--tierra`, `--aire` | `#38c1d9`, `#ffa04a`, `#fffaf0` | Íconos de ambiente |
 
 ## Voz
