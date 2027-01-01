@@ -42,6 +42,12 @@ Nada por ahora.
 
 ## Hecho
 
+### 2027-01-01 (mediodía) · Celular más compacto (Claude, pedido de Aibel)
+- Aibel probó la versión vieja con Chrome ya en modo celular: los botones y los textos le quedaban grandes. En celulares (ancho hasta 900 o alto hasta 520) los botones bajan a 38 px de alto, los títulos a 24 px y los textos un escalón; en la pelea, tribuna, quién decide, esquivar y habilidades más chicos.
+- Armería acostada: se esconde la explicación general para que entre la pieza; el paginador ya no tapa la espada.
+- Hoy acostado: la carta propia sin la fila de equipo y el rival con sus stats en una fila, así entran las tácticas.
+- Esto relaja la regla de 44 px de DESIGN.md en celulares, por pedido de él.
+
 ### 2027-01-01 · Celular: la pelea entra entera, pantalla completa y modo computadora (Claude, pedido de Aibel)
 - **Pelea en horizontal con la barra del navegador (300 px de alto):** antes esquivar y las habilidades quedaban afuera. Ahora el marcador ocupa una franja, el menú va arriba a la derecha (con Sonido, Sangre y Pantalla completa adentro) y abajo a la izquierda quedan tres filas: quién decide, la tribuna con el palco, y esquivar con las habilidades. Probado en 640×300, 740×300, 844×390, 390×760 y 1280×720.
 - **Habilidades:** el botón crece con el nombre ("Contragolpe" ya no se sale) y, si son muchas, bajan de fila.

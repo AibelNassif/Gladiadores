@@ -178,3 +178,27 @@ nav a span{display:none}nav a[aria-current] span{display:block}nav a:hover{color
 button.fuerte,.boton,.pasar button,.subs a,.tarjeta button:not(.suelto),.entrada button:not(.suelto),.panel button:not(.suelto){box-shadow:inset 0 -4px 0 #00000038}
 button.fuerte:active,.boton:active,.pasar button:active,.subs a:active{box-shadow:inset 0 -1px 0 #00000038}
 .pasar button:disabled{box-shadow:none}
+/* ---------- Celular, más compacto (pedido de Aibel, 1 de enero: botones y textos más chicos) ----------
+   Vale para celulares parados y acostados. Los botones bajan a 38 px de alto (se siguen tocando bien) y los textos un escalón. */
+@media(max-width:900px),(max-height:520px){
+  body{font-size:15px}h2{font-size:24px}h3{font-size:19px}label{font-size:14px}
+  button,.boton{min-height:38px;padding:5px 12px;font-size:14px;gap:6px}select,input{min-height:38px;font-size:15px;padding:4px 8px}
+  .suelto{padding-inline:4px}.chico{font-size:14px}.grande{font-size:16px}
+  .cab h1{font-size:16px}.cab>p{font-size:14px}.cab>p .ic2{width:20px;height:20px}.cab button{min-height:38px;min-width:40px}.cab button .ic2{width:24px;height:24px}
+  nav a,.casa:has(main) nav a[aria-current]{min-height:46px;padding:4px 0 11px;width:52px}.casa:has(main) nav a[aria-current]{min-height:54px}nav a .ic2{width:26px;height:26px}nav a span{font-size:10px}
+  .subs a{min-height:38px;padding:3px 8px;min-width:42px}.subs a .ic2{width:24px;height:24px}.subs a span{font-size:14px}
+  .casa>.ojo{font-size:13px;padding-block:3px}
+  .hueso{padding:10px 12px}.pasar button{min-height:36px;padding:4px 10px}.pasar .num{font-size:14px}
+  .cita h2{font-size:24px}.quienes{font-size:15px}.cita .pie,.cita .suelto{font-size:13px}.cita .suelto{min-height:32px}
+  .tacticas b{font-size:14px}.tacticas label{padding:5px 6px 8px}.tacticas .suelto{min-height:34px;font-size:14px}.mesa h3{font-size:17px}
+  .carta b,.carta.mia .nom{font-size:15px}
+  .stats .fila-st{min-height:38px}.fila-st .sq{width:40px}.fila-st .sq .ic2{width:24px;height:24px}.fila-st b{font-size:20px}.equipo .eq{min-height:42px}.eq .ic2{width:28px;height:28px}
+  .puesto h3,.bestia h3{font-size:18px}.puesto p,.bestia p{font-size:14px}
+  .tarjeta{padding:14px 16px;gap:8px}.tarjeta h2{font-size:24px}
+  .panel h2{font-size:20px}.lema{font-size:17px}
+  .anoche h2,.suceso h2{font-size:24px}.anoche p,.anoche ul{font-size:15px}.salidas b{font-size:15px}
+}
+@media(orientation:portrait) and (max-width:900px){nav a,.casa:has(main) nav a[aria-current]{width:auto;min-height:46px}.casa:has(main) nav a[aria-current]{min-height:54px}}
+/* Armería acostada: la explicación general ocupa el lugar de las piezas; se lee parado o en computadora */
+@media(max-height:520px) and (orientation:landscape){.detalle:has(.armeria)>p.chico{display:none}.lista .dia{padding-block:4px}.armeria{--pie:40px}.armeria>.pasar{bottom:2px}.armeria>li:not(.dia){padding-block:4px!important}.armeria .pieza .ic2{width:36px;height:36px}}
+@media(max-height:520px) and (orientation:landscape){.carta.mia .col{display:none}.carta.mia .fig,.mesa .carta.mia .fig{height:54px}.mesa .carta dl.chicas{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}.mesa .carta dl.chicas div{gap:3px}.mesa>div:nth-child(2) .carta .fig{height:50px}}

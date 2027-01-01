@@ -23,7 +23,7 @@
 - **Chrome en modo computadora** dibuja a unos 1.100 px y todo queda chiquito: pantalla.js lo nota, agranda con `zoom` (`--z`, clase `escritorio`) y avisa una vez cómo sacarlo.
 - **Botones con canto abajo** (`box-shadow` interno de 4 o 5 px, sin desenfoque): se ven como fichas que se pueden tocar.
 - **La carta de A quién mandás va acostada:** retrato a la izquierda; al lado el nombre, lo que tiene puesto y sus stats. Parado, una arriba de la otra; acostado, una al lado de la otra.
-- **Botones de 44 px o más.** La navegación va arriba en computadora y abajo en celular vertical.
+- **Botones de 44 px o más** en computadora. En celular, 38 px y textos un escalón más chicos: Aibel los quiere compactos (1 de enero de 2027). La navegación va arriba en computadora y abajo en celular vertical.
 
 ## 3D
 - Cámara a 45 grados. Arena circular: tiene que haber lugar para esquivar a los costados. Nada de 2D.
