@@ -42,6 +42,16 @@ Nada por ahora.
 
 ## Hecho
 
+### 2027-01-01 (noche) · El ludus como pantalla principal, al estilo del pueblo de Darkest Dungeon (Claude, pedido de Aibel)
+- **Qué cambió:** al entrar se ve el ludus de lejos, acostado, con sus edificios (`web/ludus.js`). Cada edificio abre un panel encima, que sale de donde se tocó y se cierra con la X o Esc. A la derecha, siempre los gladiadores; abajo, plata y fama, "Preparar la pelea" con la cuenta regresiva, Liga y Bestias. Ya no hay solapas.
+- **Cada cosa en su edificio:** Patio (entrenar, sucesos y los puestos de cada stat), Puerta de reclutas, Barracas (tercera cama), Tu casa (cuentas, todas las obras y Salir), Casa de entrenadores, Armería, Enfermería, Taller, Arena propia (con puestos, toldo e invitar) y el Coliseo a lo lejos (tabla, fechas y Coliseo). Las rutas de siempre siguen andando (`#entrenar/ID/ficha`, `#armeria/ID`, `#coliseo`…); `#ludus` es el ludus sin panel y `#pelea` es A quién mandás.
+- **Lo que se construye aparece:** enfermería, taller y arena empiezan como lotes con escombros; la tercera cama agrega un ala a las barracas; la Casa de entrenadores suma una torre; la puerta lleva un banderín por nivel; las gradas de la arena crecen; cada puesto del patio crece con su nivel y lleva andamio mientras está en obra. Lo recién construido aparece con un salto.
+- **Edificios en 3D:** `herramientas/edificios.js` los arma con `pinta` y `pieza` (la misma tinta que las bestias) y `node herramientas/edificios.cjs` los saca a una hoja, `web/ludus-edificios.webp`, con `web/ludus-mapa.js` (dónde está cada uno y dónde cae su pie). Si se cambia un modelo, volver a correrlo.
+- **El plantel de la derecha** elige a quién en el Patio, la Armería y Preparar la pelea; en el resto abre la ficha. Por eso `vEntrenar` y `vArmeria` ya no muestran su lista propia (`fichero solo`).
+- **Celular parado:** el ludus pide girar el celular. La pelea, la entrada, los ejercicios y la página de una pelea no cambian.
+- **Probado:** `npm test` 95 de 95. En WebKit a 851×290 (celular acostado con barra), 844×390, 1280×720 y 390×700 (girar). No toca `comun/` ni el servidor.
+- **Para el otro:** `obras(...)`, `filaMejora` y `filaEspacio` arman las filas de obras que usa cada edificio; `vObras` sigue entera en Tu casa.
+
 ### 2027-01-01 (noche) · Aguante: guardia y aire en una sola barra; marcador y habilidades como los juegos de pelea de celular (Claude, pedido de Aibel). VERSION 20
 - **Reglas:** `aire` dejó de existir; todo lo gasta y lo recupera `postura`, que ahora se llama aguante. Atacar cuesta `(4 + peso del golpe × 0,2) × CONFIG.aguante.golpe` (2,4); cubrir un golpe saca la mitad de lo de antes (`bloqueo` 0,5), así que cubrirse gasta menos que pegar. Una sola recuperación (`recupera` 6, más con resistencia y con `mod.aire`/`mod.temple`). Si llega a cero, el próximo golpe que entra lastima.
 - **Ajustes para que nada domine:** esquivar cuesta 8 (antes 11); Ir al frente gasta 0,8 al pegar; halcón y avispa recuperan más (`mod.aire` 0,3) y la avispa gasta menos al pegar (`mod.gasta` −0,35); veloz esquiva 2,7; roca contesta 0,3; técnico desarma 0,5; conocer al rival ayuda un poco más a cubrirse.

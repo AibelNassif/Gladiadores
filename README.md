@@ -64,7 +64,9 @@ Se juega sin cuenta. Al cerrar sesión, o a los 30 días sin entrar, el progreso
 | `web/coliseo.js` | Arena circular, tribunas, efectos y cámara a 45 grados. Medidor con `?medir` |
 | `web/juez.js` | El juez (caracol o lechuza) que se ve en su palco, al lado de la tribuna |
 | `web/vista.js` | Marcador, carteles, relato, sonido, botones de la tribuna y del mando |
-| `web/app.js` | Pantallas del ludus |
+| `web/app.js` | Pantallas del ludus: cada una es el panel de un edificio |
+| `web/ludus.js` | El ludus visto de lejos: dónde va cada edificio y qué panel abre |
+| `web/ludus-edificios.webp`, `web/ludus-mapa.js` | Los edificios en 3D, en una sola hoja. Se regeneran con `node herramientas/edificios.cjs` (modelos en `herramientas/edificios.js`) |
 | `web/entreno.js` | Dibujo y toques de los minijuegos |
 | `web/hojas.js` | Reparte en páginas lo que no entra en la pantalla |
 | `web/bestia-*.webp` | Retratos de cada bestia, en rojo y en azul. Se regeneran con `herramientas/figuras.cjs` si cambian los modelos |
