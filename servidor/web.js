@@ -39,11 +39,11 @@ export function crearServidor(juego, { https = false, google = null, ipReal = ''
   const abrir = (res, id, dias = DIAS) => { const t = randomBytes(32).toString('base64url'); juego.hacer('INSERT INTO sesiones VALUES (?,?,?)', sha(t), id, reloj() + dias * 864e5); galleta(res, t, dias * 86400); };
   const comprime = res => /\bgzip\b/.test(res.req.headers['accept-encoding'] ?? '');
   const json = (res, o, c = 200) => { const t = JSON.stringify(o), z = t.length > 2000 && comprime(res); res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(z && { 'content-encoding': 'gzip' }) }); res.end(z ? gzipSync(t) : t); };
-  // Archivos: comprimidos una sola vez, y si el navegador ya tiene esa versión no se mandan de nuevo.
+  // Archivos: comprimidos una sola vez, y si el navegador ya tiene esa versión no se mandan de nuevo (las imágenes también se revalidan: si se repinta un ícono con el mismo nombre, se ve enseguida).
   const listos = new Map();
   async function archivo(req, res, f) {
     const s = await stat(RAIZ + f).catch(() => { throw mal('No existe.', 404); }), ext = f.split('.').pop(), foto = ['webp', 'jpg', 'png'].includes(ext), marca = `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"`;
-    const h = { 'content-type': TIPOS[ext] + (foto ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') || foto ? 'max-age=86400' : 'no-cache', etag: marca, vary: 'accept-encoding' };
+    const h = { 'content-type': TIPOS[ext] + (foto ? '' : '; charset=utf-8'), 'cache-control': f.startsWith('node_modules') ? 'max-age=86400' : 'no-cache', etag: marca, vary: 'accept-encoding' };
     if (req.headers['if-none-match'] === marca) { res.writeHead(304, h); return res.end(); }
     if (foto || !comprime(res)) { const d = await readFile(RAIZ + f); res.writeHead(200, h); return res.end(d); }
     if (listos.get(f)?.marca !== marca) listos.set(f, { marca, d: await promisify(gzip)(await readFile(RAIZ + f)) });
