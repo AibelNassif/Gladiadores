@@ -1,5 +1,5 @@
 # Recorta las dos hojas de Gemini de la interfaz (íconos y marcos, fondo magenta) y saca los archivos del juego.
-# Uso: python3 herramientas/hojas-interfaz.py CARPETA   (con iconos.png, de 4 x 4, y marcos.png, de 3 x 4)
+# Uso: python3 herramientas/hojas-interfaz.py CARPETA   (con iconos.png e iconos2.png, de 4 x 4, y marcos.png, de 3 x 4)
 # Íconos: web/icono-<id>.webp de 96 px (los reemplaza). Marcos: web/ui-<id>.webp, para border-image (ver app.css, "Madera y hierro").
 import sys
 import numpy as np
@@ -48,6 +48,15 @@ for nombre, celda in zip(ICONOS, celdas(hoja, 4, 4)):
     o.save(WEB + f'icono-{nombre}.webp', quality=90, method=6)
     if nombre == 'agua': o.save(WEB + 'icono-gota.webp', quality=90, method=6)
     if nombre == 'tierra': o.save(WEB + 'icono-montana.webp', quality=90, method=6)
+
+# Segunda hoja (2 de enero de 2027): los íconos de solapas y tácticas que seguían con el estilo viejo
+ICONOS2 = ['obras', 'puerta', 'entrenadores', 'cuentas', 'tabla', 'fechas', 'coliseo', 'entrenamiento',
+           'habilidades', 'ficha', 'mirar', 'salir', 'tambor', 'frente', 'esperar', 'enganar']
+import os
+if os.path.exists(D + 'iconos2.png'):
+    hoja = Image.open(D + 'iconos2.png')
+    for nombre, celda in zip(ICONOS2, celdas(hoja, 4, 4)):
+        cuadrado(justo(sin_magenta(celda))).save(WEB + f'icono-{nombre}.webp', quality=90, method=6)
 
 # Marcos: ancho al que quedan en el juego (se estiran con border-image, así que alcanza con poco)
 MARCOS = [('panel', 420), ('pergamino', 420), ('placa-roja', 300), ('placa', 300), ('placa-oro', 300), ('retrato', 200),

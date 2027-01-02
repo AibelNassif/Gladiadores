@@ -1,6 +1,8 @@
 // Íconos del juego: ilustraciones pintadas (web/icono-*.webp, 96 px). Ver DESIGN.md.
 // Enero 2027: los de todos los días (moneda, fama, liga, pelea, entrenar, ludus, bestias, armería, stats, herido, gota y montaña)
 // se repintaron en Gemini con la tinta del ludus y salen de herramientas/hojas-interfaz.py.
+// El 2 de enero, una segunda hoja repintó los de solapas y tácticas (obras, puerta, entrenadores, cuentas, tabla, fechas, coliseo,
+// entrenamiento, habilidades, ficha, mirar, salir, tambor, frente, esperar y engañar). Del estilo viejo queda solo el equipo.
 // 30 salen del paquete "Ancient Rome Icons" (su licencia deja usarlos y modificarlos en juegos, sin atribución; no se pueden
 // revender ni repartir sueltos); el equipo es el mismo dibujo con el metal recoloreado. Los otros 16, y los 12 del equipo nuevo
 // (armas, escudos, red y las tres túnicas), los generó Aibel en Gemini con la hoja del paquete como modelo. Los niveles salen de
