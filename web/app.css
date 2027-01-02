@@ -313,21 +313,21 @@ button:disabled{background:var(--grano),#ffffff0d;box-shadow:inset 0 0 0 1px #ff
 select,input{border-radius:6px;border-width:2px;background:var(--grano),#f6e8c6}
 :focus-visible{outline-color:var(--oro)}
 /* Pergamino: lo que se lee */
-.hueso,.lista,table,.plan,.puesto,.panel .ojo,#pista,.tarjeta{background:var(--manchas),var(--grano),radial-gradient(ellipse at 50% 35%,#f1dfb6 50%,#dcbd86);color:var(--tinta)}
+.hueso,.lista,table,.plan,.puesto,.panel .ojo,#pista,.tarjeta{background:radial-gradient(ellipse at 50% 30%,#f3e4c0 55%,#e2c794);color:var(--tinta)}
 .hueso,.lista,.plan,.puesto,#pista,.tarjeta{border-radius:var(--r);box-shadow:inset 0 0 0 1px #7a4f2240,inset 0 0 14px #7a4f2238}
 table{border-radius:var(--r);overflow:hidden}td,th,.lista>li{border-bottom-color:#b9945a55}
-.stats button,.eq,.ritmos button,button.carta,.tacticas label,.salidas button{border-radius:6px;background:var(--grano),#f1dfb6;color:var(--tinta);box-shadow:inset 0 0 0 1px #7a4f2238,inset 0 -3px 0 #c8a56c}
-.stats button:hover:not(:disabled),button.carta:hover:not(:disabled),.ritmos button:hover:not(:disabled),.salidas button:hover:not(:disabled){background:var(--grano),#fbeccb;color:var(--tinta)}
-.stats button[aria-pressed=true],button.carta[aria-pressed=true],.ritmos button[aria-pressed=true],.tacticas label:has(input:checked){background:var(--grano),linear-gradient(#f0bd55,#d69a2e);color:var(--tinta)}
+.stats button,.eq,.ritmos button,button.carta,.tacticas label,.salidas button{border-radius:6px;background:#f3e4c0;color:var(--tinta);box-shadow:inset 0 0 0 1px #7a4f2238,inset 0 -3px 0 #c8a56c}
+.stats button:hover:not(:disabled),button.carta:hover:not(:disabled),.ritmos button:hover:not(:disabled),.salidas button:hover:not(:disabled){background:#fbeccb;color:var(--tinta)}
+.stats button[aria-pressed=true],button.carta[aria-pressed=true],.ritmos button[aria-pressed=true],.tacticas label:has(input:checked){background:linear-gradient(#f0bd55,#d69a2e);color:var(--tinta)}
 .hueso button:disabled,.lista button:disabled,.puesto button:disabled,.plan button:disabled{background:#d9c294;color:#5a4a3a;box-shadow:none}
 .hueso .boton:hover,.hueso button:not(.hab):hover:not(:disabled),.tarjeta .boton:hover,.tarjeta button:hover{background:var(--veta),var(--grano),linear-gradient(#3b2a22,#241a18);color:var(--hueso)}
 .pj small,.hueso button:disabled{color:#5a4a3a}
-.ejercicio,.lista .dia{background:var(--grano),#e6c98f;border-radius:6px}
-.invita,.guardar,#aviso,.casa>.ojo{background:var(--grano),linear-gradient(#f0bd55,#d69a2e)}
+.ejercicio,.lista .dia{background:#e8cf9c;border-radius:6px}
+.invita,.guardar,#aviso,.casa>.ojo{background:linear-gradient(#f0bd55,#d69a2e)}
 #aviso,.guardar{border-radius:var(--r)}
 #pista{border-width:3px}
 /* La arena rastrillada y la madera oscura de las hojas */
-main.arena,.arena{background:var(--grano),repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#c49a5e 15px 17px),var(--arena)}
+main.arena,.arena{background:repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#d2ab6e 15px 17px),var(--arena)}
 main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d171b)}
 .fila-st .sq{border-radius:5px 0 0 5px}.st-fuerza{--s:#d9833a}.st-agilidad{--s:#3aa5b8}.st-resistencia{--s:#c9452f}.st-maestria{--s:#79b04a}.st-descanso{--s:#2b2127}
 .tramos i,.notas i{background:#cdb07a;border-radius:2px}
@@ -361,8 +361,8 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
 .abajo .ir .boton{border:10px solid transparent;border-image:url(/web/ui-placa.webp) 40 fill/10px;background:none;box-shadow:none;border-radius:0;padding-block:0;padding-inline:8px}
 .abajo .ir .boton:hover{background:none;filter:brightness(1.2)}
 /* Un panel abierto: tablón con marco de hierro y esquineros de bronce */
-.pueblo main.panel{border:18px solid transparent;border-image:url(/web/ui-panel.webp) 84 fill/18px;background:none;box-shadow:0 14px 40px #000c}
-.pueblo main.panel.arena{border-image:url(/web/ui-panel.webp) 84/18px;background:var(--grano),repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#c49a5e 15px 17px),var(--arena);background-clip:padding-box}
+.pueblo main.panel{border:14px solid transparent;border-image:url(/web/ui-panel.webp) 84/14px;background:radial-gradient(ellipse at 50% 0,#33272c,#1d171b 70%) padding-box;color:var(--hueso);box-shadow:0 14px 40px #000c}
+.pueblo main.panel.arena{color:var(--tinta);background:repeating-radial-gradient(circle at 28% 125%,#0000 0 15px,#d2ab6e 15px 17px),var(--arena);background-clip:padding-box}
 .pueblo .panel>header{background:none;border-bottom:2px solid #0009;box-shadow:0 1px 0 #ffffff14;padding:0 0 4px 4px}
 .pueblo main.panel.arena>header{background:var(--veta),var(--grano),linear-gradient(#3b2a22,#241a18)}
 .pueblo .cerrar{width:44px;min-height:44px;border-radius:50%;background:var(--grano),radial-gradient(circle at 50% 40%,#3a2a26,#140e10);color:var(--hueso);box-shadow:inset 0 0 0 3px var(--bronce),inset 0 0 0 5px var(--tinta);font:700 18px Asap,sans-serif}
@@ -372,9 +372,14 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
 .pueblo .completa:hover:not(:disabled){background:var(--grano),radial-gradient(circle at 50% 40%,#5a4030,#241a18);color:var(--oro)}
 .pueblo .panel>.cuerpo{padding:8px clamp(6px,1.4vw,14px)}
 @media(max-height:430px){
-  .pueblo main.panel,.pueblo main.panel.arena{border-width:12px;border-image-width:12px}
-  .pueblo .panel>.cuerpo{padding:4px 6px}
-  .pueblo .cerrar{width:38px;min-height:38px}
+  .pueblo main.panel,.pueblo main.panel.arena{inset:2px;border-width:9px;border-image-width:9px}
+  .pueblo .panel>.cuerpo{padding:3px 6px;gap:5px}
+  .pueblo .panel>header{padding-bottom:2px}
+  .pueblo .panel>header h2{font-size:18px}
+  .pueblo .panel>header .ic2{width:26px;height:26px}
+  .pueblo .cerrar{width:34px;min-height:34px;font-size:15px}
+  .subs a{min-height:36px;padding-block:2px}
+  .pasar button{min-height:36px}
   .pueblo .nombre,.abajo .fuerte,.abajo .ir .boton{border-width:8px;border-image-width:8px}
 }
 /* La entrada y el minijuego: pergamino sobre la noche */
@@ -385,3 +390,19 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
 .rincon{background:var(--manchas),var(--grano),var(--rojo)}.reloj+.rincon{background:var(--manchas),var(--grano),var(--azul)}
 .final{border-radius:var(--r);background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d171b);outline-color:var(--bronce)}
 .opciones{border-radius:var(--r);background:var(--manchas),var(--grano),#f1dfb6}
+/* Revisión con capturas (1 de enero de 2027): legibilidad primero.
+   Texto claro sobre madera, oscuro sobre pergamino y arena; nada de lila sobre papel; la viñeta de la lista no pisa el texto. */
+.pueblo main.panel.hoja h2,.pueblo main.panel.hoja h3,.pueblo main.panel.hoja h4,.pueblo main.panel.hoja>.cuerpo>p{color:var(--hueso)}
+.pueblo main.panel.hoja .suave{color:var(--claro)}
+:is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.stats button,.eq,button.carta,.tacticas label) .suave,.habs li:not(.si),.pj small{color:#6b5640}
+.habs>li{padding-left:26px}.habs li::before{top:.75em;left:4px}
+.elenco a{color:var(--hueso);background:var(--veta),linear-gradient(#5a3e30,#3b2a22);border-radius:6px;box-shadow:inset 0 0 0 1px #9a7a5660}
+.elenco a:hover{background:var(--veta),linear-gradient(#7e5a44,#5a3e30);color:#fff3d6}
+.elenco a[aria-current]{background:linear-gradient(#f0bd55,#c98d24);color:var(--tinta);border-color:var(--tinta)}
+/* Papel de los botones para pasar: sobre pergamino o arena van oscuros y chicos, no tapan el texto */
+:is(.hueso,.lista,.plan,.arena,.pag) .pasar button{background:var(--tabla);color:var(--hueso);box-shadow:inset 0 -3px 0 #000a}
+:is(.hueso,.lista,.plan,.arena,.pag) .pasar button:disabled{visibility:hidden}
+:is(.hueso,.lista,.plan,.arena) .pasar .num{color:var(--tinta)}
+/* Letra: Grenze para títulos, nombres, números grandes y el botón principal; Asap para todo lo demás, botones incluidos */
+.pasar button,.subs a,.abajo .ir .boton,.cerrar,.elenco a small,.gl small,.gl span,.plantel h2 small{font-family:Asap,"Trebuchet MS",sans-serif}
+.plantel .gl.vacia b{font:600 15px/1.15 var(--tit)}
