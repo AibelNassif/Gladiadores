@@ -436,7 +436,8 @@ test('heridas por golpes: con uno no pasa nada; desde el segundo, baja y un nive
   assert.equal(ficha(g, '2027-01-05').n.fuerza, Math.max(1, sano - 2), 'herido: pelea con menos fuerza'); assert.equal(ficha(g, '2027-01-06').n.fuerza, sano, 'curado: vuelve lo que perdió');
   const m = mundo(), a = m.j.registrar('Los Golpeados', 'x', 'agua'); pasar(m, 6); const gs = m.j.todos('SELECT secuela, baja_hasta FROM gladiadores WHERE muerto = 0 AND ludus_id IS NOT NULL');
   for (const x of gs) { const s = Object.values(JSON.parse(x.secuela)).reduce((p, q) => p + q, 0); if (s) assert.ok(x.baja_hasta, 'el que pierde niveles queda herido'); }
-  assert.ok(gs.some(x => x.secuela !== '{}'), 'en seis días alguno perdió niveles'); m.j.cerrar();
+  assert.ok(gs.some(x => x.secuela !== '{}'), 'en seis días alguno perdió niveles');
+  assert.ok(m.j.todos("SELECT resumen FROM peleas WHERE estado = 'terminada' AND resumen IS NOT NULL").some(p => JSON.parse(p.resumen).saldo?.some(x => x.herido && x.pierde)), 'el resumen de la pelea avisa quién quedó herido y qué pierde'); m.j.cerrar();
 });
 
 test('jefe por la web, IP detrás del proxy y el invitado que se va no deja anotaciones', async cx => {
