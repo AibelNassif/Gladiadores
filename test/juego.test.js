@@ -472,6 +472,12 @@ test('la enfermería viene con el ludus: cura primero la leve y cada nivel suma 
   m.j.cerrar();
 });
 
+test('una herida de antes de la enfermería nueva, con un día de baja, se cura como leve', () => {
+  const m = mundo(), a = m.j.registrar('Los Viejos', 'x', 'tierra'), [g] = m.j.estado(a).gladiadores; m.j.hacer("UPDATE peleas SET estado = 'cancelada' WHERE estado = 'pendiente'");
+  const mañana = new Date(Date.parse(m.j.hoy()) + DIA).toISOString().slice(0, 10); m.j.hacer("UPDATE gladiadores SET baja_hasta = ?, herida = '' WHERE id = ?", mañana, g.id);
+  m.j.latido(); const e = m.j.estado(a).gladiadores.find(x => x.id === g.id); assert.equal(e.herida, 'leve'); assert.equal(e.cura.hasta - m.t, 30 * 60000); m.j.cerrar();
+});
+
 test('la secuela de una herida vieja no vuelve con una lesión nueva', () => {
   const m = mundo(), a = m.j.registrar('Los Rengos', 'x', 'agua'), [g] = m.j.todos('SELECT * FROM gladiadores WHERE ludus_id = ?', a);
   m.j.hacer("UPDATE gladiadores SET secuela = ?, baja_hasta = '2027-01-01' WHERE id = ?", JSON.stringify({ fuerza: 2 }), g.id); m.j.hacer("UPDATE peleas SET estado = 'cancelada'"); pasar(m, 1); // sin peleas: que no se lastime de nuevo

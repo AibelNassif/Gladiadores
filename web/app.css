@@ -434,3 +434,8 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
 button.precio,button.precio *{font-family:Asap,"Trebuchet MS",sans-serif;font-weight:700}
 /* Encabezado de los gladiadores: para qué sirve tocarlos y cuántas camas hay, siempre igual */
 .plantel h2:has(.elige){justify-content:space-between}.plantel h2 .elige{overflow:hidden;text-overflow:ellipsis}
+/* El aviso de invitado es papel: texto en tinta. El nombre del ludus no pasa por debajo del botón de pantalla completa */
+.pueblo main.panel .ojo{color:var(--tinta)}
+.esc:has(.completa) .nombre{max-width:calc(100% - 76px)}
+/* Los botones para pasar, en un renglón: así no cambian de alto cuando dicen el nombre de la página siguiente */
+.pasar button{white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}

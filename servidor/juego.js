@@ -57,10 +57,10 @@ export function crearJuego({ ruta = ':memory:', ahora = Date.now, zona = 'Americ
   const casa = l => l && { ...l, mejoras: JSON.parse(l.mejoras), espacios: JSON.parse(l.espacios) }, ludusDe = id => casa(uno('SELECT * FROM ludus WHERE id = ?', id));
   const camas = l => REGLAS.camas + l.mejoras.cama;
   // Los heridos de antes de la enfermería nueva no tienen herida anotada: grave si le faltaba más de un día.
-  const gravedad = (g, f) => g.herida || (g.baja_hasta > f ? 'grave' : 'leve');
+  const gravedad = (g, f) => g.herida || (g.baja_hasta > sumarDias(f, 1) ? 'grave' : 'leve'); // un día de baja (hasta mañana) es leve, como en lastimar
   // golpes: puntos de aguante que perdió en esta pelea. sd: el saldo de la pelea, para contarle al dueño.
   const lastimar = (g, golpes, fecha, ludus, sd) => { const dias = diasDeHerida(golpes); if (!dias) return; if (!(g.baja_hasta >= fecha)) { g.secuela = {}; g.herida = ''; g.cura_desde = 0; }
-    const h = sumarDias(fecha, dias); g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; g.herida = g.baja_hasta > sumarDias(fecha, 1) ? 'grave' : 'leve'; if (!(sd.herido > h)) sd.herido = h; // si ya estaba en una cama, sigue ahí: cura lo que tenga al salir
+    const h = sumarDias(fecha, dias); g.baja_hasta = g.baja_hasta > h ? g.baja_hasta : h; g.herida = g.baja_hasta > sumarDias(fecha, 1) ? 'grave' : 'leve'; if (!(sd.herido > h)) sd.herido = h; if (g.cura_desde > 0) g.cura_desde = ahora(); // si ya estaba en una cama, sigue ahí, pero la cura de la herida nueva empieza ahora
     for (let k = 0; k < golpes - 1; k++) { const s = ['fuerza', 'agilidad', 'resistencia'][randomInt(3)]; g.secuela[s] = (g.secuela[s] ?? 0) + 1; (sd.pierde ??= {})[s] = (sd.pierde[s] ?? 0) + 1; } };
   const plantel = id => todos('SELECT * FROM gladiadores WHERE ludus_id = ? AND muerto = 0 ORDER BY id', id).map(glad);
   const guardar = g => hacer('UPDATE gladiadores SET clase=?, especie=?, dominio=?, fuerza=?, agilidad=?, resistencia=?, maestria=?, maestrias=?, elige=?, estudia=?, estudia_hasta=?, energia=?, moral=?, baja_hasta=?, secuela=?, herida=?, cura_desde=?, muerto=?, victorias=?, derrotas=? WHERE id=?', g.clase, g.especie ?? null, JSON.stringify(g.dominio ?? {}), g.fuerza, g.agilidad, g.resistencia, g.maestria, JSON.stringify(g.maestrias), JSON.stringify(g.elige), g.estudia, g.estudia_hasta, g.energia, g.moral, g.baja_hasta, JSON.stringify(g.secuela ?? {}), g.herida ?? '', g.cura_desde ?? 0, g.muerto, g.victorias, g.derrotas, g.id);
