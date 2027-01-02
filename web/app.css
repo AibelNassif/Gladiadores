@@ -438,3 +438,7 @@ button.precio,button.precio *{font-family:Asap,"Trebuchet MS",sans-serif;font-we
 .esc:has(.completa) .nombre{max-width:calc(100% - 76px)}
 /* Los botones para pasar, en un renglón: así no cambian de alto cuando dicen el nombre de la página siguiente */
 .pasar button{white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:430px){
+  /* Entrenamiento: las cuatro stats en una fila, así entran con el equipo y el "Aprender a enfrentar" */
+  .fichero .stats{grid-template-columns:repeat(4,1fr)}.fichero .stats .equipo .eq{min-height:38px}
+}
