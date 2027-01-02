@@ -390,7 +390,7 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
    Texto claro sobre madera, oscuro sobre pergamino y arena; nada de lila sobre papel; la viñeta de la lista no pisa el texto. */
 .pueblo main.panel.hoja h2,.pueblo main.panel.hoja h3,.pueblo main.panel.hoja h4,.pueblo main.panel.hoja>.cuerpo>p{color:var(--hueso)}
 .pueblo main.panel.hoja .suave{color:var(--claro)}
-:is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.stats button,.eq,button.carta,.tacticas label) .suave,.habs li:not(.si),.pj small{color:#6b5640}
+.pueblo main.panel :is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.stats button,.eq,button.carta,.tacticas label) .suave,:is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.stats button,.eq,button.carta,.tacticas label) .suave,.habs li:not(.si),.pj small{color:#6b5640}
 .habs>li{padding-left:26px}.habs li::before{top:.75em;left:4px}
 .elenco a{color:var(--hueso);background:var(--veta),linear-gradient(#5a3e30,#3b2a22);border-radius:6px;box-shadow:inset 0 0 0 1px #9a7a5660}
 .elenco a:hover{background:var(--veta),linear-gradient(#7e5a44,#5a3e30);color:#fff3d6}
@@ -406,14 +406,13 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
    Los botones para pasar de página van en el encabezado del panel, entre el título y la X (hojas.js). */
 .pueblo .panel>header h2{min-width:0}
 .pasar.en-cab{position:static;inset:auto;flex:none;display:flex;gap:6px;align-items:center;padding:0;margin-left:auto}
-.pasar.en-cab button{min-height:36px;padding:2px 12px;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--grano),linear-gradient(#5a3e30,#3b2a22);color:var(--hueso);border:2px solid var(--tinta);box-shadow:inset 0 0 0 1px #9a7a5660,inset 0 -3px 0 #0008}
+.pasar.en-cab button{min-height:36px;padding:2px 12px;max-width:10em;background:var(--grano),linear-gradient(#5a3e30,#3b2a22);color:var(--hueso);border:2px solid var(--tinta);box-shadow:inset 0 0 0 1px #9a7a5660,inset 0 -3px 0 #0008}
 .pasar.en-cab button:hover:not(:disabled){background:var(--grano),linear-gradient(#7e5a44,#5a3e30);color:#fff3d6}
-.pasar.en-cab button:disabled{visibility:visible;display:block;opacity:.35;cursor:default}
+.pasar.en-cab button:disabled{visibility:visible;opacity:.35;cursor:default} /* el panel de arena los escondía */
 .pasar.en-cab .num{min-width:3.6em;color:var(--hueso);font:700 15px Asap,sans-serif;text-align:center}
 @media(max-height:430px){.pasar.en-cab button{min-height:32px;padding:0 10px}.pasar.en-cab .num{font-size:14px}}
-/* Sobre pergamino, arena o papel: títulos en tinta y el texto suave en marrón, nunca claro ni lila */
+/* Sobre pergamino o papel, los títulos van en tinta (el texto suave, en marrón: ver arriba) */
 .pueblo main.panel :is(.hueso,.lista,table,.plan,.puesto,.tarjeta,.eq) :is(h2,h3,h4){color:var(--tinta)}
-.pueblo main.panel :is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.eq,button.carta,.tacticas label) .suave{color:#6b5640}
 /* La cama por construir: el texto en hueso apagado y en dos renglones, no cortado */
 .gl.vacia{color:#cdb994}.gl.vacia small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Tu casa: el resumen y Salir en un renglón */
