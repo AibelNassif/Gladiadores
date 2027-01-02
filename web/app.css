@@ -406,3 +406,35 @@ main.hoja,.hoja{background:var(--veta),var(--grano),linear-gradient(#2e2329,#1d1
 /* Letra: Grenze para títulos, nombres, números grandes y el botón principal; Asap para todo lo demás, botones incluidos */
 .pasar button,.subs a,.abajo .ir .boton,.cerrar,.elenco a small,.gl small,.gl span,.plantel h2 small{font-family:Asap,"Trebuchet MS",sans-serif}
 .plantel .gl.vacia b{font:600 15px/1.15 var(--tit)}
+/* Revisión con todas las skills (2 de enero de 2027): que nada se pise y que todo se lea.
+   Los botones para pasar de página van en el encabezado del panel, entre el título y la X (hojas.js). */
+.pueblo .panel>header h2{min-width:0}
+.pasar.en-cab{position:static;inset:auto;flex:none;display:flex;gap:6px;align-items:center;padding:0;margin-left:auto}
+.pasar.en-cab button{min-height:36px;padding:2px 12px;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--grano),linear-gradient(#5a3e30,#3b2a22);color:var(--hueso);border:2px solid var(--tinta);box-shadow:inset 0 0 0 1px #9a7a5660,inset 0 -3px 0 #0008}
+.pasar.en-cab button:hover:not(:disabled){background:var(--grano),linear-gradient(#7e5a44,#5a3e30);color:#fff3d6}
+.pasar.en-cab button:disabled{visibility:visible;display:block;opacity:.35;cursor:default}
+.pasar.en-cab .num{min-width:3.6em;color:var(--hueso);font:700 15px Asap,sans-serif;text-align:center}
+@media(max-height:430px){.pasar.en-cab button{min-height:32px;padding:0 10px}.pasar.en-cab .num{font-size:14px}}
+/* Sobre pergamino, arena o papel: títulos en tinta y el texto suave en marrón, nunca claro ni lila */
+.pueblo main.panel :is(.hueso,.lista,table,.plan,.puesto,.tarjeta,.eq) :is(h2,h3,h4){color:var(--tinta)}
+.pueblo main.panel :is(.hueso,.lista,table,.plan,.puesto,.arena,.tarjeta,.eq,button.carta,.tacticas label) .suave{color:#6b5640}
+/* La cama por construir: el texto en hueso apagado y en dos renglones, no cortado */
+.gl.vacia{color:#cdb994}.gl.vacia small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* Tu casa: el resumen y Salir en un renglón */
+.resumen{justify-content:space-between;flex-wrap:nowrap;max-width:none}.resumen>span{flex:1 1 auto}.resumen .salir{flex:none}
+/* Liga: el título, el texto y la tabla se reparten en páginas; el texto sobre madera va claro */
+.pueblo .liga p{color:var(--hueso)}.pueblo .liga table{width:100%}
+@media(max-height:430px){
+  .lista>li{padding-block:5px}
+  .pueblo .liga :is(td,th){padding-block:3px}
+  .elenco a{min-height:36px}
+  .obras .suave{font-size:14px;line-height:1.3}
+  /* Bautizo: el nombre y el botón en la misma fila, para que entre todo */
+  .pueblo .nombrar{display:flex;margin-top:2px;flex-wrap:nowrap}.pueblo .nombrar .fuerte{flex:none;padding-inline:12px}.pueblo .nombrar label{display:flex;align-items:center;gap:8px}.pueblo .nombrar input{min-height:38px;width:11ch}
+}
+/* Letra pareja: los nombres en Grenze en todas las listas; las descripciones y los precios de los botones en Asap */
+.lista>li>span>:is(b,strong):first-child{font:600 17px/1.2 var(--tit)}
+.lista>li.dia small{font:500 15px/1.3 Asap,"Trebuchet MS",sans-serif}
+button.precio,button.precio *{font-family:Asap,"Trebuchet MS",sans-serif;font-weight:700}
+/* Encabezado de los gladiadores: para qué sirve tocarlos y cuántas camas hay, siempre igual */
+.plantel h2:has(.elige){justify-content:space-between}.plantel h2 .elige{overflow:hidden;text-overflow:ellipsis}
